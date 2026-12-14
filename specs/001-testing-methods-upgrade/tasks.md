@@ -432,8 +432,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - [ ] T063 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.patterns (FR-050):
   - `schema`: `gateway/app/db.py`;
   - `owner-modules`: `gateway/app/*.py`;
-  - SQL home map.excluded, each with a reason: `scripts/e2e-*`, `scripts/*-test.*`, `scripts/load-test.mjs`, `scripts/smoke-boot.mjs`, `scripts/ftps-fixture.py`, `scripts/run-tests.sh` (test harness, FR-049). `scripts/backup.sh` is **not** excluded: it ships in the deploy kit;
-  - SQL home map.crosscheck_known starts as `[]`;
+  - SQL home map.excluded entries per `data-model.md` SQL home map.excluded.glob and SQL home map.excluded.reason (≥ 20 chars): `scripts/e2e-*`, `scripts/*-test.*`, `scripts/load-test.mjs`, `scripts/smoke-boot.mjs`, `scripts/ftps-fixture.py`, `scripts/run-tests.sh` (test harness, FR-049). `scripts/backup.sh` is **not** excluded: it ships in the deploy kit;
+  - SQL home map.crosscheck_known starts as `[]`; later entries follow `data-model.md` SQL home map.crosscheck_known.file, SQL home map.crosscheck_known.delta (signed int) and SQL home map.crosscheck_known.reason (≥ 20 chars);
   - `conntypes`: kind `exclusive`, glob `gateway/app/conntypes.py`, SQL home map.patterns `["(?i)\\bconnection_type\\b"]`. Connection-type SQL is SQL on the `connection_type` column, held today as fragments such as `SQL_IS_AGENT` and `SQL_NETWORK` in that module.
 - [ ] T064 [P] [US6] Create `tests/fixtures/quality/sql-selftest/`, synthetic only:
   - `outside/scripts/x.py`: one `con.execute("SELECT 1 FROM hosts WHERE id=?", (1,))`;
@@ -445,7 +445,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - read Semgrep `--json` output and `sql-homes.json`; label each site with `data-model.md` SQL site.status and SQL site.home;
   - an `exclusive` home makes any `sql-text` or `sql-formatted` site whose text matches one of its SQL home map.patterns, outside its globs, `outside-home`;
   - `--root <dir>` (default: repo root) resolves home globs relative to that folder;
-  - drop sites under SQL home map.excluded globs before labelling, and refuse an `excluded` glob that matches a product path listed in `data-model.md` SQL home map (exit 2);
+  - validate `sql-homes.json` first and exit 2 on any violation: an SQL home map.excluded.reason or SQL home map.crosscheck_known.reason shorter than 20 chars, a missing SQL home map.excluded.glob or SQL home map.crosscheck_known.file, or an SQL home map.crosscheck_known.delta that is not an integer;
+  - drop sites under each SQL home map.excluded.glob before labelling, and refuse an `excluded` glob that matches a product path listed in `data-model.md` SQL home map (exit 2);
   - match against `sql-baseline.json` by `data-model.md` SQL baseline.file, SQL baseline.rule, SQL baseline.line_sha and SQL baseline.occurrence; refuse entries whose SQL baseline.reason is shorter than 20 chars, and entries with SQL baseline.defect `true` without a Deferred target with Deferred target.method `sql` (FR-052);
   - exit 1 on any `outside-home` or `formatted` site not in the baseline; report stale entries as `warn`;
   - write the full site list to `.qa/sql/sites.json` (artifact) and only counts to the log (FR-043);
@@ -458,7 +459,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - cross-check (SC-011, 100% of call sites), per file, on the same paths minus SQL home map.excluded:
     - `grep -E '\.(execute|executemany|executescript|execute_fetchall|fetchone|fetchall|execute_returning|execute_returning_all)\(\s*($|[^)[:space:]])'`, skipping comment lines. The `($|…)` tail counts a call whose arguments start on the next line, and skips no-argument cursor calls. It counts about 1,043 calls in `gateway/app/` today;
     - Semgrep side: distinct `(file, start line)` pairs of `sql-call` sites, so a call split over several lines counts once, on its first line, like `grep`;
-    - a per-file difference fails with exit 2 and names the file, unless SQL home map.crosscheck_known lists that file with the same delta and a reason. A known entry whose delta no longer matches is reported as stale (warn);
+    - a per-file difference fails with exit 2 and names the file, unless an entry has SQL home map.crosscheck_known.file equal to that file and SQL home map.crosscheck_known.delta equal to the difference. A known entry whose delta no longer matches is reported as stale (warn);
 - [ ] T067 [US6] Run `sql.sh` on the current code. Create `tests/fixtures/quality/sql-baseline.json` with one entry per existing `outside-home` or `formatted` site (15 formatted sites expected from the R15 trial):
   - review each site and write a reason, e.g. "table name from a fixed tuple, values use ?";
   - review `scripts/backup.sh`: it runs SQL outside the gateway and ships in the deploy kit, so each of its sites gets a baseline entry with a reason, or a deferred finding;
