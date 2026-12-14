@@ -172,7 +172,7 @@ artifact with no home listed here MUST get one by amendment before the first suc
 | Tools and one-off scripts | `scripts/` | Entry points are `Makefile` targets. Root-level `install.sh`, `upgrade.sh`, `rollback.sh`, `remove.sh`, `deploy.sh`, `setup.sh` are the operator kit. |
 | Quality tooling | `scripts/quality/` | Coverage, property, fuzz, mutation, formal, DAST and summary scripts, with their pinned `requirements.txt` (hashes). Never shipped in the image. |
 | Developer task entry point | `Taskfile.yml` | `qa:*` tasks only; each task calls one `scripts/quality/` script. |
-| CI pipelines | `.github/workflows/` | Gates mirror `scripts/run-tests.sh`. Quality gates live in `qa.yml` (per change) and `qa-weekly.yml` (scheduled), named with short job ids. |
+| CI pipelines | `.github/workflows/` | Workflows that run tests call `scripts/run-tests.sh` groups. Quality gates live in `qa.yml` (per change) and `qa-weekly.yml` (scheduled), named with short job ids. |
 | Product and operator docs | `docs/` | One topic per file. |
 | Design records and invariants | `docs/design/` | `INVARIANTS.md`, `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, feature designs. |
 | Brand | `docs/brand/cursor/` | Logos, icons, `colors.css`. |
@@ -185,10 +185,6 @@ artifact with no home listed here MUST get one by amendment before the first suc
 - Work happens on a branch; `main` receives reviewed PRs only.
 - Before a PR is opened, these MUST pass locally: `make test`, `npm run lint`, `npm test` and
   `npm run build` in `frontend/`.
-- CI gates, all blocking for a release: secret scan; version, pin and documentation-count
-  checks; lock sync; ruff (bug classes) and ESLint; Vitest; pip-audit; the Python `ci` suite;
-  agent version and signature; the image smoke test; Playwright flows; accessibility; mobile
-  audit. Weekly scans (CodeQL, npm audit, Trivy on the released image) open work, not exceptions.
 - Quality gates (`qa` workflow): `cov-py` and `cov-web` (no drop over 0.5 points below the
   reviewed baseline), `prop`, `formal` and passive `dast` run on every PR; the first four are
   required checks. The active `dast` scan runs on `main` and `v*` tags. A red `qa / gate` (open
@@ -213,4 +209,4 @@ artifact with no home listed here MUST get one by amendment before the first suc
   outside its home is a blocking review comment.
 - The constitution is reviewed at least once per MAJOR gateway release.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 2.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
