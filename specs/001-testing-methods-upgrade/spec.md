@@ -1,0 +1,315 @@
+# Feature Specification: Testing Methods Upgrade
+
+**Feature Branch**: `001-testing-methods-upgrade`
+
+**Created**: 2026-12-14
+
+**Status**: Draft
+
+**Input**: User description: "Upgrade, elevate the existing testing methods with: Code coverage measurement, Dynamic security scanning (DAST), Property-based testing and fuzzing, Mutation testing, formal methods. We don't change the existing code."
+
+## Context
+
+EverShell already has a broad verification suite:
+
+- About 190 hermetic backend test suites, grouped in one shared runner.
+- Frontend unit tests.
+- Browser end-to-end flows.
+- An accessibility audit and a mobile audit.
+- Static analysis, secret scanning and dependency vulnerability scanning.
+- Signed-artifact checks.
+
+This suite answers one question: "Does the behaviour we thought of still work?"
+It does not answer four others:
+
+- **Reach**: How much of the product do the tests exercise?
+- **Strength**: Would the tests notice if the code were wrong?
+- **Unforeseen input**: Does the product survive input nobody wrote a test for?
+- **Design correctness**: Are the critical protocols correct in every possible order of events?
+
+This feature adds five verification methods that answer those questions.
+It adds them on top of the existing suite and does not change product behaviour.
+
+## Clarifications
+
+### Session 2026-12-14
+
+- Q: Which DAST findings block a release? → A: High and critical only. Lower severities are reported, not blocking (FR-010).
+- Q: Which protocols get formal models? → A: Session lifecycle, step-up grant and expiry, instance fencing, agent reconnect/supersede, share revocation (FR-023, SC-007).
+- Q: What does a regression in a scheduled method do? → A: A new fuzzing crash blocks the next release until triage. A mutation score drop only notifies (FR-027).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - See what the tests reach (Priority: P1)
+
+A maintainer runs the test suite and gets a coverage report.
+The report shows which parts of the gateway and frontend the tests execute, and which parts they never execute.
+CI keeps the report for every change.
+CI refuses a change that lowers overall coverage below the recorded baseline.
+
+**Why this priority**: Coverage is the map for the other four methods.
+It shows where property-based tests, mutation testing and formal models give the most value.
+It also stops silent erosion of the existing suite.
+It is the cheapest method and the fastest to deliver.
+
+**Independent Test**: Run the standard local test command with coverage enabled.
+Confirm that the command produces a per-module report and an overall percentage.
+Then remove one test from a local copy and confirm that the coverage gate fails.
+
+**Acceptance Scenarios**:
+
+1. **Given** a clean checkout, **When** a contributor runs the documented coverage command, **Then** they receive a report for the gateway and a report for the frontend, each with per-file and overall figures.
+2. **Given** a recorded baseline, **When** a change lowers overall coverage by more than the allowed tolerance, **Then** the CI gate fails and names the files that lost coverage.
+3. **Given** a change that raises coverage, **When** it merges, **Then** a maintainer can raise the baseline in a deliberate, reviewed step.
+4. **Given** the hermetic CI group, **When** coverage runs, **Then** the group stays hermetic: no real agent, tmux, sshd, browser or network.
+
+---
+
+### User Story 2 - Attack the running product (Priority: P2)
+
+A security reviewer gets a dynamic security scan of the real container image that CI builds.
+The scan runs against a running instance in CI, both unauthenticated and authenticated.
+It probes the HTTP API, the WebSocket endpoints and the web UI for common web vulnerability classes.
+Findings above the agreed severity block the release.
+Accepted findings are recorded with a written reason.
+
+**Why this priority**: Security comes first in the constitution.
+The existing security tests check known attacks one at a time.
+A dynamic scan finds classes of problems that nobody has written a test for yet, on the exact image that ships.
+
+**Independent Test**: Start the CI-built image in a disposable environment.
+Run the scan with a seeded test account and confirm that it produces a findings report.
+Plant a known-vulnerable test fixture and confirm that the gate fails on it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a freshly built image in CI, **When** the scan runs, **Then** it covers unauthenticated routes and, with a seeded test account, authenticated routes and WebSockets.
+2. **Given** a finding at or above the blocking severity, **When** the scan completes, **Then** the release gate fails.
+3. **Given** a finding that maintainers accept as a false positive or an accepted risk, **When** it is recorded in the reviewed suppression list with a reason, **Then** later scans do not fail on it.
+4. **Given** any scan, **When** it runs, **Then** it targets only the disposable CI instance and never a production or third-party host.
+5. **Given** a finding that is a real vulnerability, **When** it is found, **Then** its details are handled privately per `SECURITY.md`, not in a public log or issue.
+
+---
+
+### User Story 3 - Survive unforeseen input (Priority: P3)
+
+A contributor writes property-based tests for code that parses or validates untrusted input.
+Each test states a rule that must hold for all inputs, e.g. "parse then serialise returns the original" or "a rejected path never resolves outside its root".
+The tool then generates many inputs to try to break the rule.
+Separate fuzzing campaigns run longer on the same high-risk input handlers.
+A minimal failing input is saved as a permanent regression case.
+
+**Why this priority**: Most security fixes in the history of the product were in input handling.
+Examples: paths, forward targets, headers, agent protocol frames, terminal escape sequences, MQTT payloads and imported CSV.
+Example-based tests cover the cases the author imagined. Generated input covers the rest.
+
+**Independent Test**: Add one property-based suite for a single input handler and run it in the hermetic CI group within its time budget.
+Run one fuzzing campaign on the same handler and confirm that it produces a corpus and a report.
+
+**Acceptance Scenarios**:
+
+1. **Given** a property-based suite in the hermetic CI group, **When** it runs, **Then** it uses a fixed seed and a fixed input budget, so two runs on the same commit give the same result.
+2. **Given** a property violation, **When** the tool finds it, **Then** it reports a minimal failing input, and the input is added to the suite as a permanent regression case.
+3. **Given** the scheduled fuzzing campaign, **When** it runs, **Then** it exercises each high-risk input handler for its configured time, and it keeps its corpus between runs.
+4. **Given** a fuzzing crash, hang or unhandled exception, **When** it occurs, **Then** a maintainer is notified, the next release is blocked until triage, and the reproducing input is stored privately if it may be security-relevant.
+
+---
+
+### User Story 4 - Prove the tests would notice (Priority: P4)
+
+A maintainer runs mutation testing on selected security-critical modules.
+The tool makes small deliberate faults in the code, e.g. flips a comparison or deletes a check.
+It reports every fault the test suite fails to detect.
+Each surviving fault is either covered by a new test or recorded as equivalent, with a reason.
+
+**Why this priority**: Coverage shows that code ran, not that a test checked its result.
+In access control, step-up and signature verification, a check that no test verifies is the same as no check.
+Mutation testing is slow, so it runs on a schedule and on chosen modules, not on every change.
+
+**Independent Test**: Run mutation testing on one module, e.g. the permission layer.
+Confirm a report with the mutation score and a list of surviving mutants with locations.
+
+**Acceptance Scenarios**:
+
+1. **Given** the list of target modules, **When** the scheduled mutation run completes, **Then** it publishes a mutation score per module and a list of surviving mutants with file and line.
+2. **Given** a surviving mutant, **When** a maintainer reviews it, **Then** it is either killed by a new or stronger test or recorded as equivalent, with a reason.
+3. **Given** a target module whose score falls below its recorded baseline, **When** the run completes, **Then** a maintainer is notified.
+4. **Given** a mutation run, **When** it executes, **Then** it never modifies the tracked source tree; all mutants exist only in a temporary copy.
+
+---
+
+### User Story 5 - Prove the critical protocols are correct (Priority: P5)
+
+A maintainer writes formal models of the product's most critical stateful protocols.
+A model checker explores every interleaving within stated bounds and confirms the stated safety properties.
+Examples: "a session is never attached by two owners", "a revoked share never grants access", "a step-up grant never outlives its expiry".
+Each model is linked to the `INV-NN` invariants it checks.
+CI re-checks the models on every change to the models.
+
+**Why this priority**: Tests check the orders of events someone ran.
+Race conditions in session lifecycle, agent reconnect, step-up and instance fencing appear only in rare orders.
+Formal models check all orders within bounds.
+It is the most expensive method and needs the most specialised skill, so it comes last and covers few targets.
+
+**Independent Test**: Write one model of one protocol, state its safety properties, and run the checker.
+Confirm that it passes, and that a deliberately broken copy of the model fails with a counterexample trace.
+
+**Acceptance Scenarios**:
+
+1. **Given** a formal model and its properties, **When** the checker runs within the stated bounds, **Then** it either confirms every property or produces a step-by-step counterexample.
+2. **Given** a model, **When** a reader opens it, **Then** it names the design document and the `INV-NN` invariants it covers, and it states which simplifications it makes compared with the code.
+3. **Given** a change to a model, **When** CI runs, **Then** the model is re-checked, and a failure blocks the change.
+4. **Given** a counterexample against the current design, **When** it is found, **Then** it is recorded as a finding for a separate fix, not fixed inside this feature.
+
+---
+
+### Edge Cases
+
+- **Slow methods**: Mutation runs, long fuzzing campaigns and deep model checks can take hours.
+  They MUST run on a schedule or on demand, never inside the per-change gate time budget.
+- **Non-determinism**: Generated-input tests that fail only sometimes are flaky.
+  Every per-change run MUST be reproducible from its recorded seed.
+- **Coverage noise**: Small, legitimate coverage drops, e.g. from deleted dead code, must not block a change.
+  A tolerance and a reviewed baseline update path handle this.
+- **Code that does not run in the hermetic group**: Coverage of the host agent and of code exercised only by the `local`, `stack` or `root` groups is not visible in CI.
+  The report MUST label this code as "not measured in CI", not as "uncovered".
+- **Scanner false positives**: DAST tools report false positives.
+  A reviewed suppression list with reasons stops them from blocking, and it MUST NOT hide new findings of the same class elsewhere.
+- **Destructive scan actions**: A dynamic scan can create, delete or lock accounts, sessions and hosts.
+  It MUST run only against a disposable instance with seeded data.
+- **Vulnerabilities found**: A real vulnerability found by any method is a security issue.
+  It is reported privately and fixed in a separate change.
+- **Product code bugs found**: Any method can find a real bug.
+  Because this feature does not change product code, the bug is recorded and fixed in a separate change, with its regression test.
+- **Agent constraints**: The host agent MUST stay one standard-library file.
+  Test tooling for it lives outside the agent and is never shipped with it.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Scope guard**
+
+- **FR-001**: This feature MUST NOT change product behaviour or product source code in the gateway, frontend, host agent, site or deploy kit.
+  It MAY add test files, fixtures, models, scripts, CI configuration, developer dependencies and documentation.
+- **FR-002**: Every new verification method MUST be runnable locally through a documented command, in addition to CI.
+- **FR-003**: New developer and CI dependencies MUST be pinned to exact versions and justified beside the pin, per the constitution.
+  They MUST NOT enter the shipped image.
+
+**Coverage measurement**
+
+- **FR-004**: The system MUST measure statement and branch coverage of the gateway while the hermetic CI test group runs.
+- **FR-005**: The system MUST measure statement and branch coverage of the frontend while its unit tests run.
+- **FR-006**: CI MUST publish the coverage reports as artifacts of every run, with per-file and overall figures.
+- **FR-007**: CI MUST fail a change that lowers overall coverage of the gateway or frontend by more than 0.5 percentage points below the recorded baseline.
+- **FR-008**: The baseline MUST be stored in the repository and changed only by a reviewed change.
+
+**Dynamic security scanning**
+
+- **FR-009**: CI MUST run a dynamic security scan against a disposable instance of the exact image under test.
+  The scan covers unauthenticated access, authenticated access with a seeded test account, and the WebSocket endpoints.
+- **FR-010**: The scan MUST block the release on any unsuppressed finding of high or critical severity.
+  Medium, low and informational findings MUST appear in the report but MUST NOT block.
+- **FR-011**: Accepted findings MUST live in a reviewed suppression list, with a reason and a reviewer for each entry.
+- **FR-012**: Scan targets MUST be restricted to the disposable CI instance.
+  The scan configuration MUST refuse any other target.
+- **FR-013**: Scan reports MUST NOT contain secrets, and report details of real vulnerabilities MUST NOT be published in public logs.
+
+**Property-based testing and fuzzing**
+
+- **FR-014**: The system MUST provide property-based tests for these high-risk input handlers, at minimum:
+  - path and file-name validation;
+  - forward target and host validation;
+  - agent protocol frame decoding;
+  - MQTT payload validation against the published `v1` contract;
+  - CSV host import;
+  - command guardrail rule matching.
+- **FR-015**: Property-based tests in the hermetic CI group MUST be deterministic: a fixed seed and a fixed input budget.
+  Each test MUST finish within the existing per-suite timeout.
+- **FR-016**: Each property-based test file MUST be registered in exactly one group of the shared test runner.
+- **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers, keep its corpus between runs, and notify maintainers of crashes, hangs and unhandled exceptions.
+- **FR-018**: Each minimal failing input found MUST be added as a permanent regression case.
+
+**Mutation testing**
+
+- **FR-019**: The system MUST run mutation testing, on a schedule and on demand, on these modules at minimum:
+  - the permission layer;
+  - step-up authentication;
+  - agent update signature verification;
+  - share scope checks.
+- **FR-020**: Each mutation run MUST publish a score per module and a list of surviving mutants with file and line.
+- **FR-021**: Mutation runs MUST work only in a temporary copy and MUST NOT modify the tracked source tree.
+- **FR-022**: Equivalent mutants MUST be recorded with a reason, so that later runs do not report them again.
+
+**Formal methods**
+
+- **FR-023**: The system MUST provide formal models, with stated safety properties, for these protocols:
+  - session attach/detach lifecycle;
+  - step-up grant and expiry;
+  - instance fencing (one gateway per data volume);
+  - agent reconnect and supersede;
+  - share revocation.
+- **FR-024**: Each model MUST name the design document and the `INV-NN` invariants it checks, and it MUST state its bounds and simplifications.
+- **FR-025**: CI MUST re-check every model when the model changes, and a failed property MUST block the change.
+- **FR-026**: For each model, a deliberately broken variant MUST exist that the checker rejects.
+  This proves that the properties are not trivially true.
+
+**Gates, documentation and governance**
+
+- **FR-027**: The scheduled methods MUST follow this gate policy:
+  - A new fuzzing crash, hang or unhandled exception MUST block the next release until a maintainer triages it.
+  - A mutation score below its baseline MUST notify maintainers and MUST NOT block a release.
+- **FR-028**: The per-change CI time MUST NOT grow by more than 10 minutes because of this feature.
+- **FR-029**: The developer documentation MUST explain each method: what it answers, how to run it, how to read its report, and how to handle a finding.
+- **FR-030**: Doc counts that CI checks (suites, checks) MUST stay correct after new suites are added.
+- **FR-031**: Findings from any method that reveal real product bugs MUST be recorded for a separate fix, not fixed inside this feature.
+
+### Key Entities
+
+- **Coverage baseline**: The accepted overall and per-area coverage figures that the gate compares against. It changes only by review.
+- **Coverage report**: Per-file and overall statement and branch coverage for one run, kept as a CI artifact.
+- **DAST finding**: One issue from the dynamic scan: class, severity, location and evidence. It is open, suppressed (with reason) or fixed.
+- **Suppression list**: Reviewed record of accepted findings, each with a reason and a reviewer.
+- **Property**: A rule that must hold for every input of one handler, with its seed and input budget.
+- **Fuzzing corpus**: The set of saved inputs that drives a fuzzing campaign and grows between runs.
+- **Regression case**: A minimal failing input, kept forever as a fixed test case.
+- **Mutant**: One deliberate small fault. It is killed (a test failed), survived, or recorded as equivalent.
+- **Mutation score**: The share of non-equivalent mutants killed, per module.
+- **Formal model**: An abstract description of one protocol, with its bounds, simplifications and linked invariants.
+- **Safety property**: A statement that the model checker proves for every reachable state within bounds.
+- **Counterexample**: A step-by-step trace that breaks a property.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Every merged change after delivery has a gateway and a frontend coverage report.
+  No change lowers overall coverage by more than 0.5 percentage points without a reviewed baseline update.
+- **SC-002**: Maintainers can name the 10 least-covered security-relevant modules within 5 minutes of opening a report.
+- **SC-003**: Every release candidate passes a dynamic scan that covers at least 90% of the documented HTTP routes and all WebSocket endpoints, with zero open blocking findings.
+- **SC-004**: At least the 6 input handlers listed in FR-014 have property-based tests.
+  Each runs at least 500 generated inputs per CI run, within the existing per-suite timeout.
+- **SC-005**: The scheduled fuzzing campaign runs at least weekly, with at least 30 minutes per handler.
+- **SC-006**: Each mutation target module reaches a score of at least 80% within the first two scheduled runs after delivery.
+  Every surviving mutant is either killed or recorded as equivalent.
+- **SC-007**: All 5 protocols listed in FR-023 have formal models that pass the checker, and each has a broken variant that the checker rejects.
+- **SC-008**: Per-change CI time grows by no more than 10 minutes.
+- **SC-009**: Zero lines of product source code change in this feature.
+  A diff of the gateway, frontend, agent, site and deploy-kit source shows no changes.
+- **SC-010**: A new contributor can run each of the five methods locally by following the documentation, without further help.
+
+## Assumptions
+
+- "We don't change the existing code" means the product source.
+  Test files, fixtures, scripts, CI workflows, developer dependencies and documentation are added or changed as needed.
+- Product bugs and vulnerabilities found by the new methods are fixed in separate, later changes.
+- The existing hermetic test runner and its groups stay the single source of truth for which tests run.
+- Coverage is measured on the hermetic CI group.
+  The `local`, `stack` and `root` groups are not included in the CI baseline.
+- The host agent is a separate, signed product.
+  Coverage of it is measured only where the existing hermetic tests already load it, and no tooling is embedded in it.
+- The initial coverage baseline is the coverage measured on the main branch when the gate is introduced, not an absolute target.
+- The dynamic scan runs only in CI, against the image built in the same pipeline, with seeded test data.
+- Mutation testing and long fuzzing campaigns run on a schedule (at least weekly) and on demand.
+- Formal models check bounded state spaces. They complement tests and do not replace them.
+- All new tooling is free or open source, and it runs on the existing CI provider without paid services.
