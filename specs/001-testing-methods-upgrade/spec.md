@@ -37,6 +37,11 @@ It adds them on top of the existing suite and does not change product behaviour.
 - Q: Which DAST findings block a release? → A: High and critical only. Lower severities are reported, not blocking (FR-010).
 - Q: Which protocols get formal models? → A: Session lifecycle, step-up grant and expiry, instance fencing, agent reconnect/supersede, share revocation (FR-023, SC-007).
 - Q: What does a regression in a scheduled method do? → A: A new fuzzing crash blocks the next release until triage. A mutation score drop only notifies (FR-027).
+- Q: What happens to a target that can be tested only after a code change? → A: Test only through existing interfaces. An unreachable target is recorded as a finding and deferred to a separate change (FR-001).
+- Q: How are maintainers told about scheduled-run results in a public repository? → A: Fuzzing crash or hang → private security advisory draft, plus a generic public signal. Mutation drop → public issue (FR-017, FR-020).
+- Q: When does the DAST scan run? → A: Every PR: passive scan, max 5 minutes, report only. Every push to `main` and every release tag: full active scan, blocking on high or critical (FR-009, FR-010).
+- Q: Which accounts does the authenticated scan use, and does it pass step-up? → A: Two seeded accounts, one admin and one lowest-privilege role. Both have seeded TOTP and pass step-up (FR-009).
+- Q: Is the host agent part of the coverage gate? → A: No. The agent gets its own reported figure, from the hermetic group plus the `local` group when run. The figure is not gated, and the gateway gate excludes the agent (FR-004a, FR-007).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -78,16 +83,17 @@ The existing security tests check known attacks one at a time.
 A dynamic scan finds classes of problems that nobody has written a test for yet, on the exact image that ships.
 
 **Independent Test**: Start the CI-built image in a disposable environment.
-Run the scan with a seeded test account and confirm that it produces a findings report.
+Run the scan with the two seeded test accounts and confirm that it produces a findings report.
 Plant a known-vulnerable test fixture and confirm that the gate fails on it.
 
 **Acceptance Scenarios**:
 
-1. **Given** a freshly built image in CI, **When** the scan runs, **Then** it covers unauthenticated routes and, with a seeded test account, authenticated routes and WebSockets.
-2. **Given** a finding at or above the blocking severity, **When** the scan completes, **Then** the release gate fails.
-3. **Given** a finding that maintainers accept as a false positive or an accepted risk, **When** it is recorded in the reviewed suppression list with a reason, **Then** later scans do not fail on it.
-4. **Given** any scan, **When** it runs, **Then** it targets only the disposable CI instance and never a production or third-party host.
-5. **Given** a finding that is a real vulnerability, **When** it is found, **Then** its details are handled privately per `SECURITY.md`, not in a public log or issue.
+1. **Given** a freshly built image on `main` or a release tag, **When** the full active scan runs, **Then** it covers unauthenticated routes and, with the seeded admin and lowest-privilege accounts, authenticated routes, step-up-protected routes and WebSockets.
+2. **Given** an unsuppressed high or critical finding, **When** the full active scan completes, **Then** the release gate fails.
+3. **Given** a pull request, **When** CI runs, **Then** a passive scan finishes within 5 minutes and reports its findings without blocking.
+4. **Given** a finding that maintainers accept as a false positive or an accepted risk, **When** it is recorded in the reviewed suppression list with a reason, **Then** later scans do not fail on it.
+5. **Given** any scan, **When** it runs, **Then** it targets only the disposable CI instance and never a production or third-party host.
+6. **Given** a finding that is a real vulnerability, **When** it is found, **Then** its details are handled privately per `SECURITY.md`, not in a public log or issue.
 
 ---
 
@@ -111,7 +117,7 @@ Run one fuzzing campaign on the same handler and confirm that it produces a corp
 1. **Given** a property-based suite in the hermetic CI group, **When** it runs, **Then** it uses a fixed seed and a fixed input budget, so two runs on the same commit give the same result.
 2. **Given** a property violation, **When** the tool finds it, **Then** it reports a minimal failing input, and the input is added to the suite as a permanent regression case.
 3. **Given** the scheduled fuzzing campaign, **When** it runs, **Then** it exercises each high-risk input handler for its configured time, and it keeps its corpus between runs.
-4. **Given** a fuzzing crash, hang or unhandled exception, **When** it occurs, **Then** a maintainer is notified, the next release is blocked until triage, and the reproducing input is stored privately if it may be security-relevant.
+4. **Given** a fuzzing crash, hang or unhandled exception, **When** it occurs, **Then** a private security advisory draft holds the reproducing input, the public signal stays generic, and the next release is blocked until triage.
 
 ---
 
@@ -133,7 +139,7 @@ Confirm a report with the mutation score and a list of surviving mutants with lo
 
 1. **Given** the list of target modules, **When** the scheduled mutation run completes, **Then** it publishes a mutation score per module and a list of surviving mutants with file and line.
 2. **Given** a surviving mutant, **When** a maintainer reviews it, **Then** it is either killed by a new or stronger test or recorded as equivalent, with a reason.
-3. **Given** a target module whose score falls below its recorded baseline, **When** the run completes, **Then** a maintainer is notified.
+3. **Given** a target module whose score falls below its recorded baseline, **When** the run completes, **Then** a public issue for that module is opened or updated with the score and the surviving mutants.
 4. **Given** a mutation run, **When** it executes, **Then** it never modifies the tracked source tree; all mutants exist only in a temporary copy.
 
 ---
@@ -171,7 +177,8 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   Every per-change run MUST be reproducible from its recorded seed.
 - **Coverage noise**: Small, legitimate coverage drops, e.g. from deleted dead code, must not block a change.
   A tolerance and a reviewed baseline update path handle this.
-- **Code that does not run in the hermetic group**: Coverage of the host agent and of code exercised only by the `local`, `stack` or `root` groups is not visible in CI.
+- **Code that does not run in the hermetic group**: Code exercised only by the `local`, `stack` or `root` groups is not visible in CI.
+  The agent figure in particular can rise or fall depending on whether the `local` group ran.
   The report MUST label this code as "not measured in CI", not as "uncovered".
 - **Scanner false positives**: DAST tools report false positives.
   A reviewed suppression list with reasons stops them from blocking, and it MUST NOT hide new findings of the same class elsewhere.
@@ -181,6 +188,8 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   It is reported privately and fixed in a separate change.
 - **Product code bugs found**: Any method can find a real bug.
   Because this feature does not change product code, the bug is recorded and fixed in a separate change, with its regression test.
+- **Unreachable targets**: Some logic may sit inside a larger handler with no separate entry point.
+  It is tested through the nearest existing interface. If none exists, the target is recorded as a deferred finding.
 - **Agent constraints**: The host agent MUST stay one standard-library file.
   Test tooling for it lives outside the agent and is never shipped with it.
 
@@ -192,6 +201,8 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 
 - **FR-001**: This feature MUST NOT change product behaviour or product source code in the gateway, frontend, host agent, site or deploy kit.
   It MAY add test files, fixtures, models, scripts, CI configuration, developer dependencies and documentation.
+  Every target MUST be tested only through interfaces that already exist, e.g. the HTTP API, the WebSocket endpoints or an existing function.
+  If a named target is not reachable that way, it MUST be recorded as a finding and deferred to a separate change, not refactored here.
 - **FR-002**: Every new verification method MUST be runnable locally through a documented command, in addition to CI.
 - **FR-003**: New developer and CI dependencies MUST be pinned to exact versions and justified beside the pin, per the constitution.
   They MUST NOT enter the shipped image.
@@ -199,16 +210,29 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 **Coverage measurement**
 
 - **FR-004**: The system MUST measure statement and branch coverage of the gateway while the hermetic CI test group runs.
+  The gateway figure MUST exclude the host agent.
+- **FR-004a**: The system MUST report a separate coverage figure for the host agent.
+  It comes from the hermetic group, plus the `local` group when that group runs.
+  The report MUST show it, and it MUST NOT be gated.
+  Coverage tooling MUST run outside the agent and MUST NOT be embedded in or shipped with it.
 - **FR-005**: The system MUST measure statement and branch coverage of the frontend while its unit tests run.
 - **FR-006**: CI MUST publish the coverage reports as artifacts of every run, with per-file and overall figures.
-- **FR-007**: CI MUST fail a change that lowers overall coverage of the gateway or frontend by more than 0.5 percentage points below the recorded baseline.
+- **FR-007**: CI MUST fail a change that lowers overall coverage of the gateway (agent excluded) or frontend by more than 0.5 percentage points below the recorded baseline.
 - **FR-008**: The baseline MUST be stored in the repository and changed only by a reviewed change.
 
 **Dynamic security scanning**
 
 - **FR-009**: CI MUST run a dynamic security scan against a disposable instance of the exact image under test.
-  The scan covers unauthenticated access, authenticated access with a seeded test account, and the WebSocket endpoints.
-- **FR-010**: The scan MUST block the release on any unsuppressed finding of high or critical severity.
+  The scan covers unauthenticated access, authenticated access and the WebSocket endpoints.
+  The authenticated part uses two seeded accounts:
+  - one admin account, for reach;
+  - one account with the lowest-privilege built-in role, to detect privilege escalation and broken access control.
+  Both accounts have seeded TOTP, so the scan passes step-up and reaches step-up-protected routes.
+  Seeded credentials exist only on the disposable instance and are never reused elsewhere.
+  The scan runs at two depths:
+  - every pull request: a passive scan, at most 5 minutes, report only;
+  - every push to `main` and every release tag: a full active scan.
+- **FR-010**: The full active scan MUST block the release on any unsuppressed finding of high or critical severity.
   Medium, low and informational findings MUST appear in the report but MUST NOT block.
 - **FR-011**: Accepted findings MUST live in a reviewed suppression list, with a reason and a reviewer for each entry.
 - **FR-012**: Scan targets MUST be restricted to the disposable CI instance.
@@ -227,7 +251,9 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **FR-015**: Property-based tests in the hermetic CI group MUST be deterministic: a fixed seed and a fixed input budget.
   Each test MUST finish within the existing per-suite timeout.
 - **FR-016**: Each property-based test file MUST be registered in exactly one group of the shared test runner.
-- **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers, keep its corpus between runs, and notify maintainers of crashes, hangs and unhandled exceptions.
+- **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers and keep its corpus between runs.
+  For each crash, hang or unhandled exception, it MUST open a private security advisory draft with the reproducing input.
+  The public signal MUST be generic only, e.g. "crash found, triage pending", with no input, stack trace or handler detail.
 - **FR-018**: Each minimal failing input found MUST be added as a permanent regression case.
 
 **Mutation testing**
@@ -238,6 +264,7 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - agent update signature verification;
   - share scope checks.
 - **FR-020**: Each mutation run MUST publish a score per module and a list of surviving mutants with file and line.
+  A score below baseline MUST open or update one public issue per module with the score and the survivors.
 - **FR-021**: Mutation runs MUST work only in a temporary copy and MUST NOT modify the tracked source tree.
 - **FR-022**: Equivalent mutants MUST be recorded with a reason, so that later runs do not report them again.
 
@@ -287,6 +314,7 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   No change lowers overall coverage by more than 0.5 percentage points without a reviewed baseline update.
 - **SC-002**: Maintainers can name the 10 least-covered security-relevant modules within 5 minutes of opening a report.
 - **SC-003**: Every release candidate passes a dynamic scan that covers at least 90% of the documented HTTP routes and all WebSocket endpoints, with zero open blocking findings.
+  The lowest-privilege pass reaches zero admin-only or step-up-protected resources.
 - **SC-004**: At least the 6 input handlers listed in FR-014 have property-based tests.
   Each runs at least 500 generated inputs per CI run, within the existing per-suite timeout.
 - **SC-005**: The scheduled fuzzing campaign runs at least weekly, with at least 30 minutes per handler.
@@ -307,7 +335,7 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - Coverage is measured on the hermetic CI group.
   The `local`, `stack` and `root` groups are not included in the CI baseline.
 - The host agent is a separate, signed product.
-  Coverage of it is measured only where the existing hermetic tests already load it, and no tooling is embedded in it.
+  Its coverage is reported apart from the gateway and is not gated (FR-004a).
 - The initial coverage baseline is the coverage measured on the main branch when the gate is introduced, not an absolute target.
 - The dynamic scan runs only in CI, against the image built in the same pipeline, with seeded test data.
 - Mutation testing and long fuzzing campaigns run on a schedule (at least weekly) and on demand.
