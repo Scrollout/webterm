@@ -248,9 +248,10 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - MQTT payload validation against the published `v1` contract;
   - CSV host import;
   - command guardrail rule matching.
-- **FR-015**: Property-based tests in the hermetic CI group MUST be deterministic: a fixed seed and a fixed input budget.
+- **FR-015**: Property-based tests that run on every change MUST be hermetic and deterministic: a fixed seed and a fixed input budget.
   Each test MUST finish within the existing per-suite timeout.
-- **FR-016**: Each property-based test file MUST be registered in exactly one group of the shared test runner.
+- **FR-016**: Each property-based test file MUST be registered in exactly one runner list: a group of the shared test runner or the dedicated property runner.
+  No list may skip it silently.
 - **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers and keep its corpus between runs.
   For each crash, hang or unhandled exception, it MUST open a private security advisory draft with the reproducing input.
   The public signal MUST be generic only, e.g. "crash found, triage pending", with no input, stack trace or handler detail.

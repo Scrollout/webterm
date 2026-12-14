@@ -1,0 +1,115 @@
+# Data Model: Testing Methods Upgrade
+
+All persistent data is JSON in `tests/fixtures/quality/`, changed only by reviewed PRs.
+Run output is JSON results ([contracts/qa-result.schema.json](contracts/qa-result.schema.json)) kept as CI artifacts.
+
+## Coverage baseline: `coverage-baseline.json`
+
+| Field | Type | Rule |
+|-------|------|------|
+| `gateway.line`, `gateway.branch` | number 0–100, 2 decimals | Gated. The agent is excluded (FR-004). |
+| `frontend.line`, `frontend.branch` | number 0–100 | Gated (FR-005). |
+| `agent.line`, `agent.branch` | number 0–100 | Reported only, never gated (FR-004a). |
+| `tolerance` | number | Fixed at `0.5` points (FR-007). |
+| `commit` | string (SHA) | The commit on `main` the baseline was measured on. |
+
+**Validation**:
+- If `current < baseline - tolerance` for any gated figure, `cov-*` fails.
+- Raising a figure is allowed only in a PR that changes this file.
+
+## Coverage report (artifact)
+
+`coverage.json` from coverage.py, and `coverage-summary.json` from Vitest, as produced by the tools.
+`covgate.py` derives the following from them:
+
+- the top 10 files by coverage drop;
+- the 10 least-covered security-relevant modules (SC-002). These are modules named in `authz.py` route permissions, or matched by the `INV-NN` anchor list.
+- the "not measured in CI" label for files reached only by the `local`, `stack` or `root` groups. The list is read from the group names in `run-tests.sh`, which is not modified.
+
+## DAST suppression: `dast-suppressions.json` (array)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `rule` | string (ZAP plugin id) | Required. Matches this rule only. |
+| `url` | string (regex, anchored) | Required. Must match the CI host only. |
+| `reason` | string ≥ 20 chars | Required (FR-011). |
+| `reviewer` | GitHub login | Required. |
+| `added` | date | Required. |
+| `review_by` | date ≤ added + 180 d | If expired: the entry is ignored, and the finding counts again. |
+
+## DAST finding (sealed artifact; counts only in public)
+
+`{rule, name, severity: info|low|medium|high|critical, url, param, evidence, account: anon|owner|viewer}`
+
+**State**: `open` → `suppressed` (matches a valid suppression) or `fixed` (absent in a later run).
+**Gate**: count of `open` with severity `high` or `critical` > 0 → fail (active depth only).
+
+## Property target: `tests/prop/<topic>_prop.py`
+
+| Attribute | Rule |
+|-----------|------|
+| Entry point | An existing function or route (FR-001). If none exists, the target goes in `deferred-targets.json`. |
+| Properties | ≥ 1 `@given` per target. The rule is in the docstring. |
+| Profiles | `ci`: `derandomize=True`, `max_examples=500`, deadline off. `fuzz`: random seed, time-boxed. |
+| Regression cases | `@example(...)` per minimal failing input found (FR-018). |
+
+## Fuzz corpus (encrypted cache)
+
+- Key: `qa-fuzz-<topic>-<run_id>`, with a restore prefix of `qa-fuzz-<topic>-`.
+- Content: Hypothesis example database, sealed with AES-GCM (`QA_CORPUS_KEY`).
+- No plaintext corpus ever leaves the job.
+
+## Fuzz crash (private)
+
+`{topic, property, exception, input_repr, seed, commit, run_url}` → private repository advisory draft.
+
+The public twin is an issue with label `qa:fuzz-triage`.
+Its title is `fuzz: crash found, triage pending (<topic>)` and its body is generic.
+The topic name is public, the input is not.
+
+**State**: `open` → `triaged`, when a maintainer closes the public issue.
+**Gate**: open `qa:fuzz-triage` issues > 0 → `qa / gate` fails on `v*` tags (FR-027).
+
+## Mutation baseline: `mutation-baseline.json`
+
+`{ "<module path>": {"score": number 0–100, "commit": sha} }`
+
+- It is set from the first run.
+- The target is ≥ 80% by the second run (SC-006).
+
+## Equivalent mutant: `mutation-equivalents.json` (array)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `file` | path | Required. |
+| `operator` | Cosmic Ray operator name | Required. |
+| `line_sha` | SHA-256 of the stripped source line | Required. Survives line moves. |
+| `occurrence` | int | Index when the same operator applies more than once on a line. |
+| `reason` | string ≥ 20 chars | Required (FR-022). |
+
+## Mutation result
+
+Per module: `{killed, survived, equivalent, timeout, score = killed / (killed + survived)}`.
+A survivor has the form `{file, line, operator, diff}`.
+
+If the score is below the baseline, one public issue per module with label `qa:mutation` is opened or updated.
+
+## Formal model: `tests/formal/<protocol>/`
+
+| Part | Rule |
+|------|------|
+| Header comment | Names the design document, the `INV-NN` list, the bounds and the simplifications (FR-024). |
+| `MC.cfg` | Small constants, at most 2 min per change. TLC must report no violation. |
+| `MC-deep.cfg` (optional) | Larger constants, for weekly runs. |
+| `Broken.cfg` | Sets one `BUG_*` constant to `TRUE`. TLC must report a violation (FR-026). |
+
+**Result**:
+`{protocol, states, distinct, depth, seconds, mc: pass|fail, broken: caught|missed}`.
+
+The model fails unless `mc = pass` and `broken = caught`.
+
+## Deferred target: `deferred-targets.json` (array)
+
+`{method: prop|mut|dast, target, reason, issue}`
+
+These are targets that can't be reached without a code change (FR-001, FR-031).

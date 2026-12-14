@@ -1,0 +1,31 @@
+# Contract: QA summary table
+
+`scripts/quality/sum.py` reads every `qa-result-*.json` file ([qa-result.schema.json](qa-result.schema.json)).
+It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `task qa:sum`.
+
+## Format (at most 15 lines)
+
+```markdown
+### qa · <short sha> · <pass|fail>
+
+| Check | Status | Result | Δ baseline | Detail |
+|-------|--------|--------|------------|--------|
+| cov-py | ✅ | 84.21% line · 71.03% branch | −0.12 | `cov-py` |
+| cov-web | ✅ | 62.40% line | +0.30 | `cov-web` |
+| prop | ✅ | 6 targets · 3000 cases | — | `prop` |
+| formal | ✅ | 5/5 hold · 5/5 bugs caught | — | `formal` |
+| dast | ⚠️ | passive · 0 high · 2 med | — | sealed |
+
+agent coverage (not gated): 58.10% line
+```
+
+## Rules
+
+- One row per result file, in the order of the `method` enum.
+- Status icons: ✅ pass, ❌ fail, ⚠️ warn, ⏭️ skip.
+- **Result** is the `headline` field, verbatim.
+- **Δ baseline** is shown only when the result has `baseline`, and is signed to 2 decimals.
+- **Detail** is the artifact name, or `sealed` when `sealed: true`.
+- The title is `fail` if any row is `fail`.
+- No URLs, inputs, rule names or file paths of findings appear. Public-safe by construction (FR-013, FR-017).
+- The weekly variant uses the title `qa-weekly`. Its rows are `fuzz`, `mut` and `formal-deep`.
