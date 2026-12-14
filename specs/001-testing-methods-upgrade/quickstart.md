@@ -150,7 +150,7 @@ task qa:sum
 
    **Expected**:
    - The `qa` workflow runs `cov-py`, `cov-web`, `prop`, `formal`, `dast` (passive), `sql` and `sum`.
-   - Its wall time is ≤ 10 min.
+   - Each job ends within its budget (plan Performance Goals), and `qa` ends before the existing pipeline (FR-028).
    - The run page shows one summary table.
 
 2. Run `qa-weekly` manually from the Actions tab.

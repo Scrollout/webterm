@@ -97,6 +97,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - triggers: `pull_request` (branches `main`), `push` (branches `main`, tags `v*`) and `workflow_dispatch` with inputs `depth` (`passive`|`active`) and `gate` (bool). No `pull_request_target` and no `workflow_run` (FR-035);
   - workflow `permissions: contents: read`, `runs-on: ubuntu-24.04`, `concurrency: qa-${{ github.ref }}`;
   - every action pinned by full SHA with a `# vN` comment, as in `docker-publish.yml`;
+  - every job sets `timeout-minutes` from the plan's job budgets (`cov-py` 30, `dast` 15 on PRs and 60 on active runs, all others 5), so `qa` ends before the existing pipeline (FR-028);
   - reuse only the actions the existing workflows already use (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `docker/*`). Use the runner's own `python3` (3.12), as `docker-publish.yml` does: no `actions/setup-python`;
   - every action new to the repository gets a `# why:` comment beside its pin (Constitution IV). Only these three are allowed:
     - `actions/download-artifact`: "`sum` must read the other jobs' result files; there is no other in-workflow channel between jobs";
@@ -157,7 +158,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - `data-model.md` Coverage baseline.gateway, .frontend and .agent (line and branch, 2 decimals);
   - `data-model.md` Coverage baseline.tolerance = `0.5`;
   - `data-model.md` Coverage baseline.commit = the measured `main` SHA (FR-008).
-- [ ] T019 [US1] Add the jobs `cov-py` and `cov-web` to `.github/workflows/qa.yml`:
+- [ ] T019 [US1] Add the jobs `cov-py` (`timeout-minutes: 30`) and `cov-web` (`timeout-minutes: 5`) to `.github/workflows/qa.yml`:
   - the runner's `python3` (3.12, no `setup-python`; see T011);
   - install `gateway/requirements.txt`, `gateway/requirements-dev.txt` and `--require-hashes -r scripts/quality/requirements.txt`;
   - Node 24 with `npm ci --ignore-scripts`;
@@ -204,7 +205,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - emit records shaped as `data-model.md` Authorization probe result.kind (enum `bola|bfla|bopla-assign|bopla-expose`), Authorization probe result.expected and Authorization probe result.got;
   - classify every 2xx-where-404 as high (FR-009, SC-003).
 - [ ] T024 [P] [US2] Create `tests/fixtures/quality/api-contract-baseline.json` as `[]`, with the entry shape in `data-model.md` Contract baseline.operation, Contract baseline.check, Contract baseline.account, Contract baseline.reason (≥ 20 chars) and Contract baseline.deferred (FR-060). Add one Deferred target with Deferred target.method `dast`, Deferred target.target `response schemas` and Deferred target.reason "0 of 272 routes declare a response model; adding them changes product code".
-- [ ] T025 [P] [US2] Create `scripts/quality/apicontract.sh <passive|active>`, run inside the DAST helper container (FR-057 to FR-059, research R17):
+- [ ] T025 [P] [US2] Create `scripts/quality/apicontract.sh <passive|active>`, run inside the DAST helper container (FR-057, FR-058, FR-059, research R17):
   - `schemathesis run .qa/dast/openapi.json --url http://app:<port>` once per account from `seed.json` (`anon`, `owner`, `viewer`), with that account's cookie header;
   - checks `not_a_server_error`, `negative_data_rejection`, `content_type_conformance`, `response_schema_conformance`; `status_code_conformance` off, with the reason in a comment;
   - exclude `/api/login.*`, `/api/stepup.*`, `/api/webauthn.*`, as ZAP does;
@@ -263,7 +264,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - PR runs get no secrets and no artifact upload, only the result (FR-046);
   - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `dast` with `retention-days: 30` (FR-042);
   - permissions per the research R9 table;
-  - `timeout-minutes: 60` for the job, exported to the scan as `QA_DAST_DEADLINE` (epoch seconds). The pass loop in T032 starts a new pass only while more than one pass time box plus 5 minutes is left, so the report and seal steps always run.
+  - `timeout-minutes: 15` on PRs and 60 on active runs, exported to the scan as `QA_DAST_DEADLINE` (epoch seconds). The pass loop in T032 starts a new pass only while more than one pass time box plus 5 minutes is left, so the report and seal steps always run.
 - [ ] T034 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
   - runs on `v*` tags or `workflow_dispatch` with `gate=true`, with `needs: dast` and `permissions: issues: read`;
   - fail if the `dast` or `sql` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
@@ -502,8 +503,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - [ ] T075 [US6] Create `scripts/quality/confgate.py` (stdlib) and `scripts/quality/config.sh` (FR-061 to FR-064):
   - `config.sh`: `ruff check --config scripts/quality/ruff-config.toml --output-format json gateway/app`, then `confgate.py`; exit 2 if ruff is not the pinned version;
   - `confgate.py` validates `config-homes.json` (exit 2 on a Config home file.readers other than `["gateway/app/config.py"]` or a Config home file.doc_exempt[].reason shorter than 20 chars) and `config-baseline.json` (exit 2 on a Config baseline.reason shorter than 20 chars or a Config baseline.deferred without a matching Deferred target);
-  - match ruff findings against the baseline by Config baseline.file, Config baseline.line_sha and Config baseline.occurrence; exit 1 on a new read; report stale entries as warn;
-  - doc parity: collect names passed to `_str`, `_num` and `_secret` in `config.py` with `ast`; exit 1 on a name missing from `docs/CONFIGURATION.md`, or from both `.env.example` and `.env.prod.example`, unless it matches a Config home file.doc_exempt[].var;
+  - match ruff findings against the baseline by Config baseline.file, Config baseline.line_sha and Config baseline.occurrence; exit 1 on a new read; report stale entries as warn (FR-062);
+  - doc parity: collect names passed to `_str`, `_num` and `_secret` in `config.py` with `ast`; exit 1 on a name missing from `docs/CONFIGURATION.md`, or from both `.env.example` and `.env.prod.example`, unless it matches a Config home file.doc_exempt[].var (FR-063);
   - `--self-test` with `--root` per case folder of `config-selftest/`: exit 1 for `outside`, `alias` and `undoc`, exit 0 for `clean`;
   - write result `config` with metrics `env_reads`, `env_new`, `env_baselined`, `vars`, `undocumented`; counts only to the log (FR-043); fail if the run takes over 30 s (SC-014).
 - [ ] T076 [US6] Run `config.sh` and create `tests/fixtures/quality/config-baseline.json` with the 13 existing reads from the R18 trial, each with a reason and a Deferred target (method `config`). Record in a Deferred target that the constitution's exception list is out of date: `api.py` is not a reader, and 6 readers are not named.
@@ -533,7 +534,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
   - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
   - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.
-- [ ] T082 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T082 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm each `qa` job ends within its budget (`cov-py` ≤ 30 min, PR `dast` ≤ 15 min, the others ≤ 5 min; plan Performance Goals) and that `qa` ends before the existing pipeline (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
 - [ ] T083 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-014 is met or has a dated reason in `checklists/run-log.md`.
 
 ---
