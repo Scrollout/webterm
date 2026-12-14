@@ -293,6 +293,35 @@ User input for this plan:
   - The shipped-dependency audit (`pip-audit`) is unchanged. `qa-weekly` also runs `pip-audit` on this file.
 - **Rationale**: Principle IV without touching `gateway/requirements*.txt`.
 
+### R15 SQL placement check (User Story 6, FR-049 to FR-053)
+
+- **Decision**: Semgrep Community Edition (LGPL-2.1), CLI 1.189.0, pinned with `--hash` in `scripts/quality/requirements.txt`.
+  - Local rules only: `scripts/quality/semgrep/sql.yml`. Always run with `--metrics=off` and `--config <local file>`: no registry download, no login, no upload (FR-041, FR-053).
+  - Three rule groups:
+    - `sql-call`: `$C.execute(...)`, `executemany`, `executescript`, `execute_fetchall`;
+    - `sql-text`: string literals that start a SQL statement (`SELECT … FROM`, `INSERT INTO`, `UPDATE … SET`, `DELETE FROM`, `CREATE TABLE`);
+    - `sql-formatted`: SQL text passed through an f-string, `%`, `.format` or `+`.
+  - Homes: `tests/fixtures/quality/sql-homes.json`, glob and rule per home (FR-050).
+    `scripts/quality/sqlgate.py` (stdlib) reads Semgrep's `--json` output and the home map, labels each site, and compares with `tests/fixtures/quality/sql-baseline.json` (FR-052).
+  - Baseline key: file, rule, a hash of the normalised line and its occurrence index. Line numbers are not used, so unrelated edits don't break it (same scheme as `mutation-equivalents.json`).
+  - Runs in `qa.yml` as job `sql`, blocking on new violations. Local task: `qa:sql`.
+- **Trial on the current code** (2026-12-14, read-only):
+  - 544 database calls, 962 SQL-text literals, all in `gateway/app/` (46 files). None in `agent/`, `scripts/` or `frontend/src/`.
+  - 15 formatted-SQL sites in 8 files, e.g. `backup.py`, `db.py`, `txstore.py`. Each needs a baseline entry with a reason.
+  - `gateway/app/conntypes.py` holds no SQL today, so the connection-type rule starts with an empty set of sites.
+  - Run time: under 1 minute.
+- **Rationale**:
+  - Semgrep matches code structure, not text, so it ignores comments and strings that only mention SQL words.
+  - It is the only tested option that can say both *where* SQL is and *how* it is built, with per-path rules.
+  - Output is JSON and deterministic, so the gate and the summary stay simple.
+  - `# why:` comment beside the pin (Constitution IV): "Semgrep: structural code search with per-path rules; neither ruff nor the standard library can express SQL homes".
+- **Alternatives considered**:
+  - **ruff S608** (already used in CI, no new dependency): finds string-built SQL only, 72 hits on the current code with many false positives from `?`-placeholder joins. It cannot express homes. Kept as a possible later lint, not as the gate.
+  - **Bandit B608**: same rule as S608, same limit.
+  - **CodeQL `py/sql-injection`** (already running): taint analysis from user input. It finds injection, not placement. It stays as is (Assumptions).
+  - **sqlfluff, squawk**: lint SQL text or migrations, not where SQL lives.
+  - **Custom stdlib `ast` script**: no new dependency, but a home-grown parser is less reliable and needs its own tests. Used only for the gate logic on Semgrep's output.
+
 ### R14 OWASP coverage map (FR-048)
 
 | OWASP 2025 | Covered by | Notes |
@@ -301,7 +330,7 @@ User input for this plan:
 | A02 Security Misconfiguration | ZAP passive and active rules (headers, cookies, CORS) | |
 | A03 Software Supply Chain Failures | Existing pip-audit, npm audit and Trivy; FR-040 pins | QA deps scanned weekly |
 | A04 Cryptographic Failures | Out of scope for DAST. TLS is terminated by Caddy or Traefik; crypto is covered by existing `keyring`, `signing` and `txformat` suites | Reason recorded |
-| A05 Injection | ZAP active scan; `prop` (`cmdguard`, `osc133`, `_csv_cell`, paths) | |
+| A05 Injection | ZAP active scan; `prop` (`cmdguard`, `osc133`, `_csv_cell`, paths); SQL placement check (R15); existing CodeQL | |
 | A06 Insecure Design | Formal models (5 protocols) | |
 | A07 Authentication Failures | ZAP session and cookie rules. Lockout, TOTP replay and step-up reuse stay with existing `sec_*`, `totp` and `login_*` suites | Excluded from the scan for lockout safety |
 | A08 Software or Data Integrity Failures | Existing agent signing and cosign checks; mutation on `signing.py` | |

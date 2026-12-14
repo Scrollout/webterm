@@ -7,6 +7,7 @@
 **Status**: Draft
 
 **Input**: User description: "Upgrade, elevate the existing testing methods with: Code coverage measurement, Dynamic security scanning (DAST), Property-based testing and fuzzing, Mutation testing, formal methods. We don't change the existing code."
+Amendment (2026-12-14): "find a reliable verification tool that scans the code and reports if the sql is in the code or outside and include it in the spec"
 
 ## Context
 
@@ -20,14 +21,15 @@ EverShell already has a broad verification suite:
 - Signed-artifact checks.
 
 This suite answers one question: "Does the behaviour we thought of still work?"
-It does not answer four others:
+It does not answer five others:
 
 - **Reach**: How much of the product do the tests exercise?
 - **Strength**: Would the tests notice if the code were wrong?
 - **Unforeseen input**: Does the product survive input nobody wrote a test for?
 - **Design correctness**: Are the critical protocols correct in every possible order of events?
+- **Data-access placement**: Is every SQL statement inside its declared home, and is it parameterised?
 
-This feature adds five verification methods that answer those questions.
+This feature adds six verification methods that answer those questions.
 It adds them on top of the existing suite and does not change product behaviour.
 
 ## Clarifications
@@ -169,6 +171,35 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 
 ---
 
+### User Story 6 - Keep SQL in its home (Priority: P6)
+
+The constitution gives SQL a home.
+Schema and migrations live in the database module.
+Queries live in the module that owns the data, and they are parameterised.
+Connection-type SQL lives only in the connection-types module.
+Today, review alone enforces this rule.
+
+A static check scans the repository on every change.
+It finds every SQL statement and every database call.
+It reports each one as "in home" or "outside home", and it flags SQL text built by string formatting.
+
+**Why this priority**: The rule protects against SQL injection (OWASP A05) and against data access spread into code that does not own the data.
+The check is cheap and fast, but it guards an existing rule rather than a new class of defect, so it comes last.
+
+**Independent Test**: Run the check on the current code and confirm that it lists every SQL site with its file, line and status.
+Add a scratch file outside every home with one SQL query and one formatted SQL string.
+Confirm that the check fails and names both.
+
+**Acceptance Scenarios**:
+
+1. **Given** the repository, **When** the check runs, **Then** it reports every SQL site with file, line and one status: in home, outside home, or formatted.
+2. **Given** a new SQL site outside its declared home, **When** a change is proposed, **Then** the check fails and names the file and line.
+3. **Given** new SQL text built from a value by string formatting, **When** a change is proposed, **Then** the check fails.
+4. **Given** an existing violation in the current code, **When** the check is introduced, **Then** the violation is recorded in a reviewed baseline with a reason, and it is reported as a finding for a separate change, not fixed here.
+5. **Given** SQL in a test file, a fixture or the documentation, **When** the check runs, **Then** it is out of scope and not reported.
+
+---
+
 ### Edge Cases
 
 - **Slow methods**: Mutation runs, long fuzzing campaigns and deep model checks can take hours.
@@ -190,6 +221,11 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   Because this feature does not change product code, the bug is recorded and fixed in a separate change, with its regression test.
 - **Unreachable targets**: Some logic may sit inside a larger handler with no separate entry point.
   It is tested through the nearest existing interface. If none exists, the target is recorded as a deferred finding.
+- **SQL identifiers built from constants**: Some code joins a fixed table or column name into SQL text, e.g. a loop over known table names.
+  The constitution allows this, because only values are banned from formatting.
+  The SQL check MUST tell such sites apart from formatted values only through a reviewed baseline entry with a reason, never by silent exclusion.
+- **SQL text without a database call**: A SQL string can be built in one module and run in another.
+  The SQL check MUST report both the text and the call site.
 - **Agent constraints**: The host agent MUST stay one standard-library file.
   Test tooling for it lives outside the agent and is never shipped with it.
 
@@ -354,6 +390,21 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **FR-047**: Mutation and fuzz runs MUST use a fresh temporary data directory and no production data.
   Only the reporting step MUST hold secrets.
   The mutation worktree MUST be removed when the run ends, even on failure.
+**SQL placement (User Story 6)**
+
+- **FR-049**: A static SQL check MUST scan all product source (gateway, agent, frontend, scripts, deploy kit).
+  It MUST find every database call and every SQL statement text, and report each with file, line and status: in home, outside home, or formatted.
+  Tests, fixtures and documentation are out of scope.
+- **FR-050**: SQL homes MUST be declared in one reviewed file that follows the constitution's home table:
+  schema and migrations in the database module, queries in gateway modules that own data, connection-type SQL only in the connection-types module.
+  The host agent, the frontend, scripts and the deploy kit have no SQL home.
+- **FR-051**: The check MUST flag SQL text built from values by string formatting (f-strings, `%`, `.format`, concatenation).
+- **FR-052**: Existing violations MUST go in a reviewed baseline, each with a reason, e.g. "identifier from a fixed tuple".
+  The check MUST fail only on sites not in the baseline.
+  Every baseline entry that names a real defect MUST also be recorded as a deferred finding (FR-001).
+- **FR-053**: The check MUST run on every change, within the per-change time budget, and block the change on a new violation.
+  It MUST run offline with local rules only, and it MUST send no code or metrics to any outside service (FR-041).
+
 - **FR-048**: `docs/QUALITY.md` MUST map each category of the OWASP Top 10:2025 and the OWASP API Security Top 10:2023 to the method that covers it, or state why it is out of scope.
 
 ### Key Entities
@@ -370,6 +421,9 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **Formal model**: An abstract description of one protocol, with its bounds, simplifications and linked invariants.
 - **Safety property**: A statement that the model checker proves for every reachable state within bounds.
 - **Counterexample**: A step-by-step trace that breaks a property.
+- **SQL home map**: The reviewed list of places where SQL may live, with the rule for each.
+- **SQL site**: One database call or SQL statement text, with file, line and status (in home, outside home, formatted).
+- **SQL baseline**: Reviewed record of accepted existing SQL sites that break the rule, each with a reason.
 
 ## Success Criteria *(mandatory)*
 
@@ -387,12 +441,14 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **SC-006**: Within the first two scheduled runs after delivery, every surviving mutant in each target module is triaged: killed by a new property suite, recorded as equivalent, or deferred to a separate change.
   Each module's score, counting only killed and non-deferred survivors, reaches at least 80%.
   Deferred survivors are listed, and the 80% target on the raw score applies once their deferred tests land.
-  Every surviving mutant is either killed or recorded as equivalent.
 - **SC-007**: All 5 protocols listed in FR-023 have formal models that pass the checker, and each has a broken variant that the checker rejects.
 - **SC-008**: Per-change CI time grows by no more than 10 minutes.
 - **SC-009**: Zero lines of product source code change in this feature.
   A diff of the gateway, frontend, agent, site and deploy-kit source shows no changes.
-- **SC-010**: A new contributor can run each of the five methods locally by following the documentation, without further help.
+- **SC-010**: A new contributor can run each of the six methods locally by following the documentation, without further help.
+- **SC-011**: The SQL check reports 100% of database call sites in product source, and it finishes in under 2 minutes per change.
+  A planted SQL site outside every home and a planted formatted SQL string each make it fail.
+  After delivery, the number of unbaselined SQL violations on `main` stays at zero.
 
 ## Assumptions
 
@@ -409,3 +465,5 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - Mutation testing and long fuzzing campaigns run on a schedule (at least weekly) and on demand.
 - Formal models check bounded state spaces. They complement tests and do not replace them.
 - All new tooling is free or open source, and it runs on the existing CI provider without paid services.
+- The SQL check verifies placement and formatting only.
+  Taint-based SQL injection analysis stays with the existing CodeQL scan.

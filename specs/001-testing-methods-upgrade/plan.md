@@ -7,7 +7,7 @@ Plan input: "don't change the existing code, use new CI with concise names, summ
 
 ## Summary
 
-The feature adds five verification methods on top of the existing suite:
+The feature adds six verification methods on top of the existing suite (the sixth, the SQL placement check, was added to the spec on 2026-12-14; see research R15):
 
 - coverage;
 - DAST;
