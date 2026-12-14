@@ -93,7 +93,7 @@ The feature adds six verification methods on top of the existing suite:
 - 17 pipeline-security rules (FR-032 to FR-048), mapped to the OWASP CI/CD, Top 10:2025 and API Top 10:2023 lists (research R14).
 - 4 mutation modules.
 - 5 formal models.
-- 544 database calls and 962 SQL literals in 46 gateway files for the SQL check; 15 formatted sites to baseline.
+- About 1,040 database calls (544 direct, about 500 through `db.fetchone`, `db.fetchall` and `db.execute_returning*`) and 962 SQL literals in 46 gateway files for the SQL check; 15 formatted sites to baseline, more expected once helper calls are scanned.
 - About 280 routes for DAST (from `route-matrix.py`).
 
 ## Constitution Check

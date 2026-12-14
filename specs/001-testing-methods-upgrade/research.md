@@ -306,9 +306,10 @@ User input for this plan:
   - Baseline key: file, rule, a hash of the normalised line and its occurrence index. Line numbers are not used, so unrelated edits don't break it (same scheme as `mutation-equivalents.json`).
   - Runs in `qa.yml` as job `sql`, blocking on new violations. Local task: `qa:sql`.
 - **Trial on the current code** (2026-12-14, read-only):
-  - 544 database calls, 962 SQL-text literals, all in `gateway/app/` (46 files). None in `agent/`, `scripts/` or `frontend/src/`.
+  - 544 direct database calls, 962 SQL-text literals, all in `gateway/app/` (46 files). None in `agent/`, `scripts/` or `frontend/src/`.
+  - The trial rule missed about 500 calls through the `db.fetchone`, `db.fetchall` and `db.execute_returning*` helpers (analysis H5). The rule in T062 adds them, and `sql.sh` cross-checks the count with `grep`.
   - 15 formatted-SQL sites in 8 files, e.g. `backup.py`, `db.py`, `txstore.py`. Each needs a baseline entry with a reason.
-  - `gateway/app/conntypes.py` holds no SQL today, so the connection-type rule starts with an empty set of sites.
+  - Connection-type SQL is SQL on the `connection_type` column. `gateway/app/conntypes.py` holds it as fragments (`SQL_IS_AGENT`, `SQL_NETWORK`), so the `exclusive` home is keyed on a column pattern, not a table (analysis H6).
   - Run time: under 1 minute.
 - **Rationale**:
   - Semgrep matches code structure, not text, so it ignores comments and strings that only mention SQL words.

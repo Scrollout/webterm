@@ -396,8 +396,9 @@ Confirm that the check fails and names both.
   It MUST find every database call and every SQL statement text, and report each with file, line and status: in home, outside home, or formatted.
   Tests, fixtures and documentation are out of scope.
 - **FR-050**: SQL homes MUST be declared in one reviewed file that follows the constitution's home table:
-  schema and migrations in the database module, queries in gateway modules that own data, connection-type SQL only in the connection-types module.
+  schema and migrations in the database module, queries in gateway modules, and connection-type SQL (SQL on the `connection_type` column) only in the connection-types module.
   The host agent, the frontend, scripts and the deploy kit have no SQL home.
+  Which gateway module owns which table is out of scope: several modules legitimately share tables, e.g. `hosts`, so the check enforces the module level only.
 - **FR-051**: The check MUST flag SQL text built from values by string formatting (f-strings, `%`, `.format`, concatenation).
 - **FR-052**: Existing violations MUST go in a reviewed baseline, each with a reason, e.g. "identifier from a fixed tuple".
   The check MUST fail only on sites not in the baseline.

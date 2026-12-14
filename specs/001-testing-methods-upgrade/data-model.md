@@ -121,14 +121,14 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 ## SQL home map: `sql-homes.json`
 
-`{ "v": 1, "homes": [ {id, kind, globs, tables} ] }`
+`{ "v": 1, "homes": [ {id, kind, globs, patterns} ] }`
 
 | Field | Type | Rule |
 |-------|------|------|
 | `id` | string | Required, unique, e.g. `schema`, `owner-modules`, `conntypes`. |
-| `kind` | enum `schema` \| `queries` \| `exclusive` | Required. `exclusive`: SQL on `tables` may appear only under `globs`. |
+| `kind` | enum `schema` \| `queries` \| `exclusive` | Required. `exclusive`: SQL text that matches any of `patterns` may appear only under `globs`. |
 | `globs` | array of repo-relative globs | Required, ≥ 1. Must match only files under `gateway/app/` (FR-050). |
-| `tables` | array of table names | Required for `exclusive`; empty otherwise. |
+| `patterns` | array of regexes | Required, ≥ 1, for `exclusive`, e.g. `(?i)\bconnection_type\b`; empty otherwise. |
 
 - Any path not matched by a home has no SQL home, e.g. `agent/`, `frontend/`, `scripts/`, `deploy/`.
 - Changes only by review (CODEOWNERS, FR-033).

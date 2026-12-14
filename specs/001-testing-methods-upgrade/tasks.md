@@ -416,30 +416,35 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 **Independent Test**: quickstart §5a. Exit 0 on the current code, and `sqlgate.py --self-test` exits 1 on both planted fixtures.
 
 - [ ] T062 [P] [US6] Create `scripts/quality/semgrep/sql.yml` with three rules (FR-049, FR-051):
-  - `sql-call`: `$C.execute(...)`, `$C.executemany(...)`, `$C.executescript(...)`, `$C.execute_fetchall(...)`;
-  - `sql-text`: `pattern-regex` for string literals that start `SELECT … FROM`, `INSERT INTO`, `UPDATE … SET`, `DELETE FROM` or `CREATE TABLE`, case-insensitive. Add a second copy with `languages: [generic]` so TypeScript, JavaScript and shell files are scanned too;
-  - `sql-formatted`: SQL text passed to a `sql-call` through an f-string, `%`, `.format(...)` or `+`;
+  - `sql-call`: `$C.execute(...)`, `$C.executemany(...)`, `$C.executescript(...)`, `$C.execute_fetchall(...)`, and the gateway helpers that take SQL as the first argument: `$C.fetchone($SQL, ...)`, `$C.fetchall($SQL, ...)`, `$C.execute_returning($SQL, ...)`, `$C.execute_returning_all($SQL, ...)` (`gateway/app/db.py`; about 500 calls). Requiring `$SQL` excludes the no-argument cursor `fetchone()` and `fetchall()`;
+  - `sql-text`: `pattern-regex` for string literals whose text starts with a SQL keyword (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `WITH`, `REPLACE`), case-insensitive. It does not require `FROM` in the same literal, because some queries are split across adjacent strings. Add a second copy with `languages: [generic]` so TypeScript, JavaScript and shell files are scanned too;
+  - `sql-formatted`: two forms:
+    - SQL text passed to a `sql-call` through an f-string, `%`, `.format(...)` or `+`;
+    - an f-string, `%`, `.format(...)` or `+` expression whose text starts with a SQL keyword, wherever it is assigned or returned, e.g. `q = f"SELECT … {x}"` (spec edge case "SQL text built in one module and run in another");
   - a header comment: local rules only, never `--config auto` or a registry rule.
-- [ ] T063 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.tables (FR-050):
+- [ ] T063 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.patterns (FR-050):
   - `schema`: `gateway/app/db.py`;
   - `owner-modules`: `gateway/app/*.py`;
-  - `conntypes`: kind `exclusive`, glob `gateway/app/conntypes.py`, `tables` = the connection-type tables named in `gateway/app/conntypes.py`. If none can be named from the code, leave `tables` empty and record why in the file's `_note` key.
+  - `conntypes`: kind `exclusive`, glob `gateway/app/conntypes.py`, SQL home map.patterns `["(?i)\\bconnection_type\\b"]`. Connection-type SQL is SQL on the `connection_type` column, held today as fragments such as `SQL_IS_AGENT` and `SQL_NETWORK` in that module.
 - [ ] T064 [P] [US6] Create `tests/fixtures/quality/sql-selftest/`, synthetic only:
   - `outside/scripts/x.py`: one `con.execute("SELECT 1 FROM hosts WHERE id=?", (1,))`;
+  - `outside/gateway/app/w.py`: one `db.fetchone("SELECT coalesce(connection_type,'agent') FROM hosts WHERE id=?", 1)`, outside the `conntypes` home;
   - `formatted/gateway/app/y.py`: one `con.execute(f"SELECT * FROM users WHERE name='{n}'")`;
   - `clean/gateway/app/z.py`: one parameterised query.
 - [ ] T065 [US6] Create `scripts/quality/sqlgate.py` (stdlib only):
   - read Semgrep `--json` output and `sql-homes.json`; label each site with `data-model.md` SQL site.status and SQL site.home;
-  - an `exclusive` home makes any `sql-text` naming one of its `tables` outside its globs `outside-home`;
+  - an `exclusive` home makes any `sql-text` or `sql-formatted` site whose text matches one of its SQL home map.patterns, outside its globs, `outside-home`;
+  - `--root <dir>` (default: repo root) resolves home globs relative to that folder;
   - match against `sql-baseline.json` by `data-model.md` SQL baseline.file, SQL baseline.rule, SQL baseline.line_sha and SQL baseline.occurrence; refuse entries whose SQL baseline.reason is shorter than 20 chars, and entries with SQL baseline.defect `true` without a Deferred target with Deferred target.method `sql` (FR-052);
   - exit 1 on any `outside-home` or `formatted` site not in the baseline; report stale entries as `warn`;
   - write the full site list to `.qa/sql/sites.json` (artifact) and only counts to the log (FR-043);
-  - `--self-test`: run Semgrep on `tests/fixtures/quality/sql-selftest/` and assert exit 1 for `outside` and `formatted`, exit 0 for `clean`;
+  - `--self-test`: run Semgrep on each case folder under `tests/fixtures/quality/sql-selftest/` with `--root` set to that folder, and assert exit 1 for `outside` and `formatted`, exit 0 for `clean`;
   - write result `sql` with metrics `sites`, `in_home`, `outside_home`, `formatted`, `baselined`, `stale`.
 - [ ] T066 [US6] Create `scripts/quality/sql.sh`:
   - run `semgrep scan --metrics=off --disable-version-check --config scripts/quality/semgrep/sql.yml --json` on `gateway/ agent/ frontend/src/ scripts/ deploy/` and the root kit scripts, excluding `tests/`, `docs/` and `scripts/quality/`;
   - fail with exit 2 if `semgrep` is missing or not the pinned version;
-  - then `sqlgate.py`; time the run and fail if it takes over 120 s (SC-011).
+  - then `sqlgate.py`; time the run and fail if it takes over 120 s (SC-011);
+  - cross-check: count `\.(execute|executemany|executescript|execute_fetchall|fetchone|fetchall|execute_returning|execute_returning_all)\(` call sites with SQL arguments by `grep` on the same paths. If Semgrep reports fewer `sql-call` sites, exit 2 and name the files that differ, so a new helper or call shape is never silently missed (SC-011, 100% of call sites).
 - [ ] T067 [US6] Run `sql.sh` on the current code. Create `tests/fixtures/quality/sql-baseline.json` with one entry per existing `outside-home` or `formatted` site (15 formatted sites expected from the R15 trial):
   - review each site and write a reason, e.g. "table name from a fixed tuple, values use ?";
   - set `defect: true` for any site where a value reaches SQL text, and add a matching entry in `deferred-targets.json` (method `sql`); it is fixed in a separate change, not here (FR-001, FR-031).
