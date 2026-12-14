@@ -417,10 +417,17 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 - [ ] T062 [P] [US6] Create `scripts/quality/semgrep/sql.yml` with three rules (FR-049, FR-051):
   - `sql-call`: `$C.execute(...)`, `$C.executemany(...)`, `$C.executescript(...)`, `$C.execute_fetchall(...)`, and the gateway helpers that take SQL as the first argument: `$C.fetchone($SQL, ...)`, `$C.fetchall($SQL, ...)`, `$C.execute_returning($SQL, ...)`, `$C.execute_returning_all($SQL, ...)` (`gateway/app/db.py`; about 500 calls). Requiring `$SQL` excludes the no-argument cursor `fetchone()` and `fetchall()`;
-  - `sql-text`: `pattern-regex` for string literals whose text starts with a SQL keyword (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `WITH`, `REPLACE`), case-insensitive. It does not require `FROM` in the same literal, because some queries are split across adjacent strings. Add a second copy with `languages: [generic]` so TypeScript, JavaScript and shell files are scanned too;
+  - `sql-text`: `pattern-regex` for string literals that start with an uppercase SQL keyword **and** a second SQL token in the same literal:
+    - `SELECT\s+(DISTINCT\s+)?[\w*.(]` (a column or `*` must follow, so the tag name `'SELECT'` alone doesn't match);
+    - `INSERT\s+(OR\s+\w+\s+)?INTO\s`, `REPLACE\s+INTO\s`;
+    - `UPDATE\s+\w+\s+SET\s`;
+    - `DELETE\s+FROM\s` (so the HTTP method `'DELETE'` doesn't match);
+    - `CREATE\s+(UNIQUE\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s`;
+    - `WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\(`.
+    Uppercase only: the gateway writes SQL in uppercase (1,059 of 1,136 keyword-start strings), and lowercase matches are mostly UI text. `FROM` is not required, so a query split across adjacent strings still matches on its first part; its call site is counted by `sql-call` in any case. Add a second copy with `languages: [generic]` so TypeScript, JavaScript and shell files are scanned too;
   - `sql-formatted`: two forms:
     - SQL text passed to a `sql-call` through an f-string, `%`, `.format(...)` or `+`;
-    - an f-string, `%`, `.format(...)` or `+` expression whose text starts with a SQL keyword, wherever it is assigned or returned, e.g. `q = f"SELECT … {x}"` (spec edge case "SQL text built in one module and run in another");
+    - an f-string, `%`, `.format(...)` or `+` expression whose text matches the `sql-text` pattern, wherever it is assigned or returned, e.g. `q = f"SELECT … {x}"` (spec edge case "SQL text built in one module and run in another");
   - a header comment: local rules only, never `--config auto` or a registry rule.
 - [ ] T063 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.patterns (FR-050):
   - `schema`: `gateway/app/db.py`;
@@ -430,7 +437,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - `outside/scripts/x.py`: one `con.execute("SELECT 1 FROM hosts WHERE id=?", (1,))`;
   - `outside/gateway/app/w.py`: one `db.fetchone("SELECT coalesce(connection_type,'agent') FROM hosts WHERE id=?", 1)`, outside the `conntypes` home;
   - `formatted/gateway/app/y.py`: one `con.execute(f"SELECT * FROM users WHERE name='{n}'")`;
-  - `clean/gateway/app/z.py`: one parameterised query.
+  - `clean/gateway/app/z.py`: one parameterised query;
+  - `clean/frontend/src/decoy.ts`: non-SQL decoys that must not match: `fetch(url, {method: 'DELETE'})`, `el.tagName === 'SELECT'`, `"Delete host?"`, `"Update available"`, `"Select a file"`. The self-test also asserts zero `sql-text` sites in this file (H7).
 - [ ] T065 [US6] Create `scripts/quality/sqlgate.py` (stdlib only):
   - read Semgrep `--json` output and `sql-homes.json`; label each site with `data-model.md` SQL site.status and SQL site.home;
   - an `exclusive` home makes any `sql-text` or `sql-formatted` site whose text matches one of its SQL home map.patterns, outside its globs, `outside-home`;
