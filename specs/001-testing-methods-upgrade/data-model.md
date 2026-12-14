@@ -177,6 +177,26 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 - `kind`: `foreign-write` (module is neither owner nor a sharer with that op) \| `unowned` (table not in the map) \| `unparsed` (statement sqlglot could not parse).
 
+## Config home file: `config-homes.json`
+
+`{ "v": 1, "readers": ["gateway/app/config.py"], "doc_exempt": [ {var, reason} ] }`
+
+| Field | Type | Rule |
+|-------|------|------|
+| `readers` | array of paths | Required. Exactly `["gateway/app/config.py"]` (constitution Factor 3). |
+| `doc_exempt[].var` | `WEBTERM_*` name | Required. Must be read by `config.py`. |
+| `doc_exempt[].reason` | string ≥ 20 chars | Required (FR-063). |
+
+## Config baseline: `config-baseline.json` (array)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `file` | path under `gateway/app/` | Required. |
+| `line_sha` | SHA-256 of the stripped source line | Required. Same scheme as SQL baseline. |
+| `occurrence` | int | Index when the rule matches more than once on a line. |
+| `reason` | string ≥ 20 chars | Required (FR-062). |
+| `deferred` | string | Required: the `target` of the matching Deferred target entry (Deferred target.method `config`). |
+
 ## Contract baseline: `api-contract-baseline.json` (array)
 
 | Field | Type | Rule |
@@ -192,6 +212,6 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 ## Deferred target: `deferred-targets.json` (array)
 
-`{method: prop|mut|dast|sql, target, reason, issue}`
+`{method: prop|mut|dast|sql|config, target, reason, issue}`
 
 These are targets that can't be reached without a code change (FR-001, FR-031).

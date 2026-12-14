@@ -49,7 +49,8 @@ The feature adds six verification methods on top of the existing suite:
 - go-task (local only, checksum);
 - Semgrep CE CLI, local rules only, `--metrics=off` (R15);
 - sqlglot, SQL parser for the ownership report (R16);
-- Schemathesis, API contract tests from the offline OpenAPI (R17).
+- Schemathesis, API contract tests from the offline OpenAPI (R17);
+- ruff (TID251, QA config), configuration home check (R18).
 
 **Storage**:
 - Baselines, suppressions and equivalents: JSON in `tests/fixtures/quality/`.
@@ -136,7 +137,7 @@ The feature adds six verification methods on top of the existing suite:
 ```text
 specs/001-testing-methods-upgrade/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R17, open items D1–D3
+├── research.md          # Phase 0: decisions R1–R18, open items D1–D3
 ├── data-model.md        # Phase 1: baselines, suppressions, results, models
 ├── quickstart.md        # Phase 1: how to validate each method end to end
 ├── contracts/
@@ -191,6 +192,9 @@ scripts/quality/
 ├── sql.sh                 # semgrep (local rules, offline) → sqlgate
 ├── sqlgate.py             # home map + baseline → in home / outside home / formatted
 ├── sqlowners.py           # sqlglot: tables per statement → ownership report (report only)
+├── ruff-config.toml       # TID251 banned os.environ/getenv outside config.py (R18)
+├── config.sh              # ruff → confgate
+├── confgate.py            # env-read baseline + doc parity (FR-061 to FR-063)
 ├── semgrep/sql.yml        # rules: sql-call, sql-text, sql-formatted
 └── sum.py                 # merge results → ≤15-line summary table
 
@@ -222,6 +226,9 @@ tests/fixtures/quality/
 ├── sql-homes.json          # SQL homes (FR-050)
 ├── sql-baseline.json       # accepted existing SQL violations, with reasons (FR-052)
 ├── sql-owners.json         # table → owner module and sharers (FR-054)
+├── config-homes.json       # allowed env reader, doc exemptions (FR-063)
+├── config-baseline.json    # existing env reads outside config.py (FR-062)
+├── config-selftest/        # planted config violations
 └── sql-selftest/           # planted SQL fixtures for the gate self-test
 
 docs/QUALITY.md            # what each method answers, how to run, read, triage
@@ -252,7 +259,7 @@ docs/QUALITY.md            # what each method answers, how to run, read, triage
 4. **P3 property tests and fuzzing**: `prop` per change, then `fuzz` weekly with sealed corpus and advisories.
 5. **P4 mutation**: `mut` weekly, with the baseline taken from the first run.
 6. **P5 formal**: one model end to end (session), then the other four.
-7. **P6 SQL placement**: rules, home map and baseline, then the blocking `sql` job, then the report-only ownership report.
+7. **P6 SQL placement**: rules, home map and baseline, then the blocking `sql` job, then the report-only ownership report, then the configuration home check.
 8. **Docs**: `docs/QUALITY.md`, the release checklist, then the ruleset and secrets (D2).
 
 ## Complexity Tracking

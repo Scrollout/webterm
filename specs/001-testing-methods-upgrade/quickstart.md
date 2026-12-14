@@ -121,6 +121,16 @@ task qa:sql
 **Negative check**: run `scripts/quality/sqlgate.py --self-test`.
 It feeds `tests/fixtures/quality/sql-selftest/` (one query outside every home, one f-string SQL) and must exit 1 for both.
 
+**Configuration home**:
+
+```bash
+task qa:config
+```
+
+- Counts: environment reads (in baseline, new), variables, undocumented.
+- Exit 0 on the current code: the 13 existing reads are baselined, and existing undocumented variables are exempt with reasons.
+- Negative check: `scripts/quality/confgate.py --self-test` uses `tests/fixtures/quality/config-selftest/` (one `os.getenv` outside `config.py`, one `from os import environ` alias, one undocumented `_str("WEBTERM_X_TEST", "")`) and must exit 1 for each.
+
 **Ownership report** (same task, report only):
 - One line with counts: tables, owned, unowned, foreign writes, unparsed.
 - Exit 0 even with foreign writes; the result status is `warn` (FR-056).

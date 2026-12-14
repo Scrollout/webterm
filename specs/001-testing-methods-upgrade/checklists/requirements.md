@@ -41,3 +41,4 @@
 - Iteration 4 (2026-12-14): User Story 6 (SQL placement), FR-049 to FR-053 and SC-011 added. The tool name stays in research R15, not the spec. 16 of 16 still pass.
 - Iteration 5 (2026-12-14): FR-054 to FR-056 and SC-012 (data-ownership report, report only) added. Tool names stay in research R16. 16 of 16 still pass.
 - Iteration 6 (2026-12-14): FR-057 to FR-060 and SC-013 (API contract testing) added to User Story 2. Tool names stay in research R17. 16 of 16 still pass.
+- Iteration 7 (2026-12-14): FR-061 to FR-064 and SC-014 (configuration home check) added to User Story 6. Tool names stay in research R18. 16 of 16 still pass.

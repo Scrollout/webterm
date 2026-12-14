@@ -322,6 +322,24 @@ User input for this plan:
   - **sqlfluff, squawk**: lint SQL text or migrations, not where SQL lives.
   - **Custom stdlib `ast` script**: no new dependency, but a home-grown parser is less reliable and needs its own tests. Used only for the gate logic on Semgrep's output.
 
+### R18 Configuration home check (FR-061 to FR-064)
+
+- **Decision**: ruff's banned-API rule `TID251` with a QA-only config, `scripts/quality/ruff-config.toml`, plus a stdlib doc-parity script.
+  - Banned: `os.environ`, `os.environb`, `os.getenv`, `os.getenvb`, `os.putenv`. Exempt by `per-file-ignores`: `gateway/app/config.py` only.
+  - ruff resolves imports, so `from os import environ` is caught. Text inside strings is not code, so the install script embedded in `api.py` is correctly ignored.
+  - ruff is pinned in `scripts/quality/requirements.txt` at the same version as `docker-publish.yml` (0.17.7). `docker-publish.yml` stays unchanged.
+  - `confgate.py` reads ruff's `--output-format json`, compares with `config-baseline.json` by file, line hash and occurrence, and checks doc parity.
+  - Doc parity: names passed to `_str`, `_num` and `_secret` in `config.py` must appear in `docs/CONFIGURATION.md` and in `.env.example` or `.env.prod.example`, unless exempt.
+  - `# why:` beside the pin: "ruff: already the repo's linter; TID251 resolves imports, a grep can't".
+- **Trial on the current code** (2026-12-14, 0.3 s):
+  - 13 environment reads outside `config.py`, in 8 files: `txstore.py` (4), `hostops.py` (3), and one each in `backup.py`, `bootkeys.py`, `fwddomain.py`, `mqttlink.py`, `netnames.py` and `txhub.py`.
+  - The constitution names 3 exceptions: `fwddomain.py`, `netnames.py` and `api.py`. The `api.py` one is text inside an install script, not a read. Six real readers are not named. Each goes in the baseline and as a deferred target.
+  - 49 variables read through the `config.py` helpers. 6 are missing from `docs/CONFIGURATION.md`, e.g. `WEBTERM_AGENT_ALLOW_BURST`, `WEBTERM_DATA_DIR`. 22 are missing from both example files.
+- **Alternatives considered**:
+  - **Semgrep rule**: works, and reuses R15, but needs its own import resolution; ruff already does it, and is already the repo's linter.
+  - **pylint `invalid-envvar-*`**: checks argument types only, not where reads happen.
+  - **grep**: misses aliased imports and reports strings, e.g. the `api.py` install script.
+
 ### R17 API contract testing (FR-057 to FR-060)
 
 - **Decision**: Schemathesis 4.36.1 (MIT), pinned with `--hash` in `scripts/quality/requirements.txt`. It runs in the DAST helper container against the app on `qa-dast`, using the offline OpenAPI from `openapi.py` (T021) and the seeded cookies.

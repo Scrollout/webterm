@@ -45,14 +45,14 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 **Purpose**: Pinned dependencies, task entry point and ownership. Every story uses them.
 
 - [ ] T001 Create `scripts/quality/requirements.txt`:
-  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15) `sqlglot` (research R16) and `schemathesis` (4.36.1, research R17);
+  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15) `sqlglot` (research R16) `schemathesis` (4.36.1, research R17) and `ruff` (0.17.7, same as `docker-publish.yml`, research R18);
   - one comment per pin saying why the standard library is not enough (Constitution IV; research R13);
   - generate the hashes with `pip-compile --generate-hashes` or `pip download` plus `pip hash`;
   - confirm that `pip install --require-hashes -r scripts/quality/requirements.txt` works on Python 3.12.
 - [ ] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…", "reason": "<why: Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation>"}}` (research R2, FR-040):
   - JSON can't hold comments, so the `reason` key is the justification that Constitution IV requires;
   - `cov.sh` refuses an entry without a non-empty `reason`.
-- [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:sql`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
+- [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:sql`, `qa:config`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
   - each task calls exactly one `scripts/quality/` script and forwards `{{.CLI_ARGS}}`;
   - a header comment explains that it covers `qa:*` only and that `make` keeps the operator tasks (constitution Factor 12).
 - [ ] T004 [P] Create `.github/CODEOWNERS` that assigns `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` to the maintainers (FR-033).
@@ -114,7 +114,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
     - `npm audit --audit-level=high` on the pinned `@vitest/coverage-v8`: in a temporary folder, write a `package.json` with the version from `npm-pins.json` and run `npm install --package-lock-only --ignore-scripts` first (research R13);
     - more scan steps are added by the story phases, e.g. the ZAP image scan in T033. Phase 2 does not depend on any story.
-- [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
+- [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql|config`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
 **Checkpoint**: `python3 scripts/quality/sum_check.py` and `python3 scripts/quality/seal.py --self-test` pass, and `qa` runs on a PR with only `sum` green.
 
@@ -496,8 +496,19 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - write result `sql-owners`: status `warn` when `foreign_writes` or `unowned` > 0, else `pass`; never `fail`; metrics `tables`, `owned`, `unowned`, `foreign_writes`, `unparsed`;
   - exit 2 only if fewer than 95% of SQL texts parse (SC-012), so a broken parser can't pass silently;
   - add one Deferred target with Deferred target.method `sql`, Deferred target.target `ownership gate` and Deferred target.reason "blocking needs table access moved to owner modules, a code change" (FR-056).
-- [ ] T072 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, then `sqlowners.py` (only exit 2 fails the job), result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
-- [ ] T073 [US6] Run quickstart §5a, including the self-test and the ownership report. Record counts and seconds in `checklists/run-log.md`. Send the tables whose owner is marked "proposed, needs review" to a maintainer.
+- [ ] T072 [P] [US6] Create `scripts/quality/ruff-config.toml` (FR-061, research R18): `select = ["TID251"]`; `banned-api` for `os.environ`, `os.environb`, `os.getenv`, `os.getenvb`, `os.putenv`, each with the message "read config only in gateway/app/config.py (constitution Factor 3)"; `per-file-ignores` exempting `gateway/app/config.py` only. A header comment says it is QA-only and does not change the repo's own lint.
+- [ ] T073 [P] [US6] Create `tests/fixtures/quality/config-homes.json` per `data-model.md` Config home file.readers, Config home file.doc_exempt[].var and Config home file.doc_exempt[].reason (≥ 20 chars). Add one exemption per variable that is undocumented today (6 missing from `docs/CONFIGURATION.md`, 22 missing from both example files in the R18 trial), each reviewed with a reason. If a variable should be documented, add a Deferred target (method `config`) instead, because operator docs are a separate change.
+- [ ] T074 [P] [US6] Create `tests/fixtures/quality/config-selftest/`, synthetic only: `outside/gateway/app/a.py` with `os.getenv("WEBTERM_X")`; `alias/gateway/app/b.py` with `from os import environ` and `environ["WEBTERM_Y"]`; `undoc/gateway/app/config.py` with `_str("WEBTERM_X_TEST", "")` and empty docs; `clean/gateway/app/c.py` with an install-script string containing `os.environ.get("WT_INSECURE")`, which must not be reported.
+- [ ] T075 [US6] Create `scripts/quality/confgate.py` (stdlib) and `scripts/quality/config.sh` (FR-061 to FR-064):
+  - `config.sh`: `ruff check --config scripts/quality/ruff-config.toml --output-format json gateway/app`, then `confgate.py`; exit 2 if ruff is not the pinned version;
+  - `confgate.py` validates `config-homes.json` (exit 2 on a Config home file.readers other than `["gateway/app/config.py"]` or a Config home file.doc_exempt[].reason shorter than 20 chars) and `config-baseline.json` (exit 2 on a Config baseline.reason shorter than 20 chars or a Config baseline.deferred without a matching Deferred target);
+  - match ruff findings against the baseline by Config baseline.file, Config baseline.line_sha and Config baseline.occurrence; exit 1 on a new read; report stale entries as warn;
+  - doc parity: collect names passed to `_str`, `_num` and `_secret` in `config.py` with `ast`; exit 1 on a name missing from `docs/CONFIGURATION.md`, or from both `.env.example` and `.env.prod.example`, unless it matches a Config home file.doc_exempt[].var;
+  - `--self-test` with `--root` per case folder of `config-selftest/`: exit 1 for `outside`, `alias` and `undoc`, exit 0 for `clean`;
+  - write result `config` with metrics `env_reads`, `env_new`, `env_baselined`, `vars`, `undocumented`; counts only to the log (FR-043); fail if the run takes over 30 s (SC-014).
+- [ ] T076 [US6] Run `config.sh` and create `tests/fixtures/quality/config-baseline.json` with the 13 existing reads from the R18 trial, each with a reason and a Deferred target (method `config`). Record in a Deferred target that the constitution's exception list is out of date: `api.py` is not a reader, and 6 readers are not named.
+- [ ] T077 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, then `sqlowners.py` (only exit 2 fails the job), then `confgate.py --self-test` and `config.sh` (FR-064), result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
+- [ ] T078 [US6] Run quickstart §5a, including the self-tests, the ownership report and the configuration home check. Record counts and seconds in `checklists/run-log.md`. Send the tables whose owner is marked "proposed, needs review" to a maintainer.
 
 **Checkpoint**: `qa / sql` is green on `main`, red on a planted violation, and runs in ≤ 2 min.
 
@@ -507,23 +518,23 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Purpose**: Documentation, the OWASP map, repository settings and final validation.
 
-- [ ] T074 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
+- [ ] T079 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
   - the OWASP Top 10:2025 and API Top 10:2023 map from research R14 (FR-048);
   - fix-time targets (critical 7 d, high 30 d, medium 90 d) and triage within 7 days (FR-031);
   - secret setup and rotation for `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` (FR-037, FR-038);
   - retention (FR-042);
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
-- [ ] T075 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
+- [ ] T080 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T076 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
+- [ ] T081 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
   - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
   - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
   - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.
-- [ ] T077 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
-- [ ] T078 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-013 is met or has a dated reason in `checklists/run-log.md`.
+- [ ] T082 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T083 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-014 is met or has a dated reason in `checklists/run-log.md`.
 
 ---
 
@@ -534,7 +545,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - **Setup (Phase 1)**: no dependencies.
 - **Foundational (Phase 2)**: depends on Phase 1. Blocks every story.
 - **US1 to US6 (Phases 3 to 8)**: each depends only on Phase 2. They are independent of each other.
-- **Polish (Phase 9)**: T074 and T075 can start after Phase 2. T076 to T078 need every story that is in scope.
+- **Polish (Phase 9)**: T079 and T080 can start after Phase 2. T081 to T083 need every story that is in scope.
 
 ### User Story Dependencies
 
@@ -548,7 +559,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 ### Within Each Story
 
 - Data files and pure scripts [P] come first, then the gate or orchestrator script, then the workflow job, then the validation run.
-- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T033, T034, T045, T048, T054, T062, T072) are not [P] with each other.
+- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T033, T034, T045, T048, T054, T062, T077) are not [P] with each other.
 
 ### Parallel Opportunities
 
@@ -558,7 +569,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - US3: T036 to T043, and T046.
 - US4: T050 and T051.
 - US5: T057 to T061.
-- US6: T064 to T066, and T070.
+- US6: T064 to T066, T070, and T072 to T074.
 - Across stories: US1 to US6 can be built by different people at once, once Phase 2 is done.
 
 ---
@@ -595,7 +606,7 @@ Task: "T061 tests/formal/shares/"
 1. Phase 1: Setup (T001 to T005).
 2. Phase 2: Foundational (T006 to T013).
 3. Phase 3: US1 coverage (T014 to T020).
-4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T075).
+4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T080).
 
 ### Incremental Delivery
 

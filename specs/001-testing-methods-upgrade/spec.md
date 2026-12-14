@@ -201,6 +201,8 @@ Confirm that the check fails and names both.
 5. **Given** SQL in a test file, a fixture or the documentation, **When** the check runs, **Then** it is out of scope and not reported.
 6. **Given** the reviewed table-owner map, **When** the check runs, **Then** it reports, per table, every module that writes the table without being its owner or an allowed sharer.
    This ownership report informs and never blocks.
+7. **Given** a new read of the process environment outside the configuration module, **When** a change is proposed, **Then** the check fails and names the file and line.
+8. **Given** a configuration variable read by the configuration module, **When** the check runs, **Then** it reports the variable if it is missing from the configuration reference or from both example environment files.
 
 ---
 
@@ -300,6 +302,17 @@ Confirm that the check fails and names both.
 - **FR-060**: Existing findings MUST go in a reviewed baseline with a reason, and be recorded for a separate fix (FR-001, FR-031).
   Missing response schemas MUST be recorded as one deferred target, because declaring them changes product code.
   Contract-test detail follows the DAST disclosure rules (FR-043, FR-046).
+
+**Configuration home (User Story 6)**
+
+- **FR-061**: A static check MUST find every read of the process environment in gateway source, including reads through imported aliases, and report each one outside the configuration module with file and line.
+  Environment variables set inside generated scripts or strings, e.g. an install script the gateway sends to a host, are not reads and MUST NOT be reported.
+- **FR-062**: Existing reads outside the configuration module MUST go in a reviewed baseline, each with a reason and a deferred target (FR-001).
+  The check MUST fail only on reads not in the baseline, and MUST report baseline entries that no longer match as stale.
+- **FR-063**: The check MUST report every variable that the configuration module reads but that is missing from `docs/CONFIGURATION.md`, or missing from both `.env.example` and `.env.prod.example`.
+  A variable may be exempt only by a reviewed entry with a reason, e.g. "internal tuning knob, not for operators".
+  A new undocumented variable MUST fail the check; existing ones go in the reviewed exemption list.
+- **FR-064**: The configuration check MUST run with the SQL check, on every change, offline, within the same time budget (FR-053).
 
 **Property-based testing and fuzzing**
 
@@ -459,6 +472,8 @@ Confirm that the check fails and names both.
 - **SQL baseline**: Reviewed record of accepted existing SQL sites that break the rule, each with a reason.
 - **Table-owner map**: Reviewed record of each table's owner module and allowed sharers, with reasons.
 - **Ownership finding**: One write to a table by a module that is neither its owner nor an allowed sharer, or one table missing from the map.
+- **Config home file**: Reviewed record of the module allowed to read the environment, and of variables exempt from documentation, each with a reason.
+- **Config baseline**: Reviewed record of existing environment reads outside the configuration module, each with a reason.
 
 ## Success Criteria *(mandatory)*
 
@@ -488,6 +503,8 @@ Confirm that the check fails and names both.
   It adds no blocking check.
 - **SC-013**: The contract test exercises 100% of the operations in the generated HTTP contract on each active run, with zero unbaselined server errors on `main`.
   A planted server error in a scratch build makes it fail.
+- **SC-014**: The configuration check reports 100% of environment reads in gateway source and 100% of undocumented configuration variables, in under 30 seconds.
+  A planted environment read outside the configuration module and a planted undocumented variable each make it fail.
 
 ## Assumptions
 
