@@ -121,7 +121,7 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 ## SQL home map: `sql-homes.json`
 
-`{ "v": 1, "homes": [ {id, kind, globs, patterns} ] }`
+`{ "v": 1, "homes": [ {id, kind, globs, patterns} ], "excluded": [ {glob, reason} ], "crosscheck_known": [ {file, delta, reason} ] }`
 
 | Field | Type | Rule |
 |-------|------|------|
@@ -131,6 +131,8 @@ The model fails unless `mc = pass` and `broken = caught`.
 | `patterns` | array of regexes | Required, ≥ 1, for `exclusive`, e.g. `(?i)\bconnection_type\b`; empty otherwise. |
 
 - Any path not matched by a home has no SQL home, e.g. `agent/`, `frontend/`, `scripts/`, `deploy/`.
+- `excluded` (FR-049): test-harness paths that are not scanned. SQL home map.excluded.glob is required; SQL home map.excluded.reason is required, ≥ 20 chars. A glob MUST NOT match a file under `gateway/app/`, `agent/`, `frontend/src/` or `deploy/`, nor a file copied into the image by `Dockerfile`.
+- `crosscheck_known` (T066): reviewed per-file differences between the Semgrep and `grep` call counts. SQL home map.crosscheck_known.delta is a signed int; SQL home map.crosscheck_known.reason is required, ≥ 20 chars.
 - Changes only by review (CODEOWNERS, FR-033).
 
 ## SQL site (per run, in the `sql` artifact)

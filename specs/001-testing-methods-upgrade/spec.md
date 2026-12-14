@@ -395,6 +395,9 @@ Confirm that the check fails and names both.
 - **FR-049**: A static SQL check MUST scan all product source (gateway, agent, frontend, scripts, deploy kit).
   It MUST find every database call and every SQL statement text, and report each with file, line and status: in home, outside home, or formatted.
   Tests, fixtures and documentation are out of scope.
+  Test-harness scripts that live in `scripts/`, e.g. end-to-end, smoke, load and fixture scripts, count as tests.
+  Each such exclusion MUST be listed by path pattern, with a reason, in the reviewed SQL home file.
+  Operator scripts that ship in the deploy kit, e.g. the backup script, stay in scope.
 - **FR-050**: SQL homes MUST be declared in one reviewed file that follows the constitution's home table:
   schema and migrations in the database module, queries in gateway modules, and connection-type SQL (SQL on the `connection_type` column) only in the connection-types module.
   The host agent, the frontend, scripts and the deploy kit have no SQL home.
