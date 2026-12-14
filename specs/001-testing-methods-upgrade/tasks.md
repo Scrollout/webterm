@@ -49,7 +49,9 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - one comment per pin saying why the standard library is not enough (Constitution IV; research R13);
   - generate the hashes with `pip-compile --generate-hashes` or `pip download` plus `pip hash`;
   - confirm that `pip install --require-hashes -r scripts/quality/requirements.txt` works on Python 3.12.
-- [ ] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…"}}` (research R2, FR-040).
+- [ ] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…", "reason": "<why: Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation>"}}` (research R2, FR-040):
+  - JSON can't hold comments, so the `reason` key is the justification that Constitution IV requires;
+  - `cov.sh` refuses an entry without a non-empty `reason`.
 - [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
   - each task calls exactly one `scripts/quality/` script and forwards `{{.CLI_ARGS}}`;
   - a header comment explains that it covers `qa:*` only and that `make` keeps the operator tasks (constitution Factor 12).
@@ -94,15 +96,22 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - triggers: `pull_request` (branches `main`), `push` (branches `main`, tags `v*`) and `workflow_dispatch` with inputs `depth` (`passive`|`active`) and `gate` (bool). No `pull_request_target` and no `workflow_run` (FR-035);
   - workflow `permissions: contents: read`, `runs-on: ubuntu-24.04`, `concurrency: qa-${{ github.ref }}`;
   - every action pinned by full SHA with a `# vN` comment, as in `docker-publish.yml`;
+  - reuse only the actions the existing workflows already use (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `docker/*`). Use the runner's own `python3` (3.12), as `docker-publish.yml` does: no `actions/setup-python`;
+  - every action new to the repository gets a `# why:` comment beside its pin (Constitution IV). Only these three are allowed:
+    - `actions/download-artifact`: "`sum` must read the other jobs' result files; there is no other in-workflow channel between jobs";
+    - `actions/cache`: "the sealed fuzz corpus must survive between weekly runs; artifacts are public and expire";
+    - `actions/setup-java`: "TLC needs a JVM; the runner's default Java version is not pinned";
   - a first step in each job that fails a manual run unless `github.ref == 'refs/heads/main'` (FR-036);
-  - a `sum` job (`needs: [all]`, `if: always()`) that downloads `qa-result-*` artifacts and runs `sum.py` and `sum_check.py`;
+  - a `sum` job (`needs: [all]`, `if: always()`) that downloads `qa-result-*` artifacts with `actions/download-artifact` (pinned by SHA, with the `# why:` above) and runs `sum.py` and `sum_check.py`;
   - the job bodies are added by the story phases.
 - [ ] T012 [P] Create `.github/workflows/qa-weekly.yml`:
   - `name: qa-weekly`;
   - triggers: `schedule: cron '23 4 * * 1'` and `workflow_dispatch`;
   - the same pinning, runner, permissions and main-ref guard as T011;
   - a `sum` job with the weekly title;
-  - also a `deps` job: `pip-audit --strict -r scripts/quality/requirements.txt`, and a Trivy scan of the ZAP digest from T029 (FR-040).
+  - also a `deps` job (FR-040):
+    - `pip-audit --strict -r scripts/quality/requirements.txt`;
+    - more scan steps are added by the story phases, e.g. the ZAP image scan in T031. Phase 2 does not depend on any story.
 - [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
 **Checkpoint**: `python3 scripts/quality/sum_check.py` and `python3 scripts/quality/seal.py --self-test` pass, and `qa` runs on a PR with only `sum` green.
@@ -127,6 +136,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - [ ] T016 [US1] Create `scripts/quality/cov.sh`:
   - run the unchanged `PY=scripts/quality/pycov scripts/run-tests.sh ci`, and keep its exit code;
   - then `coverage combine`;
+  - with `--with-local` (local only, never in CI), also run `PY=scripts/quality/pycov scripts/run-tests.sh local` before combining. It needs tmux and the real agent, as that group always does. Its exit code is reported, but it doesn't gate (FR-004a);
   - then `coverage json` twice: once for `--include='gateway/app/*'` and once for `--include='agent/*'` (FR-004, FR-004a);
   - then `cd frontend && npm i --no-save --ignore-scripts @vitest/coverage-v8@<pin>`, and compare the recorded integrity in `node_modules/.package-lock.json` with `npm-pins.json` (exit 2 on mismatch, FR-040);
   - then `npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary --coverage.reportsDirectory=../.qa/cov/web` (FR-005);
@@ -139,14 +149,14 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - list the top 10 files by drop;
   - list the 10 least-covered security-relevant modules (`data-model.md` Coverage report; modules with an `INV-NN` anchor or a route permission in `gateway/app/authz.py`; SC-002);
   - label the files used only by the `local`, `stack` and `root` groups (names parsed read-only from `scripts/run-tests.sh`) as "not measured in CI";
-  - report `data-model.md` Coverage baseline.agent.line and Coverage baseline.agent.branch, never gated (FR-004a);
+  - report `data-model.md` Coverage baseline.agent.line and Coverage baseline.agent.branch, never gated (FR-004a). Add a `local_included` metric (0 or 1), and label the figure "CI only" or "CI + local", so the two kinds of figure are never compared as if they were the same;
   - write the results `cov-py` and `cov-web` through `result.py`, plus an `agent_line` metric.
 - [ ] T018 [US1] Measure the baseline on `main` with `cov.sh`, then create `tests/fixtures/quality/coverage-baseline.json` with:
   - `data-model.md` Coverage baseline.gateway, .frontend and .agent (line and branch, 2 decimals);
   - `data-model.md` Coverage baseline.tolerance = `0.5`;
   - `data-model.md` Coverage baseline.commit = the measured `main` SHA (FR-008).
 - [ ] T019 [US1] Add the jobs `cov-py` and `cov-web` to `.github/workflows/qa.yml`:
-  - setup-python 3.12;
+  - the runner's `python3` (3.12, no `setup-python`; see T011);
   - install `gateway/requirements.txt`, `gateway/requirements-dev.txt` and `--require-hashes -r scripts/quality/requirements.txt`;
   - Node 24 with `npm ci --ignore-scripts`;
   - run `cov.sh`;
@@ -178,7 +188,10 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - enrol TOTP with a fixed test secret;
   - create a Viewer account with TOTP;
   - log both in and obtain step-up grants;
-  - as Owner, create a host, a session, a share, a snippet and a token, and record their ids;
+  - as Owner, create a host, a session, a share, a snippet and a token, and record their ids:
+    - the host is a loopback target, which the smoke recipe allows with `WEBTERM_ALLOW_LOOPBACK_TARGETS=1`. Creating the host record needs no live connection;
+    - the session: try to create it through the API against that host. If the API needs a live agent or sshd, skip it, add an entry to `tests/fixtures/quality/deferred-targets.json` (`data-model.md` Deferred target.method `dast`, Deferred target.target `session object`, Deferred target.reason), and probe session routes for the Viewer with a random unknown id, which must also return 404;
+    - share, snippet and token are plain records and need no agent;
   - write `.qa/dast/seed.json` (cookies, grants, ids, step-up TTL read from the API or config) with mode 0600;
   - print nothing secret (FR-009, FR-012).
 - [ ] T023 [P] [US2] Create `scripts/quality/dast_authz.py`:
@@ -211,29 +224,38 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - apply a suppression only on an exact rule-id match;
   - count `open` findings per severity;
   - in active depth, fail on any `open` high or critical, including `dast_authz.py` highs (FR-010);
+  - provide `--self-test`: feed the planted fixtures from T029 and assert exit 1 for the vulnerable fixture and exit 0 for the clean one (spec US2 Independent Test);
   - compute HTTP route coverage from the ZAP message history against `routes.json` (≥ 90%), WebSocket coverage from `dast_ws.py` (100%), and the "unknown inventory" count (warn) (SC-003);
   - write result `dast` with numeric metrics only.
-- [ ] T029 [US2] Create `scripts/quality/dast.sh <passive|active>`:
+- [ ] T029 [US2] Create `tests/fixtures/quality/dast-selftest/` with planted known-vulnerable fixtures for `dastgate.py --self-test`:
+  - `vulnerable/zap.json`: one high alert on a declared route;
+  - `vulnerable/authz.jsonl`: one `data-model.md` Authorization probe result with Authorization probe result.kind `bola`, Authorization probe result.expected `404` and Authorization probe result.got `200`;
+  - `clean/`: the same files with the high alert suppressed by a valid entry and with `got` 404;
+  - the fixtures are synthetic and contain no real host, URL or secret.
+- [ ] T030 [US2] Create `scripts/quality/dast.sh <passive|active>`:
   - refuse any `--target` other than the built-in app container (exit 2, FR-012);
   - `docker network create --internal qa-dast`;
   - build the image from the checkout (`docker build --build-arg APT_REFRESH=$GITHUB_RUN_ID`) and record its digest;
   - run it with the smoke recipe environment from `docker-publish.yml`, as container `app` on `qa-dast`;
-  - attach a helper container on `qa-dast` to run `dast_seed.py`, `dast_authz.py` and `dast_ws.py`;
-  - run the ZAP image (pinned `ghcr.io/zaproxy/zaproxy@sha256:…`) on `qa-dast` with `-config check.onstart=false`, add-on updates off and news off;
+  - attach a helper container on `qa-dast` to run `dast_seed.py`, `dast_authz.py` and `dast_ws.py`. It uses the same `python:3.12-slim@sha256:…` digest as `Dockerfile` line 13, with a `# why:` comment: "same base as the product image, nothing new to trust";
+  - run the ZAP image (pinned `ghcr.io/zaproxy/zaproxy@sha256:…`) on `qa-dast` with `-config check.onstart=false`, add-on updates off and news off. Put a `# why:` comment beside the digest: "OWASP ZAP: free DAST with an automation framework; no stdlib alternative" (Constitution IV);
   - send all tool output to `.qa/dast/` and print counts only (FR-043);
   - run `dastgate.py`;
   - seal `.qa/dast/*` with the `qa-dast` key when `QA_CORPUS_KEY` is set. On `main` or tags with no key, exit 2 (FR-039);
   - remove the containers and the network in a `trap`.
-- [ ] T030 [US2] Add the job `dast` to `.github/workflows/qa.yml`:
+- [ ] T031 [US2] Add the job `dast` to `.github/workflows/qa.yml`. Also add a step to the `deps` job in `.github/workflows/qa-weekly.yml` that scans the ZAP digest from T030 (FR-040). It runs Trivy as the container `aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c`, the same digest `security-scan.yml` uses, with the comment `# why: the existing image-cve scanner, reused; nothing new to trust`. Its first step runs `dastgate.py --self-test`, so a gate that can't fail also fails the job (spec US2 Independent Test):
   - depth `passive` on `pull_request`, and `active` on `push` to `main`, `v*` tags, or `workflow_dispatch` with `depth=active`;
   - PR runs get no secrets and no artifact upload, only the result (FR-046);
   - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `dast` with `retention-days: 30` (FR-042);
   - permissions per the research R9 table.
-- [ ] T031 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
+- [ ] T032 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
   - runs on `v*` tags or `workflow_dispatch` with `gate=true`, with `needs: dast` and `permissions: issues: read`;
   - fail if the `dast` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
   - write result `gate`.
-- [ ] T032 [US2] Run quickstart §2, including both negative checks (foreign target refused; suppression with an empty reason rejected), through `workflow_dispatch` with `depth=active`. Do not push a tag (quickstart §7). Record the outcomes and the wall time in `specs/001-testing-methods-upgrade/checklists/run-log.md`.
+- [ ] T033 [US2] Run quickstart §2 through `workflow_dispatch` with `depth=active`, including three negative checks:
+  - a foreign target is refused;
+  - a suppression with an empty reason is rejected;
+  - the planted vulnerable fixture from T029 makes `dastgate.py` exit 1 (spec US2 Independent Test). Do not push a tag (quickstart §7). Record the outcomes and the wall time in `specs/001-testing-methods-upgrade/checklists/run-log.md`.
 
 **Checkpoint**: Passive `qa / dast` runs on PRs in ≤ 5 min. A manual active run produces a sealed report and route coverage, and `qa / gate` reports the release state.
 
@@ -247,47 +269,47 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §3. Two `task qa:prop` runs on the same commit are identical, and a planted false property shows only `crash found, triage pending` in CI.
 
-- [ ] T033 [P] [US3] Create `tests/prop/_profiles.py`:
+- [ ] T034 [P] [US3] Create `tests/prop/_profiles.py`:
   - register the Hypothesis profiles from `data-model.md` Property target.Profiles: `ci` (`derandomize=True`, `max_examples=500`, `deadline=None`, `database=None`) and `fuzz` (random seed, `max_examples` very large, deadline off, `DirectoryBasedExampleDatabase(.qa/fuzz/db)`), selected by `QA_PROFILE`;
   - provide `run_all(globals())`, which calls every `prop_*` function. Suites are plain scripts run as `python tests/prop/x_prop.py`;
   - provide the allowed-outcome helper from FR-017: accept, or refuse with the handler's documented error type or refusal value; anything else is re-raised as a crash.
-- [ ] T034 [P] [US3] Create `tests/prop/paths_prop.py`, with properties on `fscopy.check_path` and `fserrors.show_path`:
+- [ ] T035 [P] [US3] Create `tests/prop/paths_prop.py`, with properties on `fscopy.check_path` and `fserrors.show_path`:
   - accepted paths never resolve outside their root;
   - `..` and NUL variants are refused;
   - `show_path` never raises on any bytes-decoded string (FR-014, research R4).
-- [ ] T035 [P] [US3] Create `tests/prop/netnames_prop.py`, with properties on `netnames.valid_host`, `parse_ip`, `classify_ip` and `target_refused`:
+- [ ] T036 [P] [US3] Create `tests/prop/netnames_prop.py`, with properties on `netnames.valid_host`, `parse_ip`, `classify_ip` and `target_refused`:
   - loopback, link-local, metadata and IPv4-mapped or embedded forms of blocked ranges are always refused (SSRF);
   - `parse_ip` round-trips canonical forms (FR-014).
-- [ ] T036 [P] [US3] Create `tests/prop/agent_frames_prop.py`:
+- [ ] T037 [P] [US3] Create `tests/prop/agent_frames_prop.py`:
   - import `agent/ptyd.py` read-only, as the existing agent suites do;
   - find its existing message and frame parse functions, and record the chosen entry points in the module docstring;
   - properties: no unhandled exception on arbitrary bytes; encode then decode round-trips, where an encoder exists;
   - if no parse function is reachable, add an entry to `tests/fixtures/quality/deferred-targets.json` instead (FR-001).
-- [ ] T037 [P] [US3] Create `tests/prop/mqtt_prop.py`, with properties on `mqtthold.valid_mqtt_id` and `mqttlink.validate_username`, `validate_prefix` and `validate_ca`:
+- [ ] T038 [P] [US3] Create `tests/prop/mqtt_prop.py`, with properties on `mqtthold.valid_mqtt_id` and `mqttlink.validate_username`, `validate_prefix` and `validate_ca`:
   - generated documents valid against `docs/design/evershell-mqtt-v1.schema.json` are accepted by the contract fixtures' validator;
   - invalid ones are refused with the documented error (FR-014).
-- [ ] T038 [P] [US3] Create `tests/prop/hosts_csv_prop.py`:
+- [ ] T039 [P] [US3] Create `tests/prop/hosts_csv_prop.py`:
   - export side: `api._csv_cell` neutralises every formula prefix (`= + - @ \t \r`);
   - `_csv_port` and `_csv_bool` accept or refuse, and never raise anything else;
   - import side through the in-process ASGI client pattern used by `tests/hosts_csv_test.py`: arbitrary CSV yields 2xx or 4xx, never 5xx (FR-014).
-- [ ] T039 [P] [US3] Create `tests/prop/cmdguard_prop.py`, with properties on the public `cmdguard` matching functions:
+- [ ] T040 [P] [US3] Create `tests/prop/cmdguard_prop.py`, with properties on the public `cmdguard` matching functions:
   - a command that matches a deny rule still matches after whitespace, quoting, `\` line continuation or variable-expansion variants that the shell treats as the same command;
   - rule compilation is bounded in time (FR-014).
-- [ ] T040 [P] [US3] Create `tests/prop/osc133_prop.py`, with properties on `osc133.Osc133Scanner.feed`:
+- [ ] T041 [P] [US3] Create `tests/prop/osc133_prop.py`, with properties on `osc133.Osc133Scanner.feed`:
   - arbitrary byte streams fed in arbitrary chunk splits give the same `snapshot()` as one whole feed;
   - it never raises (FR-014).
-- [ ] T041 [US3] Create `scripts/quality/prop.sh <ci|fuzz>`:
+- [ ] T042 [US3] Create `scripts/quality/prop.sh <ci|fuzz>`:
   - run every `tests/prop/*_prop.py` (the only runner list for these files, constitution III v1.1.0), with `QA_PROFILE` set, a `timeout 420` per suite and a fresh `WEBTERM_DATA_DIR=$(mktemp -d)` (FR-047);
   - fail on any orphan `_prop.py` that is not runnable;
   - count targets and cases;
   - write result `prop` (FR-015, FR-016).
-- [ ] T042 [US3] Add the job `prop` to `.github/workflows/qa.yml`: the same install as `cov-py`, `prop.sh ci`, result upload, no secrets.
-- [ ] T043 [P] [US3] Create `scripts/quality/advisory.py`, used by fuzz reporting only:
+- [ ] T043 [US3] Add the job `prop` to `.github/workflows/qa.yml`: the same install as `cov-py`, `prop.sh ci`, result upload, no secrets.
+- [ ] T044 [P] [US3] Create `scripts/quality/advisory.py`, used by fuzz reporting only:
   - create a private repository security advisory draft through the REST API with `QA_ADVISORY_TOKEN`, using the fields in `data-model.md` Fuzz crash (`topic`, `property`, `exception`, `input_repr`, `seed`, `commit`, `run_url`);
   - open a public issue with label `qa:fuzz-triage` and the title `fuzz: crash found, triage pending (#<opaque id>)`. The opaque id is a random 8-hex token, recorded only in the advisory (FR-045);
   - the issue body is generic and asks for a reason and an advisory link when closing (FR-044);
   - exit 2 when the token is missing (FR-039).
-- [ ] T044 [US3] Create `scripts/quality/fuzz.sh [--minutes N]`:
+- [ ] T045 [US3] Create `scripts/quality/fuzz.sh [--minutes N]`:
   - restore the corpus from `.qa/fuzz/db.sealed` and unseal it with the `qa-corpus` key;
   - run each `tests/prop/*_prop.py` with `QA_PROFILE=fuzz` in a loop until its time box ends (default 30 min, SC-005);
   - capture stdout and stderr to `.qa/fuzz/<topic>.log`, never to the console (FR-043);
@@ -296,12 +318,12 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - print only `crash found, triage pending` or `no crash` per run;
   - write result `fuzz` (status `fail` on a new crash, FR-027);
   - locally, with no key, keep everything in `.qa/fuzz/` and skip sealing.
-- [ ] T045 [US3] Add the job `fuzz` to `.github/workflows/qa-weekly.yml`:
-  - `actions/cache` with key `qa-fuzz-<keyid>-${{ github.run_id }}` and restore prefix `qa-fuzz-<keyid>-`, holding only `.qa/fuzz/db.sealed` (`data-model.md` Fuzz corpus);
+- [ ] T046 [US3] Add the job `fuzz` to `.github/workflows/qa-weekly.yml`:
+  - `actions/cache` (pinned by SHA, with the `# why:` from T011) with key `qa-fuzz-<keyid>-${{ github.run_id }}` and restore prefix `qa-fuzz-<keyid>-`, holding only `.qa/fuzz/db.sealed` (`data-model.md` Fuzz corpus);
   - run steps with `QA_CORPUS_KEY` only;
   - a final `report` step, run only if `crashes.json` is non-empty, with `QA_ADVISORY_TOKEN` and `issues: write`, which calls `advisory.py`;
   - upload a sealed artifact with 30-day retention (FR-042, research R9 table).
-- [ ] T046 [US3] Run quickstart §3, including a planted false property in a scratch branch. Confirm: a shrunk input locally; in a manual `qa-weekly` run, a log with no input, one private advisory draft and one generic issue. Then add the shrunk input as an `@example` regression case (FR-018), delete the test advisory and issue, and record the outcome in `checklists/run-log.md`.
+- [ ] T047 [US3] Run quickstart §3, including a planted false property in a scratch branch. Confirm: a shrunk input locally; in a manual `qa-weekly` run, a log with no input, one private advisory draft and one generic issue. Then add the shrunk input as an `@example` regression case (FR-018), delete the test advisory and issue, and record the outcome in `checklists/run-log.md`.
 
 **Checkpoint**: `qa / prop` is green and deterministic. A weekly fuzz run keeps a sealed corpus and reports crashes privately.
 
@@ -313,27 +335,31 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §4. `task qa:mut -- gateway/app/authz.py` gives a score and survivors, and `git status` is clean afterwards.
 
-- [ ] T047 [P] [US4] Create `scripts/quality/mut-modules.json`, mapping each module to its existing suites (research R6):
+- [ ] T048 [P] [US4] Create `scripts/quality/mut-modules.json`, mapping each module to its existing suites (research R6):
   - `gateway/app/authz.py` → `route_auth`, `rbac_matrix`, `rbac_escalation`, `rbac_filter`;
   - `gateway/app/stepup.py` → `stepup`, `sec_stepup_hardening`, `sec_stepup_cap`, `sec_stepup_factor`;
   - `gateway/app/signing.py` → `signing`, `agent_update_signing`, `signing_api`;
   - `gateway/app/shares.py` → `share_scope`, `share_ratelimit`, `share_presence`;
   - plus a per-module time budget.
-- [ ] T048 [P] [US4] Create `tests/fixtures/quality/mutation-equivalents.json` as `[]`, with the entry shape in `data-model.md` Equivalent mutant.file, Equivalent mutant.operator, Equivalent mutant.line_sha (SHA-256 of the stripped source line), Equivalent mutant.occurrence and Equivalent mutant.reason (≥ 20 chars) (FR-022).
-- [ ] T049 [US4] Create `scripts/quality/mut.sh [module]`:
+- [ ] T049 [P] [US4] Create `tests/fixtures/quality/mutation-equivalents.json` as `[]`, with the entry shape in `data-model.md` Equivalent mutant.file, Equivalent mutant.operator, Equivalent mutant.line_sha (SHA-256 of the stripped source line), Equivalent mutant.occurrence and Equivalent mutant.reason (≥ 20 chars) (FR-022).
+- [ ] T050 [US4] Create `scripts/quality/mut.sh [module]`:
   - `git worktree add "$RUNNER_TEMP or mktemp"/mut HEAD`, with a `trap` that runs `git worktree remove --force` on every exit (FR-021, FR-047);
   - inside it, a fresh `WEBTERM_DATA_DIR`;
-  - per module, write a Cosmic Ray config whose `test-command` runs the mapped suites with `python3 tests/<t>_test.py` and a timeout;
+  - per module, write a Cosmic Ray config whose `test-command` runs the mapped suites (`python3 tests/<t>_test.py`, and any `tests/prop/<topic>_prop.py` listed for the module in `mut-modules.json`) with a timeout;
   - run `cosmic-ray init`, `exec` and `dump`, and write `.qa/mut/<module>.jsonl`;
   - never touch the main checkout.
-- [ ] T050 [US4] Create `scripts/quality/mutgate.py`:
+- [ ] T051 [US4] Create `scripts/quality/mutgate.py`:
   - drop equivalents matched on `data-model.md` Equivalent mutant.file, .operator, .line_sha and .occurrence;
   - compute `data-model.md` Mutation result.score = killed / (killed + survived) per module;
+  - also compute the SC-006 score with survivors listed in `deferred-targets.json` (method `mut`) left out of the denominator, and report both figures;
   - compare with `data-model.md` Mutation baseline.score, read through `basefile.py`;
   - write result `mut` (`warn` on a drop, never `fail`, FR-027);
   - with `GH_TOKEN` present and a drop, open or update one public issue per module with label `qa:mutation`. It lists `{file, line, operator}` only and no diff (FR-020). The diff stays in the 14-day artifact.
-- [ ] T051 [US4] Add the job `mut` to `.github/workflows/qa-weekly.yml`: install, `mut.sh` for all modules, `mutgate.py`, `permissions: issues: write`, no secrets, artifact `mut` with `retention-days: 14`.
-- [ ] T052 [US4] After the first weekly run, create `tests/fixtures/quality/mutation-baseline.json` with `data-model.md` Mutation baseline.score and Mutation baseline.commit per module. Triage every survivor: either a new test goes in a separate change (record it in `deferred-targets.json`, because existing tests are frozen here), or an entry goes in `mutation-equivalents.json` with a reason (FR-022, SC-006).
+- [ ] T052 [US4] Add the job `mut` to `.github/workflows/qa-weekly.yml`: install, `mut.sh` for all modules, `mutgate.py`, `permissions: issues: write`, no secrets, artifact `mut` with `retention-days: 14`.
+- [ ] T053 [US4] After the first weekly run, create `tests/fixtures/quality/mutation-baseline.json` with `data-model.md` Mutation baseline.score and Mutation baseline.commit per module. Triage every survivor, within two runs, into one of three outcomes (FR-022, SC-006):
+  - **killed** by a new property suite in `tests/prop/`, added to the module's test command in `scripts/quality/mut-modules.json`. This is allowed because it is a new file;
+  - **equivalent**: an entry in `mutation-equivalents.json` with a reason;
+  - **deferred**: it needs a change to an existing suite, which is frozen here, so it gets an entry in `deferred-targets.json` (`data-model.md` Deferred target.method `mut`).
 
 **Checkpoint**: A weekly mutation run reports scores, and `git status` stays clean.
 
@@ -345,39 +371,39 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §5. 5 of 5 hold, 5 of 5 bugs are caught, and each model takes ≤ 2 min.
 
-- [ ] T053 [US5] Create `scripts/quality/formal.sh [--deep]`:
-  - download the pinned `tla2tools.jar` and verify its SHA-256, which is held in the script (FR-040);
+- [ ] T054 [US5] Create `scripts/quality/formal.sh [--deep]`:
+  - download the pinned `tla2tools.jar` (exact release URL) and verify its SHA-256, which is held in the script (FR-040). Put a `# why:` comment beside the pin: "TLC model checker for TLA+; no Python equivalent for exhaustive interleaving checks" (Constitution IV);
   - for each `tests/formal/*/`: run TLC on `MC.cfg`, which must report no violation, and on `Broken.cfg`, which must report a violation, each under `timeout 120` (or `MC-deep.cfg` with `--deep`);
   - capture states, distinct states, depth and seconds;
   - fail unless every model has `mc = pass` and `broken = caught` (`data-model.md` Formal model.MC.cfg, Formal model.Broken.cfg and Formal model.Header comment; FR-026);
   - write result `formal` or `formal-deep`.
-- [ ] T054 [P] [US5] Create `tests/formal/session/Session.tla`, `MC.cfg` and `Broken.cfg`:
+- [ ] T055 [P] [US5] Create `tests/formal/session/Session.tla`, `MC.cfg` and `Broken.cfg`:
   - attach, detach, reconnect and take-over from `docs/design/SESSION-LIFECYCLE.md`;
   - invariant: no session has two owners at once;
   - `BUG_NO_OWNER_CHECK` removes the guard;
   - header: design doc, `INV-NN` from `docs/design/INVARIANTS.md`, bounds each with a one-line justification, and simplifications (FR-024).
-- [ ] T055 [P] [US5] Create `tests/formal/stepup/StepUp.tla`, `MC.cfg` and `Broken.cfg`:
+- [ ] T056 [P] [US5] Create `tests/formal/stepup/StepUp.tla`, `MC.cfg` and `Broken.cfg`:
   - grant, use, expiry, and a foreign grant from `gateway/app/stepup.py`;
   - invariant: no privileged action under an expired or foreign grant;
   - `BUG_SKIP_EXPIRY`;
-  - header as in T054.
-- [ ] T056 [P] [US5] Create `tests/formal/fencing/Fencing.tla`, `MC.cfg` and `Broken.cfg`:
+  - header as in T055.
+- [ ] T057 [P] [US5] Create `tests/formal/fencing/Fencing.tla`, `MC.cfg` and `Broken.cfg`:
   - gateways racing for one data volume (constitution Factor 6, `tests/instance_fence_test.py`);
   - invariant: at most one gateway serves the volume;
   - `BUG_NO_FENCE_TOKEN`;
-  - header as in T054.
-- [ ] T057 [P] [US5] Create `tests/formal/supersede/Supersede.tla`, `MC.cfg` and `Broken.cfg`:
+  - header as in T055.
+- [ ] T058 [P] [US5] Create `tests/formal/supersede/Supersede.tla`, `MC.cfg` and `Broken.cfg`:
   - agent connect, reconnect and supersede (`docs/design/AGENT-63.md`, `tests/agent_supersede_test.py`);
   - invariant: a superseded connection never receives input;
   - `BUG_LATE_SUPERSEDE`;
-  - header as in T054.
-- [ ] T058 [P] [US5] Create `tests/formal/shares/Shares.tla`, `MC.cfg` and `Broken.cfg`:
+  - header as in T055.
+- [ ] T059 [P] [US5] Create `tests/formal/shares/Shares.tla`, `MC.cfg` and `Broken.cfg`:
   - share create, use and revoke (`gateway/app/shares.py`, `tests/share_scope_test.py`);
   - invariant: no access after revocation is committed;
   - `BUG_STALE_GRANT`;
-  - header as in T054.
-- [ ] T059 [US5] Add the job `formal` to `.github/workflows/qa.yml`: `actions/setup-java` (Temurin 21, pinned SHA), `formal.sh`, result upload, no secrets. Add the job `formal-deep` to `.github/workflows/qa-weekly.yml` with `formal.sh --deep`.
-- [ ] T060 [US5] Run quickstart §5. Record per-model states and seconds in `checklists/run-log.md`. Any counterexample against the current design is recorded in `deferred-targets.json` for a separate fix (FR-031). It is not fixed here.
+  - header as in T055.
+- [ ] T060 [US5] Add the job `formal` to `.github/workflows/qa.yml`: `actions/setup-java` (Temurin 21, pinned by SHA, with the `# why:` from T011; the action verifies the JDK checksum), `formal.sh`, result upload, no secrets. Add the job `formal-deep` to `.github/workflows/qa-weekly.yml` with `formal.sh --deep`.
+- [ ] T061 [US5] Run quickstart §5. Record per-model states and seconds in `checklists/run-log.md`. Any counterexample against the current design is recorded in `deferred-targets.json` for a separate fix (FR-031). It is not fixed here.
 
 **Checkpoint**: `qa / formal` is green, with 5 of 5 holding and 5 of 5 bugs caught.
 
@@ -387,20 +413,20 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Purpose**: Documentation, the OWASP map, repository settings and final validation.
 
-- [ ] T061 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
+- [ ] T062 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
   - the OWASP Top 10:2025 and API Top 10:2023 map from research R14 (FR-048);
   - fix-time targets (critical 7 d, high 30 d, medium 90 d) and triage within 7 days (FR-031);
   - secret setup and rotation for `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` (FR-037, FR-038);
   - retention (FR-042);
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
-- [ ] T062 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
+- [ ] T063 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T063 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`.
-- [ ] T064 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008), one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
-- [ ] T065 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-010 is met or has a dated reason in `checklists/run-log.md`.
+- [ ] T064 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`.
+- [ ] T065 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008), one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T066 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-010 is met or has a dated reason in `checklists/run-log.md`.
 
 ---
 
@@ -411,12 +437,12 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - **Setup (Phase 1)**: no dependencies.
 - **Foundational (Phase 2)**: depends on Phase 1. Blocks every story.
 - **US1 to US5 (Phases 3 to 7)**: each depends only on Phase 2. They are independent of each other.
-- **Polish (Phase 8)**: T061 and T062 can start after Phase 2. T063 to T065 need every story that is in scope.
+- **Polish (Phase 8)**: T062 and T063 can start after Phase 2. T064 to T066 need every story that is in scope.
 
 ### User Story Dependencies
 
 - **US1 (P1)**: none beyond Phase 2. This is the MVP.
-- **US2 (P2)**: none. `gate` (T031) reads the `qa:fuzz-triage` label from US3, but works when no such issue exists.
+- **US2 (P2)**: none. `gate` (T032) reads the `qa:fuzz-triage` label from US3, but works when no such issue exists.
 - **US3 (P3)**: none. `fuzz` reuses the US3 `prop` suites.
 - **US4 (P4)**: none. It reuses existing suites only.
 - **US5 (P5)**: none.
@@ -424,16 +450,16 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 ### Within Each Story
 
 - Data files and pure scripts [P] come first, then the gate or orchestrator script, then the workflow job, then the validation run.
-- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T030, T031, T042, T045, T051, T059) are not [P] with each other.
+- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T031, T032, T043, T046, T052, T060) are not [P] with each other.
 
 ### Parallel Opportunities
 
 - Phase 1: T002 to T005.
 - Phase 2: T012 and T013, next to T006 to T011.
-- US2: T021 to T027.
-- US3: T033 to T040, and T043.
-- US4: T047 and T048.
-- US5: T054 to T058.
+- US2: T021 to T027, and T029 (fixtures).
+- US3: T034 to T041, and T044.
+- US4: T048 and T049.
+- US5: T055 to T059.
 - Across stories: US1 to US5 can be built by different people at once, once Phase 2 is done.
 
 ---
@@ -442,23 +468,23 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 ```bash
 # All seven property suites are separate files:
-Task: "T034 tests/prop/paths_prop.py"
-Task: "T035 tests/prop/netnames_prop.py"
-Task: "T036 tests/prop/agent_frames_prop.py"
-Task: "T037 tests/prop/mqtt_prop.py"
-Task: "T038 tests/prop/hosts_csv_prop.py"
-Task: "T039 tests/prop/cmdguard_prop.py"
-Task: "T040 tests/prop/osc133_prop.py"
+Task: "T035 tests/prop/paths_prop.py"
+Task: "T036 tests/prop/netnames_prop.py"
+Task: "T037 tests/prop/agent_frames_prop.py"
+Task: "T038 tests/prop/mqtt_prop.py"
+Task: "T039 tests/prop/hosts_csv_prop.py"
+Task: "T040 tests/prop/cmdguard_prop.py"
+Task: "T041 tests/prop/osc133_prop.py"
 ```
 
 ## Parallel Example: User Story 5
 
 ```bash
-Task: "T054 tests/formal/session/"
-Task: "T055 tests/formal/stepup/"
-Task: "T056 tests/formal/fencing/"
-Task: "T057 tests/formal/supersede/"
-Task: "T058 tests/formal/shares/"
+Task: "T055 tests/formal/session/"
+Task: "T056 tests/formal/stepup/"
+Task: "T057 tests/formal/fencing/"
+Task: "T058 tests/formal/supersede/"
+Task: "T059 tests/formal/shares/"
 ```
 
 ---
@@ -470,12 +496,12 @@ Task: "T058 tests/formal/shares/"
 1. Phase 1: Setup (T001 to T005).
 2. Phase 2: Foundational (T006 to T013).
 3. Phase 3: US1 coverage (T014 to T020).
-4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T062).
+4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T063).
 
 ### Incremental Delivery
 
 1. Setup, Foundational and US1: coverage gate live (MVP).
-2. US2: passive DAST on PRs first (T021 to T025, T029, T030 with passive only), then active, authorization probes and `gate`.
+2. US2: passive DAST on PRs first (T021 to T025, T030, T031 with passive only), then active, authorization probes and `gate`.
 3. US3: `prop` per change, then weekly `fuzz` with sealed corpus and advisories.
 4. US4: weekly mutation, then the baseline after the first run.
 5. US5: the `session` model end to end first, then the other four.

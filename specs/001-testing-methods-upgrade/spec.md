@@ -384,7 +384,9 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **SC-004**: At least the 7 input handlers listed in FR-014 have property-based tests.
   Each runs at least 500 generated inputs per CI run, within the existing per-suite timeout.
 - **SC-005**: The scheduled fuzzing campaign runs at least weekly, with at least 30 minutes per handler.
-- **SC-006**: Each mutation target module reaches a score of at least 80% within the first two scheduled runs after delivery.
+- **SC-006**: Within the first two scheduled runs after delivery, every surviving mutant in each target module is triaged: killed by a new property suite, recorded as equivalent, or deferred to a separate change.
+  Each module's score, counting only killed and non-deferred survivors, reaches at least 80%.
+  Deferred survivors are listed, and the 80% target on the raw score applies once their deferred tests land.
   Every surviving mutant is either killed or recorded as equivalent.
 - **SC-007**: All 5 protocols listed in FR-023 have formal models that pass the checker, and each has a broken variant that the checker rejects.
 - **SC-008**: Per-change CI time grows by no more than 10 minutes.

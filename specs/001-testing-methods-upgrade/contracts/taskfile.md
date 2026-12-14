@@ -7,7 +7,7 @@ CI calls the scripts directly, so CI does not need go-task.
 | Task | Script | Purpose | Needs | Exit codes |
 |------|--------|---------|-------|------------|
 | `qa` | `qa:cov` → `qa:prop` → `qa:formal` → `qa:sum` | Fast local checks, same as the per-change `qa` jobs except DAST | `.venv`, Node, Java | 0 ok · 1 gate failed · 2 environment missing |
-| `qa:cov` | `cov.sh` | Hermetic suite and Vitest under coverage, then gate | `.venv`, `frontend/node_modules` | 0 · 1 · 2 |
+| `qa:cov` | `cov.sh [--with-local]` | Hermetic suite and Vitest under coverage, then gate. `--with-local` also runs the `local` group for the agent figure (not gated). | `.venv`, `frontend/node_modules` | 0 · 1 · 2 |
 | `qa:prop` | `prop.sh ci` | Property suites, deterministic | `.venv` | 0 · 1 · 2 |
 | `qa:formal` | `formal.sh` | TLC on `MC.cfg` (must hold) and `Broken.cfg` (must fail) | Java 21 | 0 · 1 · 2 |
 | `qa:dast` | `dast.sh passive` | Build image, boot, seed, passive ZAP, WebSocket probes | Docker | 0 · 1 · 2 |

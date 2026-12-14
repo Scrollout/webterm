@@ -78,7 +78,7 @@ Target: triage within 7 days (FR-031).
 `{ "<module path>": {"score": number 0–100, "commit": sha} }`
 
 - It is set from the first run.
-- The target is ≥ 80% by the second run (SC-006).
+- Target (SC-006): ≥ 80% by the second run, with deferred survivors left out of the denominator. The raw score is still reported next to it.
 
 ## Equivalent mutant: `mutation-equivalents.json` (array)
 
