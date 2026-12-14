@@ -65,6 +65,11 @@ task qa:dast:active   # active, Owner + Viewer passes with step-up
 - Point `dast.sh` at any host other than `127.0.0.1`. **Expected**: refusal, exit 2.
 - Add a suppression with an empty `reason`. **Expected**: the gate rejects the file.
 
+**Contract test** (part of `task qa:dast`):
+- Passive: `GET`/`HEAD` only, ≤ 3 min, counts in the log (operations, failures, baselined, empty response schemas).
+- Active: every method; exit 1 on a server error not in `api-contract-baseline.json`.
+- Negative check: in a scratch build, make one handler raise; the active contract test must fail on it.
+
 ## 3. Property tests and fuzzing (US3)
 
 ```bash

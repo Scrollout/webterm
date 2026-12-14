@@ -14,7 +14,7 @@ It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `ta
 | cov-web | ✅ | 62.40% line | +0.30 | `cov-web` |
 | prop | ✅ | 7 targets · 3500 cases | — | `prop` |
 | formal | ✅ | 5/5 hold · 5/5 bugs caught | — | `formal` |
-| dast | ⚠️ | passive · 0 high · 2 med | — | sealed |
+| dast | ⚠️ | passive · 0 high · 2 med · contract 0 new / 210 ops | — | sealed |
 | sql | ✅ | 1043 calls · 971 SQL texts · 0 new | — | `sql` |
 | sql-owners | ⚠️ | 45 tables · 37 shared · 120 foreign writes | — | `sql` |
 

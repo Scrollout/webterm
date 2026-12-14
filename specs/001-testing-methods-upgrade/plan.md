@@ -48,7 +48,8 @@ The feature adds six verification methods on top of the existing suite:
 - `tla2tools.jar` (checksum);
 - go-task (local only, checksum);
 - Semgrep CE CLI, local rules only, `--metrics=off` (R15);
-- sqlglot, SQL parser for the ownership report (R16).
+- sqlglot, SQL parser for the ownership report (R16);
+- Schemathesis, API contract tests from the offline OpenAPI (R17).
 
 **Storage**:
 - Baselines, suppressions and equivalents: JSON in `tests/fixtures/quality/`.
@@ -135,7 +136,7 @@ The feature adds six verification methods on top of the existing suite:
 ```text
 specs/001-testing-methods-upgrade/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R16, open items D1–D3
+├── research.md          # Phase 0: decisions R1–R17, open items D1–D3
 ├── data-model.md        # Phase 1: baselines, suppressions, results, models
 ├── quickstart.md        # Phase 1: how to validate each method end to end
 ├── contracts/
@@ -179,6 +180,7 @@ scripts/quality/
 ├── openapi.py             # app.openapi() → file (no server, no code change)
 ├── dast_seed.py           # Owner + Viewer with TOTP, sessions, step-up grants
 ├── dast_ws.py             # active WebSocket probes
+├── apicontract.sh         # Schemathesis on openapi.json, per account (R17)
 ├── dast_authz.py          # BOLA/BFLA replay, mass assignment, field exposure (Owner → Viewer)
 ├── npm-pins.json          # sha512 integrity of @vitest/coverage-v8
 ├── dast.sh                # boot image, seed, run ZAP plan, gate, seal report
@@ -216,6 +218,7 @@ tests/fixtures/quality/
 ├── dast-suppressions.json
 ├── deferred-targets.json   # unreachable targets (FR-001), as findings
 ├── dast-selftest/          # planted DAST fixtures (vulnerable/, clean/)
+├── api-contract-baseline.json  # accepted existing contract failures (FR-060)
 ├── sql-homes.json          # SQL homes (FR-050)
 ├── sql-baseline.json       # accepted existing SQL violations, with reasons (FR-052)
 ├── sql-owners.json         # table → owner module and sharers (FR-054)

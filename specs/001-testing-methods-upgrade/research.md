@@ -322,6 +322,22 @@ User input for this plan:
   - **sqlfluff, squawk**: lint SQL text or migrations, not where SQL lives.
   - **Custom stdlib `ast` script**: no new dependency, but a home-grown parser is less reliable and needs its own tests. Used only for the gate logic on Semgrep's output.
 
+### R17 API contract testing (FR-057 to FR-060)
+
+- **Decision**: Schemathesis 4.36.1 (MIT), pinned with `--hash` in `scripts/quality/requirements.txt`. It runs in the DAST helper container against the app on `qa-dast`, using the offline OpenAPI from `openapi.py` (T021) and the seeded cookies.
+  - Checks on: `not_a_server_error`, `negative_data_rejection`, `content_type_conformance`, `response_schema_conformance`.
+  - Check off: `status_code_conformance`, because FastAPI documents only 200 and 422, so every 401, 403 or 404 would be noise.
+  - PR: `GET`/`HEAD` only, `--max-time` 3 min, report only. Active: all methods, `--hypothesis-derandomize` with a recorded seed, so a run can be reproduced.
+  - Excluded operations: the same as ZAP (`/api/login.*`, `/api/stepup.*`, `/api/webauthn.*`), for lockout safety.
+  - No `--report` upload and no Schemathesis.io: `--no-color`, telemetry off (`SCHEMATHESIS_TELEMETRY=false`), output to `.qa/dast/contract/` (FR-041, FR-043).
+  - `# why:` beside the pin: "Schemathesis: OpenAPI-driven property tests on Hypothesis (already pinned); ZAP doesn't check request rules or 5xx per operation".
+- **Fact that limits it**: no route declares `response_model` or `responses` (0 of 272). The generated OpenAPI has empty response schemas, so `response_schema_conformance` passes vacuously. The run counts these operations (`empty_response_schema`), and declaring response models is a deferred target (product code).
+- **Alternatives considered**:
+  - **ZAP OpenAPI import** (already in R7): finds web vulnerabilities, but doesn't check contract rules per operation.
+  - **Dredd**: example-based, no generation; inactive project.
+  - **RESTler**: stateful API fuzzing, heavy (.NET) and slow for a per-change budget.
+  - **In-process ASGI run** (`from_asgi`): no container, but needs a seeded database and step-up inside the test process; the container run reuses the DAST seeding.
+
 ### R16 Data ownership report (FR-054 to FR-056)
 
 - **Decision**: sqlglot (MIT, pure Python), pinned with `--hash` in `scripts/quality/requirements.txt`, parses each SQL text that Semgrep finds (R15).

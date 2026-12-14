@@ -177,6 +177,19 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 - `kind`: `foreign-write` (module is neither owner nor a sharer with that op) \| `unowned` (table not in the map) \| `unparsed` (statement sqlglot could not parse).
 
+## Contract baseline: `api-contract-baseline.json` (array)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `operation` | `METHOD /path/template` | Required, e.g. `POST /api/hosts`. |
+| `check` | `not_a_server_error` \| `negative_data_rejection` \| `content_type_conformance` \| `response_schema_conformance` | Required. |
+| `account` | `anon` \| `owner` \| `viewer` | Required. |
+| `reason` | string ≥ 20 chars | Required (FR-060). |
+| `deferred` | string | Required: the `target` of the matching Deferred target entry. |
+
+- Loaded through `basefile.py` from the base branch (FR-034).
+- An entry that no longer fails is reported as stale (warn).
+
 ## Deferred target: `deferred-targets.json` (array)
 
 `{method: prop|mut|dast|sql, target, reason, issue}`

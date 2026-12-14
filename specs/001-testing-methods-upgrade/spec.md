@@ -96,6 +96,8 @@ Plant a known-vulnerable test fixture and confirm that the gate fails on it.
 4. **Given** a finding that maintainers accept as a false positive or an accepted risk, **When** it is recorded in the reviewed suppression list with a reason, **Then** later scans do not fail on it.
 5. **Given** any scan, **When** it runs, **Then** it targets only the disposable CI instance and never a production or third-party host.
 6. **Given** a finding that is a real vulnerability, **When** it is found, **Then** its details are handled privately per `SECURITY.md`, not in a public log or issue.
+7. **Given** the HTTP API contract generated from the code, **When** the contract test runs as each seeded account, **Then** every declared operation gets generated valid and invalid requests.
+   A server error, or an invalid request accepted with success, is a finding.
 
 ---
 
@@ -287,6 +289,18 @@ Confirm that the check fails and names both.
   On `main` and tags, the scanned image MUST be built from the same commit and Dockerfile as the shipped image, and its digest MUST appear in the report.
 - **FR-013**: Scan reports MUST NOT contain secrets. Disclosure of scan details follows FR-043.
 
+**API contract testing (User Story 2)**
+
+- **FR-057**: A contract test MUST generate requests for every operation in the HTTP API contract that is generated offline from the code (no runtime change), and send them to the disposable CI instance as each seeded account.
+- **FR-058**: It MUST report as findings: any server error (5xx), any request that breaks the contract's input rules but gets a success response, and any response whose content type differs from the one declared.
+  Response bodies MUST also be checked against their declared schema.
+  Because no route declares a response schema today, the report MUST count operations with an empty response schema, and the check MUST NOT be presented as response validation for them.
+- **FR-059**: On a pull request, the contract test MUST send only safe methods (GET, HEAD) within 3 minutes and report only.
+  On `main`, release tags and manual active runs, it MUST cover every method, and a new server error MUST block the release like a high DAST finding (FR-010).
+- **FR-060**: Existing findings MUST go in a reviewed baseline with a reason, and be recorded for a separate fix (FR-001, FR-031).
+  Missing response schemas MUST be recorded as one deferred target, because declaring them changes product code.
+  Contract-test detail follows the DAST disclosure rules (FR-043, FR-046).
+
 **Property-based testing and fuzzing**
 
 - **FR-014**: The system MUST provide property-based tests for these high-risk input handlers, at minimum:
@@ -472,6 +486,8 @@ Confirm that the check fails and names both.
   After delivery, the number of unbaselined SQL violations on `main` stays at zero.
 - **SC-012**: The ownership report covers 100% of the tables in the database schema, parses at least 95% of the SQL texts it finds, and lists every write outside the owner map.
   It adds no blocking check.
+- **SC-013**: The contract test exercises 100% of the operations in the generated HTTP contract on each active run, with zero unbaselined server errors on `main`.
+  A planted server error in a scratch build makes it fail.
 
 ## Assumptions
 

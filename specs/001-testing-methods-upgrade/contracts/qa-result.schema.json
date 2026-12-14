@@ -14,7 +14,7 @@
     "metrics": {
       "type": "object",
       "additionalProperties": { "type": "number" },
-      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium, sites, in_home, outside_home, formatted, baselined, stale, tables, owned, unowned, foreign_writes, unparsed"
+      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium, sites, in_home, outside_home, formatted, baselined, stale, tables, owned, unowned, foreign_writes, unparsed, operations, contract_failures, contract_baselined, empty_response_schema"
     },
     "baseline": { "type": ["number", "null"] },
     "artifact": { "type": ["string", "null"], "description": "Artifact name holding full detail; sealed for dast/fuzz" },
