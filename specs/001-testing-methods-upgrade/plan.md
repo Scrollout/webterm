@@ -7,13 +7,14 @@ Plan input: "don't change the existing code, use new CI with concise names, summ
 
 ## Summary
 
-The feature adds six verification methods on top of the existing suite (the sixth, the SQL placement check, was added to the spec on 2026-12-14; see research R15):
+The feature adds six verification methods on top of the existing suite:
 
 - coverage;
 - DAST;
 - property-based tests and fuzzing;
 - mutation testing;
-- formal models.
+- formal models;
+- a static SQL placement check (User Story 6, added 2026-12-14).
 
 **Approach** ([research.md](research.md)):
 
@@ -45,7 +46,8 @@ The feature adds six verification methods on top of the existing suite (the sixt
 - `@vitest/coverage-v8` (matching `vitest`);
 - OWASP ZAP image (digest);
 - `tla2tools.jar` (checksum);
-- go-task (local only, checksum).
+- go-task (local only, checksum);
+- Semgrep CE CLI, local rules only, `--metrics=off` (R15).
 
 **Storage**:
 - Baselines, suppressions and equivalents: JSON in `tests/fixtures/quality/`.
@@ -58,7 +60,8 @@ The feature adds six verification methods on top of the existing suite (the sixt
   - `scripts/quality/prop.sh`;
   - TLC model runs;
   - ZAP plans;
-  - `dast_ws.py` probes.
+  - `dast_ws.py` probes;
+  - Semgrep SQL rules plus `sqlgate.py`.
 
 **Target Platform**:
 - GitHub Actions `ubuntu-24.04` on `Scrollout/webterm` (public).
@@ -70,6 +73,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 - `qa` wall time ≤ 10 min on a PR, and it runs in parallel with `docker-publish` (FR-028, SC-008).
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
+- SQL check ≤ 2 min per change (SC-011); about 1 min measured.
 
 **Constraints**:
 - Zero diff under the product paths:
@@ -89,6 +93,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 - 17 pipeline-security rules (FR-032 to FR-048), mapped to the OWASP CI/CD, Top 10:2025 and API Top 10:2023 lists (research R14).
 - 4 mutation modules.
 - 5 formal models.
+- 544 database calls and 962 SQL literals in 46 gateway files for the SQL check; 15 formatted sites to baseline.
 - About 280 routes for DAST (from `route-matrix.py`).
 
 ## Constitution Check
@@ -100,7 +105,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 | I. Security First | ✅ Pass | DAST targets only the disposable CI instance. Finding detail stays private: encrypted artifacts and private advisories. Seeded credentials are test-only. No secrets go in URLs or logs. No product change, so `THREAT-MODEL.md` needs no change. CI secrets `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` are new, and are documented in `docs/QUALITY.md`. Pipeline rules FR-032 to FR-048 apply the OWASP CI/CD Top 10: no `pull_request_target`, no secrets in PR jobs, base-branch baselines, scoped and rotating secrets, and an isolated scan network. |
 | II. Invariants | ✅ Pass | Each formal model names its `INV-NN`. No enforcing code changes. |
 | III. Tested; gates | ⚠️ Deviation | New suites in `tests/prop/` are **not** registered in a `scripts/run-tests.sh` group, because the user forbids changes to existing code. They run in their own runner and required check (`qa / prop`). See Complexity Tracking #2. No gate is bypassed: new gates are added. |
-| IV. Pinned deps | ✅ Pass | Exact pins with hashes in `scripts/quality/requirements.txt`. Images and jars pinned by digest or checksum. A justification sits next to each pin. Nothing enters the image. |
+| IV. Pinned deps | ✅ Pass | Exact pins with hashes in `scripts/quality/requirements.txt`, Semgrep included with its `# why:` (R15). Images and jars pinned by digest or checksum. A justification sits next to each pin. Nothing enters the image. |
 | V. Agent | ✅ Pass | The agent is only imported by tests and read by coverage. No byte of `agent/` changes, so no `AGENT_VERSION` bump. |
 | VI. Compatibility | ✅ Pass | No schema, contract or version change. No `CHANGELOG.md` section: no product release. |
 | VII. Design system | ✅ N/A | No UI. |
@@ -108,6 +113,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 | Twelve-factor 12 | ⚠️ Deviation | QA tasks are exposed through `Taskfile.yml`, not `Makefile` targets. See Complexity Tracking #1. |
 | Home for everything | ⚠️ Amend | New kinds of artifact need homes before their first file: property suites, formal models, quality tooling and `Taskfile.yml`. See Complexity Tracking #3. |
 | Quality gates | ✅ Pass | `make test`, lint, Vitest and the build are unchanged and still required. |
+| Home table: SQL queries | ✅ Pass | The SQL check enforces the existing rule (owner module, `?` only, connection-type SQL only in `conntypes.py`). It changes no code: existing violations go in a reviewed baseline (FR-052). |
 
 **Gate result**:
 - Proceed, provided **amendment v1.1.0** passes through `/speckit-constitution` before the first implementation file lands. That is the first task in `tasks.md`.
@@ -118,6 +124,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 
 **Post-design re-check** (after Phase 1):
 - The same three items, no new violations.
+- Re-checked on 2026-12-14 after User Story 6: no new violation. Semgrep is a pinned QA dependency; its files sit in existing homes (`scripts/quality/`, `tests/fixtures/quality/`).
 - The data model and contracts add only JSON files under `tests/fixtures/quality/`, inside the existing fixtures home.
 
 ## Project Structure
@@ -127,7 +134,7 @@ The feature adds six verification methods on top of the existing suite (the sixt
 ```text
 specs/001-testing-methods-upgrade/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R13, open items D1–D3
+├── research.md          # Phase 0: decisions R1–R15, open items D1–D3
 ├── data-model.md        # Phase 1: baselines, suppressions, results, models
 ├── quickstart.md        # Phase 1: how to validate each method end to end
 ├── contracts/
@@ -146,13 +153,17 @@ New files only. No existing file changes.
 
 .github/CODEOWNERS         # quality paths → maintainers (FR-033)
 .github/workflows/
-├── qa.yml                 # name: qa (PR, main, v* tags, manual): cov-py, cov-web, prop, formal, dast, gate, sum
+├── qa.yml                 # name: qa (PR, main, v* tags, manual): cov-py, cov-web, prop, formal, dast, sql, gate, sum
 └── qa-weekly.yml          # name: qa-weekly (Mon 04:23 UTC + manual): fuzz, mut, formal-deep, sum
 
-Taskfile.yml               # qa, qa:cov, qa:prop, qa:formal, qa:dast, qa:fuzz, qa:mut, qa:sum
+Taskfile.yml               # qa, qa:cov, qa:prop, qa:formal, qa:dast, qa:sql, qa:fuzz, qa:mut, qa:sum
 
 scripts/quality/
-├── requirements.txt       # coverage, hypothesis, cosmic-ray: exact pins + hashes
+├── README.md              # what lives here and why
+├── requirements.txt       # coverage, hypothesis, cosmic-ray, semgrep: exact pins + hashes
+├── result.py              # writes one qa-result.v1 JSON per job
+├── basefile.py            # reads baselines from the base branch
+├── sum_check.py           # summary contract check
 ├── pycov                  # PY wrapper → coverage run -p (passes `-` through)
 ├── coveragerc             # branch=true, patch=subprocess, source=gateway/app,agent
 ├── cov.sh                 # run-tests.sh ci under pycov + vitest coverage → results
@@ -172,6 +183,11 @@ scripts/quality/
 ├── dast.sh                # boot image, seed, run ZAP plan, gate, seal report
 ├── zap/passive.yaml       # ZAP Automation Framework plan: spider + passive, ≤5 min
 ├── zap/active.yaml        # + OpenAPI import + active scan, per account
+├── dastgate.py            # DAST gate + --self-test
+├── mut-modules.json       # module → test suites for mutation
+├── sql.sh                 # semgrep (local rules, offline) → sqlgate
+├── sqlgate.py             # home map + baseline → in home / outside home / formatted
+├── semgrep/sql.yml        # rules: sql-call, sql-text, sql-formatted
 └── sum.py                 # merge results → ≤15-line summary table
 
 tests/prop/
@@ -196,7 +212,11 @@ tests/fixtures/quality/
 ├── mutation-baseline.json
 ├── mutation-equivalents.json
 ├── dast-suppressions.json
-└── deferred-targets.json   # unreachable targets (FR-001), as findings
+├── deferred-targets.json   # unreachable targets (FR-001), as findings
+├── dast-selftest/          # planted DAST fixtures (vulnerable/, clean/)
+├── sql-homes.json          # SQL homes (FR-050)
+├── sql-baseline.json       # accepted existing SQL violations, with reasons (FR-052)
+└── sql-selftest/           # planted SQL fixtures for the gate self-test
 
 docs/QUALITY.md            # what each method answers, how to run, read, triage
 ```
@@ -226,7 +246,8 @@ docs/QUALITY.md            # what each method answers, how to run, read, triage
 4. **P3 property tests and fuzzing**: `prop` per change, then `fuzz` weekly with sealed corpus and advisories.
 5. **P4 mutation**: `mut` weekly, with the baseline taken from the first run.
 6. **P5 formal**: one model end to end (session), then the other four.
-7. **Docs**: `docs/QUALITY.md`, the release checklist, then the ruleset and secrets (D2).
+7. **P6 SQL placement**: rules, home map and baseline, then the blocking `sql` job.
+8. **Docs**: `docs/QUALITY.md`, the release checklist, then the ruleset and secrets (D2).
 
 ## Complexity Tracking
 

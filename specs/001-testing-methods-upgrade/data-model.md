@@ -119,8 +119,43 @@ The model fails unless `mc = pass` and `broken = caught`.
 - Public counts per `kind`.
 - **Gate**: any `got` 2xx where `expected` is 404 → high (FR-009).
 
+## SQL home map: `sql-homes.json`
+
+`{ "v": 1, "homes": [ {id, kind, globs, tables} ] }`
+
+| Field | Type | Rule |
+|-------|------|------|
+| `id` | string | Required, unique, e.g. `schema`, `owner-modules`, `conntypes`. |
+| `kind` | enum `schema` \| `queries` \| `exclusive` | Required. `exclusive`: SQL on `tables` may appear only under `globs`. |
+| `globs` | array of repo-relative globs | Required, ≥ 1. Must match only files under `gateway/app/` (FR-050). |
+| `tables` | array of table names | Required for `exclusive`; empty otherwise. |
+
+- Any path not matched by a home has no SQL home, e.g. `agent/`, `frontend/`, `scripts/`, `deploy/`.
+- Changes only by review (CODEOWNERS, FR-033).
+
+## SQL site (per run, in the `sql` artifact)
+
+`{file, line, rule, status, home}`
+
+- `rule`: `sql-call` \| `sql-text` \| `sql-formatted`.
+- `status`: `in-home` \| `outside-home` \| `formatted` \| `baselined`.
+- `home`: the matching home `id`, or `null`.
+
+## SQL baseline: `sql-baseline.json` (array)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `file` | path | Required. |
+| `rule` | `sql-text` \| `sql-call` \| `sql-formatted` | Required. |
+| `line_sha` | SHA-256 of the stripped source line | Required. Survives line moves (same scheme as Equivalent mutant). |
+| `occurrence` | int | Index when the same rule matches more than once on a line. |
+| `reason` | string ≥ 20 chars | Required (FR-052), e.g. "table name from a fixed tuple, values use ?". |
+| `defect` | bool | Required. `true` → a matching Deferred target entry with Deferred target.method `sql` must exist. |
+
+- An entry that matches no site is reported as stale (warn), so the baseline shrinks when code is fixed.
+
 ## Deferred target: `deferred-targets.json` (array)
 
-`{method: prop|mut|dast, target, reason, issue}`
+`{method: prop|mut|dast|sql, target, reason, issue}`
 
 These are targets that can't be reached without a code change (FR-001, FR-031).

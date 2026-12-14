@@ -8,13 +8,13 @@
   "required": ["v", "method", "status", "headline", "commit", "run"],
   "properties": {
     "v": { "const": 1 },
-    "method": { "enum": ["cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep", "dast", "gate"] },
+    "method": { "enum": ["cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep", "dast", "sql", "gate"] },
     "status": { "enum": ["pass", "fail", "warn", "skip"], "description": "fail = blocks; warn = reported, not blocking (e.g. passive DAST, mutation drop)" },
     "headline": { "type": "string", "maxLength": 60, "description": "Key figure, e.g. '84.21% line (−0.12)', '0 high · 3 med', '5/5 models'" },
     "metrics": {
       "type": "object",
       "additionalProperties": { "type": "number" },
-      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium"
+      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium, sites, in_home, outside_home, formatted, baselined, stale"
     },
     "baseline": { "type": ["number", "null"] },
     "artifact": { "type": ["string", "null"], "description": "Artifact name holding full detail; sealed for dast/fuzz" },

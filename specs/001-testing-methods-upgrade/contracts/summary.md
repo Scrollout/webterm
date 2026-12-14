@@ -15,6 +15,7 @@ It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `ta
 | prop | ✅ | 7 targets · 3500 cases | — | `prop` |
 | formal | ✅ | 5/5 hold · 5/5 bugs caught | — | `formal` |
 | dast | ⚠️ | passive · 0 high · 2 med | — | sealed |
+| sql | ✅ | 1506 sites · 0 new · 15 baselined | — | `sql` |
 
 agent coverage (not gated): 58.10% line
 ```

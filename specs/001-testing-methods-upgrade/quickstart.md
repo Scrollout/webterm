@@ -102,6 +102,20 @@ task qa:formal
 - For each of the 5 models, `MC.cfg` holds and `Broken.cfg` is caught, with a counterexample trace.
 - Each model runs in ≤ 2 min.
 
+## 5a. SQL placement (US6)
+
+```bash
+task qa:sql
+```
+
+**Expected**:
+- One line per status count: in home, outside home, formatted, baselined, stale.
+- Exit 0 on the current code: every existing violation is in `sql-baseline.json`.
+- Runs in ≤ 2 min (SC-011).
+
+**Negative check**: run `scripts/quality/sqlgate.py --self-test`.
+It feeds `tests/fixtures/quality/sql-selftest/` (one query outside every home, one f-string SQL) and must exit 1 for both.
+
 ## 6. Summary report
 
 ```bash
@@ -115,7 +129,7 @@ task qa:sum
 1. Open a PR from this branch to `main` on `Scrollout/webterm`.
 
    **Expected**:
-   - The `qa` workflow runs `cov-py`, `cov-web`, `prop`, `formal`, `dast` (passive) and `sum`.
+   - The `qa` workflow runs `cov-py`, `cov-web`, `prop`, `formal`, `dast` (passive), `sql` and `sum`.
    - Its wall time is ≤ 10 min.
    - The run page shows one summary table.
 
