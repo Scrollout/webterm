@@ -187,8 +187,8 @@ artifact with no home listed here MUST get one by amendment before the first suc
 - Before a PR is opened, these MUST pass locally: `make test`, `npm run lint`, `npm test` and
   `npm run build` in `frontend/`.
 - Quality gates (`qa` workflow): `cov-py` and `cov-web` (no drop over 0.5 points below the
-  reviewed baseline), `prop`, `formal` and passive `dast` run on every PR; the first four are
-  required checks. The active `dast` scan runs on `main` and `v*` tags. A red `qa / gate` (open
+  reviewed baseline), `prop`, `formal`, `sql` (SQL and configuration homes) and passive `dast`
+  run on every PR; all but `dast` are required checks. The active `dast` scan runs on `main` and `v*` tags. A red `qa / gate` (open
   high or critical DAST finding, or an untriaged fuzz crash) blocks a release. Weekly `qa-weekly`
   results (fuzzing, mutation, deep model checks) open work; mutation drops do not block.
 - Fuzz crashes and DAST finding details are security-sensitive: they go to private advisories or

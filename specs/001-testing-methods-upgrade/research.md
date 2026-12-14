@@ -249,7 +249,7 @@ User input for this plan:
     - any issue labelled `qa:fuzz-triage` is open.
   - The release checklist in `docs/QUALITY.md` requires `qa / gate` to be green before the release is announced.
   - Hard blocking needs one later change to `docker-publish.yml` (`needs:` or `workflow_run` on `qa`). That change is outside this feature and is recorded as follow-up **D1**.
-  - On PRs, a repository ruleset makes `qa / cov-py`, `qa / cov-web`, `qa / prop` and `qa / formal` required checks. That is a repository setting, not code.
+  - On PRs, a repository ruleset makes `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and `qa / sql` required checks (`qa / sql` also runs the configuration check, FR-053, FR-064). That is a repository setting, not code.
 - **Rationale**: honours "don't change existing code" and states the gap openly.
 - **Alternatives considered**: editing `docker-publish.yml` now (against user input); tag protection rulesets (they can't require checks on tags).
 

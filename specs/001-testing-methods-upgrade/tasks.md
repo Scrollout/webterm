@@ -529,7 +529,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
 - [ ] T080 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
-  - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
+  - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal`, `qa / sql` (FR-053, FR-064) and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
 - [ ] T081 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
