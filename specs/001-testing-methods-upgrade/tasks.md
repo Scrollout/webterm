@@ -45,14 +45,14 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 **Purpose**: Pinned dependencies, task entry point and ownership. Every story uses them.
 
 - [ ] T001 Create `scripts/quality/requirements.txt`:
-  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis` and `cosmic-ray`;
+  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15);
   - one comment per pin saying why the standard library is not enough (Constitution IV; research R13);
   - generate the hashes with `pip-compile --generate-hashes` or `pip download` plus `pip hash`;
   - confirm that `pip install --require-hashes -r scripts/quality/requirements.txt` works on Python 3.12.
 - [ ] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…", "reason": "<why: Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation>"}}` (research R2, FR-040):
   - JSON can't hold comments, so the `reason` key is the justification that Constitution IV requires;
   - `cov.sh` refuses an entry without a non-empty `reason`.
-- [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
+- [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:sql`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
   - each task calls exactly one `scripts/quality/` script and forwards `{{.CLI_ARGS}}`;
   - a header comment explains that it covers `qa:*` only and that `make` keeps the operator tasks (constitution Factor 12).
 - [ ] T004 [P] Create `.github/CODEOWNERS` that assigns `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` to the maintainers (FR-033).
@@ -112,7 +112,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - also a `deps` job (FR-040):
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
     - more scan steps are added by the story phases, e.g. the ZAP image scan in T031. Phase 2 does not depend on any story.
-- [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
+- [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
 **Checkpoint**: `python3 scripts/quality/sum_check.py` and `python3 scripts/quality/seal.py --self-test` pass, and `qa` runs on a PR with only `sum` green.
 
@@ -250,7 +250,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - permissions per the research R9 table.
 - [ ] T032 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
   - runs on `v*` tags or `workflow_dispatch` with `gate=true`, with `needs: dast` and `permissions: issues: read`;
-  - fail if the `dast` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
+  - fail if the `dast` or `sql` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
   - write result `gate`.
 - [ ] T033 [US2] Run quickstart §2 through `workflow_dispatch` with `depth=active`, including three negative checks:
   - a foreign target is refused;
@@ -409,24 +409,65 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 ---
 
-## Phase 8: Polish & Cross-Cutting Concerns
+## Phase 8: User Story 6 - Keep SQL in its home (Priority: P6)
+
+**Goal**: A blocking per-change check that reports every SQL site as in home, outside home or formatted, against a reviewed home map and baseline (research R15).
+
+**Independent Test**: quickstart §5a. Exit 0 on the current code, and `sqlgate.py --self-test` exits 1 on both planted fixtures.
+
+- [ ] T062 [P] [US6] Create `scripts/quality/semgrep/sql.yml` with three rules (FR-049, FR-051):
+  - `sql-call`: `$C.execute(...)`, `$C.executemany(...)`, `$C.executescript(...)`, `$C.execute_fetchall(...)`;
+  - `sql-text`: `pattern-regex` for string literals that start `SELECT … FROM`, `INSERT INTO`, `UPDATE … SET`, `DELETE FROM` or `CREATE TABLE`, case-insensitive. Add a second copy with `languages: [generic]` so TypeScript, JavaScript and shell files are scanned too;
+  - `sql-formatted`: SQL text passed to a `sql-call` through an f-string, `%`, `.format(...)` or `+`;
+  - a header comment: local rules only, never `--config auto` or a registry rule.
+- [ ] T063 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.tables (FR-050):
+  - `schema`: `gateway/app/db.py`;
+  - `owner-modules`: `gateway/app/*.py`;
+  - `conntypes`: kind `exclusive`, glob `gateway/app/conntypes.py`, `tables` = the connection-type tables named in `gateway/app/conntypes.py`. If none can be named from the code, leave `tables` empty and record why in the file's `_note` key.
+- [ ] T064 [P] [US6] Create `tests/fixtures/quality/sql-selftest/`, synthetic only:
+  - `outside/scripts/x.py`: one `con.execute("SELECT 1 FROM hosts WHERE id=?", (1,))`;
+  - `formatted/gateway/app/y.py`: one `con.execute(f"SELECT * FROM users WHERE name='{n}'")`;
+  - `clean/gateway/app/z.py`: one parameterised query.
+- [ ] T065 [US6] Create `scripts/quality/sqlgate.py` (stdlib only):
+  - read Semgrep `--json` output and `sql-homes.json`; label each site with `data-model.md` SQL site.status and SQL site.home;
+  - an `exclusive` home makes any `sql-text` naming one of its `tables` outside its globs `outside-home`;
+  - match against `sql-baseline.json` by `data-model.md` SQL baseline.file, SQL baseline.rule, SQL baseline.line_sha and SQL baseline.occurrence; refuse entries whose SQL baseline.reason is shorter than 20 chars, and entries with SQL baseline.defect `true` without a Deferred target with Deferred target.method `sql` (FR-052);
+  - exit 1 on any `outside-home` or `formatted` site not in the baseline; report stale entries as `warn`;
+  - write the full site list to `.qa/sql/sites.json` (artifact) and only counts to the log (FR-043);
+  - `--self-test`: run Semgrep on `tests/fixtures/quality/sql-selftest/` and assert exit 1 for `outside` and `formatted`, exit 0 for `clean`;
+  - write result `sql` with metrics `sites`, `in_home`, `outside_home`, `formatted`, `baselined`, `stale`.
+- [ ] T066 [US6] Create `scripts/quality/sql.sh`:
+  - run `semgrep scan --metrics=off --disable-version-check --config scripts/quality/semgrep/sql.yml --json` on `gateway/ agent/ frontend/src/ scripts/ deploy/` and the root kit scripts, excluding `tests/`, `docs/` and `scripts/quality/`;
+  - fail with exit 2 if `semgrep` is missing or not the pinned version;
+  - then `sqlgate.py`; time the run and fail if it takes over 120 s (SC-011).
+- [ ] T067 [US6] Run `sql.sh` on the current code. Create `tests/fixtures/quality/sql-baseline.json` with one entry per existing `outside-home` or `formatted` site (15 formatted sites expected from the R15 trial):
+  - review each site and write a reason, e.g. "table name from a fixed tuple, values use ?";
+  - set `defect: true` for any site where a value reaches SQL text, and add a matching entry in `deferred-targets.json` (method `sql`); it is fixed in a separate change, not here (FR-001, FR-031).
+- [ ] T068 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
+- [ ] T069 [US6] Run quickstart §5a, including the self-test. Record counts and seconds in `checklists/run-log.md`.
+
+**Checkpoint**: `qa / sql` is green on `main`, red on a planted violation, and runs in ≤ 2 min.
+
+---
+
+## Phase 9: Polish & Cross-Cutting Concerns
 
 **Purpose**: Documentation, the OWASP map, repository settings and final validation.
 
-- [ ] T062 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
+- [ ] T070 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
   - the OWASP Top 10:2025 and API Top 10:2023 map from research R14 (FR-048);
   - fix-time targets (critical 7 d, high 30 d, medium 90 d) and triage within 7 days (FR-031);
   - secret setup and rotation for `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` (FR-037, FR-038);
   - retention (FR-042);
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
-- [ ] T063 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
+- [ ] T071 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T064 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`.
-- [ ] T065 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008), one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
-- [ ] T066 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-010 is met or has a dated reason in `checklists/run-log.md`.
+- [ ] T072 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`.
+- [ ] T073 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008), one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T074 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-011 is met or has a dated reason in `checklists/run-log.md`.
 
 ---
 
@@ -436,8 +477,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 - **Setup (Phase 1)**: no dependencies.
 - **Foundational (Phase 2)**: depends on Phase 1. Blocks every story.
-- **US1 to US5 (Phases 3 to 7)**: each depends only on Phase 2. They are independent of each other.
-- **Polish (Phase 8)**: T062 and T063 can start after Phase 2. T064 to T066 need every story that is in scope.
+- **US1 to US6 (Phases 3 to 8)**: each depends only on Phase 2. They are independent of each other.
+- **Polish (Phase 9)**: T070 and T071 can start after Phase 2. T072 to T074 need every story that is in scope.
 
 ### User Story Dependencies
 
@@ -446,11 +487,12 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - **US3 (P3)**: none. `fuzz` reuses the US3 `prop` suites.
 - **US4 (P4)**: none. It reuses existing suites only.
 - **US5 (P5)**: none.
+- **US6 (P6)**: none. `gate` (T032) reads the `sql` result when present.
 
 ### Within Each Story
 
 - Data files and pure scripts [P] come first, then the gate or orchestrator script, then the workflow job, then the validation run.
-- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T031, T032, T043, T046, T052, T060) are not [P] with each other.
+- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T031, T032, T043, T046, T052, T060, T068) are not [P] with each other.
 
 ### Parallel Opportunities
 
@@ -460,7 +502,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - US3: T034 to T041, and T044.
 - US4: T048 and T049.
 - US5: T055 to T059.
-- Across stories: US1 to US5 can be built by different people at once, once Phase 2 is done.
+- US6: T062 to T064.
+- Across stories: US1 to US6 can be built by different people at once, once Phase 2 is done.
 
 ---
 
@@ -496,7 +539,7 @@ Task: "T059 tests/formal/shares/"
 1. Phase 1: Setup (T001 to T005).
 2. Phase 2: Foundational (T006 to T013).
 3. Phase 3: US1 coverage (T014 to T020).
-4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T063).
+4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T071).
 
 ### Incremental Delivery
 
@@ -505,7 +548,8 @@ Task: "T059 tests/formal/shares/"
 3. US3: `prop` per change, then weekly `fuzz` with sealed corpus and advisories.
 4. US4: weekly mutation, then the baseline after the first run.
 5. US5: the `session` model end to end first, then the other four.
-6. Polish: docs, settings, final validation.
+6. US6: rules, home map and self-test first, then the baseline, then the blocking `sql` job.
+7. Polish: docs, settings, final validation.
 
 ### Notes
 
