@@ -56,7 +56,10 @@ task qa:dast:active   # active, Owner + Viewer passes with step-up
 - Findings are counted by severity.
 - Route coverage is ≥ 90% of the `scripts/route-matrix.py` routes.
 - `dast_ws.py` reports every probe.
-- The Viewer pass reaches 0 Owner-only or step-up-protected resources.
+- The Viewer pass gets 0 2xx responses from routes its role does not permit.
+- `dast_authz.py` reports 0 BOLA, BFLA or BOPLA hits.
+- The ZAP container has no route out (`--internal` network).
+- The job log shows counts only.
 
 **Negative checks**:
 - Point `dast.sh` at any host other than `127.0.0.1`. **Expected**: refusal, exit 2.
@@ -70,7 +73,7 @@ task qa:fuzz -- --minutes 2  # short local campaign
 ```
 
 **Expected**:
-- 6 targets, ≥ 500 cases each, every suite under 420 s.
+- 7 targets, ≥ 500 cases each, every suite under 420 s.
 - Two runs on the same commit give identical results.
 - The fuzz output appears in `.qa/fuzz/` only.
 

@@ -33,6 +33,7 @@
 
 - Iteration 1: 3 [NEEDS CLARIFICATION] markers open: FR-010, FR-023 and FR-027.
 - Iteration 2: all 3 resolved by the user (Q1: A, Q2: B, Q3: C) and recorded under Clarifications. SC-007 raised from 3 to 5 models. All items pass.
+- Iteration 3 (after the OWASP security checklist): FR-032 to FR-048 added, and FR-009, FR-012, FR-014, FR-020, FR-024, FR-031, SC-003 and SC-004 tightened. They name GitHub workflow triggers and key-handling rules. These are security constraints on the delivery pipeline, the subject of the feature, not implementation choices. All items still pass.
 - No tools are named. Coverage, DAST, fuzzing, mutation and model-checking tools are chosen in `/speckit-plan`.
 - The audience is maintainers and security reviewers. The feature is about verification itself, so terms like "coverage" and "WebSocket" are domain vocabulary, not implementation detail.
 - Product-surface names (HTTP routes, WebSocket endpoints, MQTT `v1` contract, `INV-NN`) define scope. They do not prescribe how to build anything.

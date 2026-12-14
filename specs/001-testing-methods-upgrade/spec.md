@@ -228,7 +228,14 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - one admin account, for reach;
   - one account with the lowest-privilege built-in role, to detect privilege escalation and broken access control.
   Both accounts have seeded TOTP, so the scan passes step-up and reaches step-up-protected routes.
-  Seeded credentials exist only on the disposable instance and are never reused elsewhere.
+  Seeded credentials exist only on the disposable instance, are never reused elsewhere and never appear in logs.
+  The Owner pass creates objects (host, session, share, snippet, token).
+  The Viewer pass then requests each object and function by its identifier.
+  Every request the Viewer's role does not permit MUST fail as "not found", with no oracle (object- and function-level authorization).
+  Requests that carry extra or privileged fields, e.g. `role` or `owner_id`, MUST have those fields refused or ignored.
+  Responses to the Viewer MUST NOT contain fields its role may not read (property-level authorization).
+  The authenticated passes MUST exclude the login and step-up endpoints, so that the scan does not trip lockout.
+  Lockout and rate limits stay covered by the existing hermetic suites.
   The scan runs at two depths:
   - every pull request: a passive scan, at most 5 minutes, report only;
   - every push to `main` and every release tag: a full active scan.
@@ -236,7 +243,10 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   Medium, low and informational findings MUST appear in the report but MUST NOT block.
 - **FR-011**: Accepted findings MUST live in a reviewed suppression list, with a reason and a reviewer for each entry.
 - **FR-012**: Scan targets MUST be restricted to the disposable CI instance.
-  The scan configuration MUST refuse any other target.
+  The scan configuration MUST refuse any other target, including targets reached through redirects, spidered links or DNS.
+  The instance and the scanner MUST share a network with no route to the internet.
+  The scanner's own update and telemetry calls MUST be off.
+  On `main` and tags, the scanned image MUST be built from the same commit and Dockerfile as the shipped image, and its digest MUST appear in the report.
 - **FR-013**: Scan reports MUST NOT contain secrets, and report details of real vulnerabilities MUST NOT be published in public logs.
 
 **Property-based testing and fuzzing**
@@ -247,13 +257,17 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - agent protocol frame decoding;
   - MQTT payload validation against the published `v1` contract;
   - CSV host import;
-  - command guardrail rule matching.
+  - command guardrail rule matching;
+  - terminal escape-sequence parsing (shell integration markers).
+  The targets MUST cover these injection classes: OS command (guardrail bypass), terminal escape, CSV formula, path traversal and SSRF (forward, jump and backup targets).
 - **FR-015**: Property-based tests that run on every change MUST be hermetic and deterministic: a fixed seed and a fixed input budget.
   Each test MUST finish within the existing per-suite timeout.
 - **FR-016**: Each property-based test file MUST be registered in exactly one runner list: a group of the shared test runner or the dedicated property runner.
   No list may skip it silently.
 - **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers and keep its corpus between runs.
   For each crash, hang or unhandled exception, it MUST open a private security advisory draft with the reproducing input.
+  The only allowed outcomes for a handler are: accept the input, or refuse it with the handler's documented error type or refusal value.
+  Any other exception, a hang past the deadline or a process exit counts as a crash (A10).
   The public signal MUST be generic only, e.g. "crash found, triage pending", with no input, stack trace or handler detail.
 - **FR-018**: Each minimal failing input found MUST be added as a permanent regression case.
 
@@ -266,6 +280,10 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - share scope checks.
 - **FR-020**: Each mutation run MUST publish a score per module and a list of surviving mutants with file and line.
   A score below baseline MUST open or update one public issue per module with the score and the survivors.
+  The public issue lists file, line and operator only, with no diff.
+  A survivor that a maintainer judges to show an exploitable gap MUST move to a private advisory and leave the public issue.
+  Why public by default: a survivor shows where a test is weak, not how to break the code.
+  File, line and operator alone give no exploit, and public issues invite outside contributors to strengthen the tests.
 - **FR-021**: Mutation runs MUST work only in a temporary copy and MUST NOT modify the tracked source tree.
 - **FR-022**: Equivalent mutants MUST be recorded with a reason, so that later runs do not report them again.
 
@@ -278,6 +296,7 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
   - agent reconnect and supersede;
   - share revocation.
 - **FR-024**: Each model MUST name the design document and the `INV-NN` invariants it checks, and it MUST state its bounds and simplifications.
+  Each bound MUST carry a one-line justification of why it suffices for the property, e.g. "2 gateways are enough to show a fencing race".
 - **FR-025**: CI MUST re-check every model when the model changes, and a failed property MUST block the change.
 - **FR-026**: For each model, a deliberately broken variant MUST exist that the checker rejects.
   This proves that the properties are not trivially true.
@@ -291,6 +310,51 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **FR-029**: The developer documentation MUST explain each method: what it answers, how to run it, how to read its report, and how to handle a finding.
 - **FR-030**: Doc counts that CI checks (suites, checks) MUST stay correct after new suites are added.
 - **FR-031**: Findings from any method that reveal real product bugs MUST be recorded for a separate fix, not fixed inside this feature.
+  A security finding follows the `SECURITY.md` timelines: acknowledgement within 7 days, assessment within 30 days.
+  A `qa:fuzz-triage` issue MUST be triaged within 7 days.
+  Once a finding is assessed, the fix-time targets are: critical 7 days, high 30 days, medium 90 days.
+  Low and informational findings are fixed when convenient, or suppressed with a reason.
+  The fix ships in a separate change, with its regression test.
+
+**Pipeline security and disclosure** (OWASP Top 10 CI/CD Security Risks)
+
+- **FR-032**: Required checks: `qa / cov-py`, `qa / cov-web`, `qa / prop` and `qa / formal` MUST be required for merging to `main`, through a repository ruleset.
+  The ruleset MUST also require code-owner review, so that FR-033 is enforced.
+  Only organization owners may change the ruleset (CICD-SEC-1).
+- **FR-033**: Changes to `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` MUST need maintainer review through CODEOWNERS (CICD-SEC-1).
+- **FR-034**: Every gate MUST read its baseline, suppressions and equivalents from the base branch, not from the PR head.
+  A change to those files takes effect only after it merges (CICD-SEC-1).
+- **FR-035**: Workflows MUST trigger on `pull_request`, `push`, `schedule` and `workflow_dispatch` only.
+  `pull_request_target`, and `workflow_run` on PR code, MUST NOT be used.
+  A job that runs PR code MUST hold no secrets and only `contents: read` (CICD-SEC-4).
+- **FR-036**: Each job MUST declare its own token permissions, and only the ones the plan lists for it (CICD-SEC-5).
+  Manual runs MUST be accepted only from the `main` ref, and need write access to the repository (CICD-SEC-2).
+  The manual inputs `depth` and `gate` only choose what runs. They MUST NOT change a threshold, a baseline or a suppression.
+- **FR-037**: `QA_ADVISORY_TOKEN` MUST be a fine-grained token for this repository only, with only *Repository security advisories: write*.
+  It expires after at most 90 days, and a named maintainer rotates it (CICD-SEC-6).
+- **FR-038**: `QA_CORPUS_KEY` MUST be 32 random bytes.
+  The corpus and the DAST reports MUST use separate derived keys, with a random 96-bit nonce per seal and a key id in each sealed file.
+  Rotation is yearly, or at once on suspected leak.
+  After rotation, older sealed data is discarded, not re-sealed (CICD-SEC-6, A04).
+- **FR-039**: If a required secret is missing in a run that needs it, the job MUST fail with exit 2.
+  It MUST NOT fall back to plaintext output.
+- **FR-040**: Every external tool, image, jar, binary, action and package MUST be pinned by digest, hash or commit SHA, and verified before use.
+  This includes the Vitest coverage plugin, whose integrity hash is pinned (CICD-SEC-3, CICD-SEC-9, A03).
+  The QA dependencies MUST get a weekly vulnerability scan.
+- **FR-041**: Code, reports and findings MUST NOT be sent to any service outside GitHub (CICD-SEC-8).
+- **FR-042**: Retention: plain artifacts 14 days; sealed artifacts 30 days; fuzz corpus caches are replaced each run (CICD-SEC-7).
+- **FR-043**: Job logs MUST print only progress, counts and the result line.
+  DAST and fuzz tool output MUST go to sealed files.
+  The summary MUST render only fields allowed by the result schema, and metric values MUST be numbers (CICD-SEC-10).
+- **FR-044**: Changes to suppressions, equivalents and baselines are audited through PR history.
+  Closing a `qa:fuzz-triage` issue MUST include a reason and a link to the private advisory (A09).
+- **FR-045**: The public fuzz signal MUST NOT name the handler.
+  Its title is `fuzz: crash found, triage pending (#<opaque id>)`.
+- **FR-046**: On a fork PR, the passive DAST scan MUST publish counts only, and no artifact.
+- **FR-047**: Mutation and fuzz runs MUST use a fresh temporary data directory and no production data.
+  Only the reporting step MUST hold secrets.
+  The mutation worktree MUST be removed when the run ends, even on failure.
+- **FR-048**: `docs/QUALITY.md` MUST map each category of the OWASP Top 10:2025 and the OWASP API Security Top 10:2023 to the method that covers it, or state why it is out of scope.
 
 ### Key Entities
 
@@ -314,9 +378,10 @@ Confirm that it passes, and that a deliberately broken copy of the model fails w
 - **SC-001**: Every merged change after delivery has a gateway and a frontend coverage report.
   No change lowers overall coverage by more than 0.5 percentage points without a reviewed baseline update.
 - **SC-002**: Maintainers can name the 10 least-covered security-relevant modules within 5 minutes of opening a report.
-- **SC-003**: Every release candidate passes a dynamic scan that covers at least 90% of the documented HTTP routes and all WebSocket endpoints, with zero open blocking findings.
-  The lowest-privilege pass reaches zero admin-only or step-up-protected resources.
-- **SC-004**: At least the 6 input handlers listed in FR-014 have property-based tests.
+- **SC-003**: Every release candidate passes a dynamic scan that covers at least 90% of the HTTP routes the code declares and 100% of the WebSocket endpoints, with zero open blocking findings.
+  The lowest-privilege pass gets zero 2xx responses from routes its role does not permit.
+  Routes found by spidering but not declared in the code are listed as "unknown inventory", as a warning.
+- **SC-004**: At least the 7 input handlers listed in FR-014 have property-based tests.
   Each runs at least 500 generated inputs per CI run, within the existing per-suite timeout.
 - **SC-005**: The scheduled fuzzing campaign runs at least weekly, with at least 30 minutes per handler.
 - **SC-006**: Each mutation target module reaches a score of at least 80% within the first two scheduled runs after delivery.

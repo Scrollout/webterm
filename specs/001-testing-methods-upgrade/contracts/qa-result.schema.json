@@ -13,8 +13,8 @@
     "headline": { "type": "string", "maxLength": 60, "description": "Key figure, e.g. '84.21% line (−0.12)', '0 high · 3 med', '5/5 models'" },
     "metrics": {
       "type": "object",
-      "additionalProperties": { "type": ["number", "integer", "string"] },
-      "description": "Method-specific numbers only, e.g. line, branch, delta, routes_pct, killed, survived, score, states"
+      "additionalProperties": { "type": "number" },
+      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium"
     },
     "baseline": { "type": ["number", "null"] },
     "artifact": { "type": ["string", "null"], "description": "Artifact name holding full detail; sealed for dast/fuzz" },

@@ -46,9 +46,12 @@ User input for this plan:
 ### R2 Coverage measurement (frontend)
 
 - **Decision**: `@vitest/coverage-v8`, pinned to the exact installed `vitest` version.
-  - CI installs it with `npm i --no-save` after `npm ci`.
+  - CI installs it with `npm i --no-save --ignore-scripts` after `npm ci`.
   - It runs with CLI flags (`vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary`).
-- **Rationale**: no edit to `package.json`, the lockfile or the Vitest config. The version match is checked in the workflow, and a mismatch fails the job.
+  - **Integrity** (FR-040): `scripts/quality/npm-pins.json` holds the expected `sha512` integrity.
+    After install, `cov.sh` compares it with the `integrity` that npm recorded in `node_modules/.package-lock.json`, and fails on any mismatch.
+    This gives the same guarantee as a lockfile entry.
+- **Rationale**: no edit to `package.json`, the lockfile or the Vitest config. A version or integrity mismatch fails the job.
 - **Alternatives considered**:
   - Adding a devDependency: edits an existing file.
   - istanbul provider: slower, and no benefit here.
@@ -80,6 +83,8 @@ User input for this plan:
   | MQTT payload validation | `mqtthold.valid_mqtt_id`, `mqttlink.validate_*`, the `v1` schema `docs/design/evershell-mqtt-v1.schema.json` |
   | CSV host import | The import route, via the in-process ASGI client used by `hosts_csv_test`; `api._csv_port` and `api._csv_bool` |
   | Guardrail rule matching | `cmdguard` public functions |
+  | Terminal escape-sequence parsing | `osc133.Osc133Scanner.feed` (and `txformat` record decoding) |
+  | CSV formula injection (export side) | `api._csv_cell` |
 
   - A target with no reachable entry point is logged as a deferred finding (FR-001).
 - **Rationale**: Hypothesis works with plain scripts (`@given` on a function called from `__main__`), shrinks failures to minimal inputs, and needs no compiler toolchain.
@@ -91,10 +96,16 @@ User input for this plan:
   - Random seeds and a time box of at least 30 minutes per handler (SC-005).
   - Corpus: Hypothesis `DirectoryBasedExampleDatabase`, kept in the Actions cache only after encryption.
   - Encryption uses AES-GCM through `cryptography`, already a gateway dependency, with the `QA_CORPUS_KEY` secret. Fork PRs don't get the secret, so they can't read a restored cache.
+  - Key handling (FR-038):
+    - `seal.py` derives separate keys with HKDF-SHA256, labels `qa-corpus` and `qa-dast`;
+    - each seal uses a random 96-bit nonce;
+    - each file starts with a header of magic, key id (first 8 hex chars of the key's SHA-256) and nonce.
+    - The cache key includes the key id, so a rotation starts a fresh corpus.
+  - Runs use a fresh `mktemp` data directory (FR-047). Only the final `report` step gets `QA_ADVISORY_TOKEN`.
   - Failure output is captured, never printed:
     - the job log shows only `crash found, triage pending` (FR-017);
     - the reproducing input goes to a private repository security advisory draft, created with the `QA_ADVISORY_TOKEN` secret (a fine-grained token with *Repository security advisories: write*; `GITHUB_TOKEN` can't create advisories);
-    - a public issue with label `qa:fuzz-triage` and generic text is the public signal.
+    - a public issue with label `qa:fuzz-triage` is the public signal. Its title is `fuzz: crash found, triage pending (#<opaque id>)`, with no handler name (FR-045).
 - **Rationale**: one framework for property and fuzz runs. Pure Python fits the agent's Python 3.6 code and the 3.12 gateway.
 - **Alternatives considered**:
   - Atheris (coverage-guided libFuzzer): stronger at exploring inputs, but adds a native toolchain and has lagged on new Python versions. Keep it as a later upgrade.
@@ -115,7 +126,8 @@ User input for this plan:
   | `gateway/app/shares.py` (share scope) | `share_scope`, `share_ratelimit`, `share_presence` |
 
   - Equivalent mutants: `tests/fixtures/quality/mutation-equivalents.json`, keyed by file, operator and a hash of the mutated source line, so line moves don't reopen them (FR-022).
-  - A score below the per-module baseline opens or updates one public issue per module, with label `qa:mutation` (FR-020).
+  - A score below the per-module baseline opens or updates one public issue per module, with label `qa:mutation` (FR-020). The issue lists file, line and operator, with no diff.
+  - The worktree is removed in a `trap` on exit, even on failure. Runs use a fresh temporary data directory (FR-047).
 - **Rationale**: mutmut 3 and mutpy need pytest or are unmaintained. Cosmic Ray runs any command, which matches plain scripts.
 - **Alternatives considered**: mutmut 2 (old, Python version limits); writing our own mutator (unjustified).
 
@@ -129,6 +141,15 @@ User input for this plan:
     - the seed script logs both accounts in and obtains a step-up grant for each;
     - session cookies are passed to ZAP through the replacer;
     - the active scan runs once per account in time-boxed passes shorter than the step-up lifetime, which is read from config at run time, and each pass re-mints its grant.
+  - **Isolation** (FR-012):
+    - the app and the ZAP container run on a Docker network created with `--internal`, so there is no route out;
+    - the ZAP context includes only `^http://app:8000/`;
+    - ZAP runs with `-config check.onstart=false`, add-on updates off and the news feed off.
+  - **Lockout safety**: the authenticated contexts exclude `/api/login*`, `/api/stepup*` and `/api/webauthn*`. Lockout and rate limits stay with the existing hermetic suites (A07, API4).
+  - **Authorization probes** (FR-009): `scripts/quality/dast_authz.py`, run after seeding:
+    - **BOLA and BFLA**: the Owner creates a host, a session, a share, a snippet and a token, and records their ids. The Viewer replays every Owner request from `route-matrix.py` that its role does not permit, and expects 404 with no oracle.
+    - **BOPLA, mass assignment**: Owner and Viewer `PATCH` and `POST` with extra fields (`role`, `owner_id`, `is_admin`). The stored object must not change.
+    - **BOPLA, field exposure**: Viewer responses must not contain secret-class fields (password, key, token, TOTP seed). The field list comes from the response models.
   - **WebSockets**: ZAP's WebSocket scanning is passive only, so `scripts/quality/dast_ws.py` adds active probes with the existing `websockets` test dependency:
     - unauthenticated upgrade;
     - cross-origin upgrade;
@@ -138,8 +159,16 @@ User input for this plan:
     - PR: passive plan, at most 5 minutes, report only;
     - `main` and `v*` tags: active plan, which blocks on unsuppressed high or critical findings.
   - **Suppressions**: `tests/fixtures/quality/dast-suppressions.json`. Each entry names a rule id, a URL regex, a reason and a reviewer. A suppression never matches a different rule (FR-011).
-  - **Disclosure** (FR-013): the public summary shows counts per severity only. The full report is uploaded encrypted with `QA_CORPUS_KEY`. Fork PRs have no key, so they get counts only.
-  - **Route coverage** (SC-003): the share of `route-matrix.py` routes seen in ZAP's message history.
+  - **Disclosure** (FR-013, FR-043, FR-046):
+    - The public summary shows counts per severity only.
+    - ZAP output goes to files, never to the job log.
+    - The full report is uploaded sealed with the `qa-dast` key.
+    - Fork PRs have no key, so they get counts only and no artifact.
+  - **Image identity** (FR-012): on `main` and tags, `dast` builds from the same commit and Dockerfile as `docker-publish`, records its digest in the result, and states the one known difference: `APT_REFRESH` uses its own run id.
+  - **Route coverage** (SC-003):
+    - HTTP: the share of `route-matrix.py` routes seen in ZAP's message history, ≥ 90%.
+    - WebSocket: 100% of WebSocket routes probed by `dast_ws.py`.
+    - Spidered paths the code does not declare are reported as "unknown inventory" (warn, API9).
 - **Rationale**: ZAP is free and scriptable, has a digest-pinnable image and is widely used for CI DAST.
 - **Alternatives considered**:
   - Nuclei: template-based, weak on authenticated crawling.
@@ -183,7 +212,23 @@ User input for this plan:
   | `.github/workflows/qa-weekly.yml` | `qa-weekly` | `cron: '23 4 * * 1'`, manual dispatch | `fuzz`, `mut`, `formal-deep`, `sum` |
 
   - `dast` chooses the passive or active plan from the event.
-  - All actions are pinned by SHA. Workflow-level `permissions: contents: read`; each job widens only what it needs (`issues: write` for `mut` and `fuzz`).
+  - All actions are pinned by SHA. Workflow-level `permissions: contents: read`.
+  - **Triggers** (FR-035): `pull_request`, `push`, `schedule` and `workflow_dispatch` only. The first step of a manual run fails unless `github.ref == 'refs/heads/main'` (FR-036).
+  - **Per-job permissions and secrets** (FR-036):
+
+  | Job | Runs PR code | Permissions beyond `contents: read` | Secrets |
+  |-----|--------------|-------------------------------------|---------|
+  | `cov-py`, `cov-web`, `prop`, `formal`, `sum` | yes | none | none |
+  | `dast` (PR) | yes | none | none |
+  | `dast` (`main`, tags, manual) | no | none | `QA_CORPUS_KEY` |
+  | `gate` (tags, manual) | no | `issues: read` | none |
+  | `fuzz` run steps | no (`main`) | none | `QA_CORPUS_KEY` |
+  | `fuzz` report step | no | `issues: write` | `QA_CORPUS_KEY`, `QA_ADVISORY_TOKEN` |
+  | `mut` | no (`main`) | `issues: write` | none |
+  | `formal-deep` | no | none | none |
+
+  - **Base-branch inputs** (FR-034): on PRs, the gates read `tests/fixtures/quality/*.json` from `git show origin/${{ github.base_ref }}:<path>`, not from the PR head.
+  - **CODEOWNERS** (FR-033): a new `.github/CODEOWNERS` assigns the quality paths to the maintainers team. Ruleset and CODEOWNERS changes need an organization owner (FR-032).
 - **Rationale**: short, stable names make readable required-check names (`qa / cov-py`). Two files split per-change work from scheduled work.
 - **Alternatives considered**: one workflow per method (five files, five summaries, more boilerplate); adding jobs to `docker-publish.yml` (forbidden).
 
@@ -232,14 +277,53 @@ User input for this plan:
 ### R13 Dependency pinning
 
 - **Decision**: `scripts/quality/requirements.txt` with exact pins and `--hash` entries: coverage, hypothesis, cosmic-ray.
+  - Full pin inventory (FR-040):
+    - Python packages: hashes in `requirements.txt`;
+    - `@vitest/coverage-v8`: integrity in `npm-pins.json`;
+    - ZAP: image digest;
+    - Temurin: `actions/setup-java` by SHA, plus the JDK checksum that the action verifies;
+    - `tla2tools.jar`: SHA-256;
+    - go-task: release SHA-256;
+    - all other actions: by SHA.
+  - Weekly scans: `pip-audit` on `requirements.txt`, `npm audit` on the plugin, and Trivy on the ZAP digest. All run in `qa-weekly`.
+  - Retention (FR-042): `retention-days: 14` for plain artifacts and 30 for sealed ones.
   - Installed with `pip install --require-hashes` only in `qa*` workflows and local QA tasks. It never enters the image (FR-003).
   - The ZAP image, `tla2tools.jar` and the go-task binary are pinned by digest or checksum.
   - A comment next to each pin says why the standard library is not enough (Principle IV).
   - The shipped-dependency audit (`pip-audit`) is unchanged. `qa-weekly` also runs `pip-audit` on this file.
 - **Rationale**: Principle IV without touching `gateway/requirements*.txt`.
 
+### R14 OWASP coverage map (FR-048)
+
+| OWASP 2025 | Covered by | Notes |
+|------------|------------|-------|
+| A01 Broken Access Control (incl. SSRF) | `dast_authz.py` (BOLA, BFLA), Viewer pass, `prop` (`netnames` SSRF), formal `shares` and `stepup` | Core focus |
+| A02 Security Misconfiguration | ZAP passive and active rules (headers, cookies, CORS) | |
+| A03 Software Supply Chain Failures | Existing pip-audit, npm audit and Trivy; FR-040 pins | QA deps scanned weekly |
+| A04 Cryptographic Failures | Out of scope for DAST. TLS is terminated by Caddy or Traefik; crypto is covered by existing `keyring`, `signing` and `txformat` suites | Reason recorded |
+| A05 Injection | ZAP active scan; `prop` (`cmdguard`, `osc133`, `_csv_cell`, paths) | |
+| A06 Insecure Design | Formal models (5 protocols) | |
+| A07 Authentication Failures | ZAP session and cookie rules. Lockout, TOTP replay and step-up reuse stay with existing `sec_*`, `totp` and `login_*` suites | Excluded from the scan for lockout safety |
+| A08 Software or Data Integrity Failures | Existing agent signing and cosign checks; mutation on `signing.py` | |
+| A09 Logging and Alerting Failures | Out of scope for DAST. Existing `audit_log` and `security_events` suites | Reason recorded |
+| A10 Mishandling of Exceptional Conditions | Fuzzing (unhandled exception = crash), ZAP error-disclosure rules | |
+
+| OWASP API 2023 | Covered by |
+|----------------|------------|
+| API1 BOLA, API5 BFLA | `dast_authz.py` cross-account replay |
+| API2 Broken Authentication | Same as A07 |
+| API3 BOPLA | `dast_authz.py` mass-assignment and field-exposure probes |
+| API4 Unrestricted Resource Consumption | Out of scope for the scan (disposable instance, lockout safety). Existing `csrf_ratelimit`, `login_burst`, `share_ratelimit` and `agent_flood` suites |
+| API6 Sensitive Business Flows | Formal `shares` and `stepup`; Viewer pass |
+| API7 SSRF | `prop` (`netnames.target_refused`); ZAP SSRF rules on forward, jump and backup endpoints |
+| API8 Security Misconfiguration | Same as A02 |
+| API9 Improper Inventory Management | "Unknown inventory" report (spidered paths not in `route-matrix.py`) |
+| API10 Unsafe Consumption of APIs | Out of scope: no third-party API calls in the scanned flows. Existing `oidc` and `cloud_backup` suites |
+
 ## Open items (not blocking the plan)
 
 - **D1**: wire `qa` into `docker-publish.yml` for hard release blocking. This is a separate change and needs the user's approval to edit an existing workflow.
+  - Owner: a repository maintainer.
+  - Exit condition: `docker-publish` on `v*` waits for `qa / gate` to succeed.
 - **D2**: create the `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` secrets and the PR ruleset in `Scrollout/webterm`. These are maintainer actions.
 - **D3**: the 46 files that still reference `sm26449` (from the move to Scrollout). `qa` does not depend on them.

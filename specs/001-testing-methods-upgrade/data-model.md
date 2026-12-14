@@ -64,10 +64,13 @@ Run output is JSON results ([contracts/qa-result.schema.json](contracts/qa-resul
 `{topic, property, exception, input_repr, seed, commit, run_url}` → private repository advisory draft.
 
 The public twin is an issue with label `qa:fuzz-triage`.
-Its title is `fuzz: crash found, triage pending (<topic>)` and its body is generic.
-The topic name is public, the input is not.
+Its title is `fuzz: crash found, triage pending (#<opaque id>)` and its body is generic (FR-045).
+The opaque id is a random 8-hex token, stored only in the private advisory, which links the two.
+Neither the topic nor the input is public.
 
 **State**: `open` → `triaged`, when a maintainer closes the public issue.
+Closing requires a reason and a link to the advisory, which only maintainers can open (FR-044).
+Target: triage within 7 days (FR-031).
 **Gate**: open `qa:fuzz-triage` issues > 0 → `qa / gate` fails on `v*` tags (FR-027).
 
 ## Mutation baseline: `mutation-baseline.json`
@@ -91,6 +94,7 @@ The topic name is public, the input is not.
 
 Per module: `{killed, survived, equivalent, timeout, score = killed / (killed + survived)}`.
 A survivor has the form `{file, line, operator, diff}`.
+The public issue shows `{file, line, operator}` only. `diff` stays in the run artifact (FR-020).
 
 If the score is below the baseline, one public issue per module with label `qa:mutation` is opened or updated.
 
@@ -107,6 +111,13 @@ If the score is below the baseline, one public issue per module with label `qa:m
 `{protocol, states, distinct, depth, seconds, mc: pass|fail, broken: caught|missed}`.
 
 The model fails unless `mc = pass` and `broken = caught`.
+
+## Authorization probe result (sealed)
+
+`{kind: bola|bfla|bopla-assign|bopla-expose, route, method, account, expected, got}`
+
+- Public counts per `kind`.
+- **Gate**: any `got` 2xx where `expected` is 404 → high (FR-009).
 
 ## Deferred target: `deferred-targets.json` (array)
 

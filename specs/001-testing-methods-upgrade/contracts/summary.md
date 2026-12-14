@@ -12,7 +12,7 @@ It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `ta
 |-------|--------|--------|------------|--------|
 | cov-py | ✅ | 84.21% line · 71.03% branch | −0.12 | `cov-py` |
 | cov-web | ✅ | 62.40% line | +0.30 | `cov-web` |
-| prop | ✅ | 6 targets · 3000 cases | — | `prop` |
+| prop | ✅ | 7 targets · 3500 cases | — | `prop` |
 | formal | ✅ | 5/5 hold · 5/5 bugs caught | — | `formal` |
 | dast | ⚠️ | passive · 0 high · 2 med | — | sealed |
 
@@ -27,5 +27,7 @@ agent coverage (not gated): 58.10% line
 - **Δ baseline** is shown only when the result has `baseline`, and is signed to 2 decimals.
 - **Detail** is the artifact name, or `sealed` when `sealed: true`.
 - The title is `fail` if any row is `fail`.
-- No URLs, inputs, rule names or file paths of findings appear. Public-safe by construction (FR-013, FR-017).
+- No URLs, inputs, rule names or file paths of findings appear. Public-safe by construction (FR-013, FR-017, FR-043).
+- `sum.py` renders only schema fields. `headline` comes from a fixed template per method, and metrics are numbers only.
+- A unit check feeds results that contain planted secret-like strings. The check fails if any planted string reaches the output.
 - The weekly variant uses the title `qa-weekly`. Its rows are `fuzz`, `mut` and `formal-deep`.

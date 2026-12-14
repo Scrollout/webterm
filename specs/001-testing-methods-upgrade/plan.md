@@ -85,7 +85,8 @@ The feature adds five verification methods on top of the existing suite:
 
 **Scale/Scope**:
 - About 190 hermetic suites under coverage.
-- 6 property and fuzz targets.
+- 7 property and fuzz targets.
+- 17 pipeline-security rules (FR-032 to FR-048), mapped to the OWASP CI/CD, Top 10:2025 and API Top 10:2023 lists (research R14).
 - 4 mutation modules.
 - 5 formal models.
 - About 280 routes for DAST (from `route-matrix.py`).
@@ -96,7 +97,7 @@ The feature adds five verification methods on top of the existing suite:
 
 | Principle | Status | Notes |
 |-----------|--------|-------|
-| I. Security First | ✅ Pass | DAST targets only the disposable CI instance. Finding detail stays private: encrypted artifacts and private advisories. Seeded credentials are test-only. No secrets go in URLs or logs. No product change, so `THREAT-MODEL.md` needs no change. CI secrets `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` are new, and are documented in `docs/QUALITY.md`. |
+| I. Security First | ✅ Pass | DAST targets only the disposable CI instance. Finding detail stays private: encrypted artifacts and private advisories. Seeded credentials are test-only. No secrets go in URLs or logs. No product change, so `THREAT-MODEL.md` needs no change. CI secrets `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` are new, and are documented in `docs/QUALITY.md`. Pipeline rules FR-032 to FR-048 apply the OWASP CI/CD Top 10: no `pull_request_target`, no secrets in PR jobs, base-branch baselines, scoped and rotating secrets, and an isolated scan network. |
 | II. Invariants | ✅ Pass | Each formal model names its `INV-NN`. No enforcing code changes. |
 | III. Tested; gates | ⚠️ Deviation | New suites in `tests/prop/` are **not** registered in a `scripts/run-tests.sh` group, because the user forbids changes to existing code. They run in their own runner and required check (`qa / prop`). See Complexity Tracking #2. No gate is bypassed: new gates are added. |
 | IV. Pinned deps | ✅ Pass | Exact pins with hashes in `scripts/quality/requirements.txt`. Images and jars pinned by digest or checksum. A justification sits next to each pin. Nothing enters the image. |
@@ -142,6 +143,8 @@ specs/001-testing-methods-upgrade/
 New files only. No existing file changes.
 
 ```text
+
+.github/CODEOWNERS         # quality paths → maintainers (FR-033)
 .github/workflows/
 ├── qa.yml                 # name: qa (PR, main, v* tags, manual): cov-py, cov-web, prop, formal, dast, gate, sum
 └── qa-weekly.yml          # name: qa-weekly (Mon 04:23 UTC + manual): fuzz, mut, formal-deep, sum
@@ -156,7 +159,7 @@ scripts/quality/
 ├── covgate.py             # baseline compare, 0.5 pt tolerance, file deltas
 ├── prop.sh                # runs tests/prop/*_prop.py (profile: ci | fuzz)
 ├── fuzz.sh                # time-boxed fuzz loop, encrypted corpus, private reporting
-├── seal.py                # AES-GCM seal/unseal with QA_CORPUS_KEY (cryptography)
+├── seal.py                # HKDF keys (qa-corpus, qa-dast) + AES-GCM, key id header
 ├── advisory.py            # private advisory draft + generic public issue
 ├── mut.sh                 # git worktree in $RUNNER_TEMP + cosmic-ray per module
 ├── mutgate.py             # score vs baseline, equivalents filter, issue per module
@@ -164,6 +167,8 @@ scripts/quality/
 ├── openapi.py             # app.openapi() → file (no server, no code change)
 ├── dast_seed.py           # Owner + Viewer with TOTP, sessions, step-up grants
 ├── dast_ws.py             # active WebSocket probes
+├── dast_authz.py          # BOLA/BFLA replay, mass assignment, field exposure (Owner → Viewer)
+├── npm-pins.json          # sha512 integrity of @vitest/coverage-v8
 ├── dast.sh                # boot image, seed, run ZAP plan, gate, seal report
 ├── zap/passive.yaml       # ZAP Automation Framework plan: spider + passive, ≤5 min
 ├── zap/active.yaml        # + OpenAPI import + active scan, per account
@@ -176,7 +181,8 @@ tests/prop/
 ├── agent_frames_prop.py
 ├── mqtt_prop.py
 ├── hosts_csv_prop.py
-└── cmdguard_prop.py
+├── cmdguard_prop.py
+└── osc133_prop.py         # terminal escape-sequence parsing
 
 tests/formal/
 ├── session/   {Session.tla, MC.cfg, Broken.cfg}
@@ -229,4 +235,4 @@ docs/QUALITY.md            # what each method answers, how to run, read, triage
 | 1 | Factor 12: QA tasks in `Taskfile.yml`, not `Makefile` | The user forbids changes to existing files, and asked to consider Taskfile. The `Makefile` is operator-facing (deploy, upgrade, backup), and developer QA tasks don't belong next to those. | New `Makefile` targets edit an existing file. A plain `qa.sh` dispatcher lists no tasks and has no dependencies; it remains the fallback if the amendment is refused. |
 | 2 | Principle III: `tests/prop/*` is not in a `run-tests.sh` group | Registering means editing `run-tests.sh`, which the user forbids. It also needs Hypothesis in `requirements-dev.txt` and a `CONTRIBUTING.md` count change. | A separate runner keeps the "exactly one list" spirit: the amendment names `prop.sh` as the second list, and `qa / prop` is a required check. |
 | 3 | New homes: `tests/prop/`, `tests/formal/`, `Taskfile.yml` | The constitution requires a home before the first file of a new kind. | No existing home fits TLA+ models or generated-input suites. |
-| 4 | Release blocking is soft (`qa / gate` and the checklist) until D1 | Hard blocking needs an edit to `docker-publish.yml`. | Editing it now conflicts with user input. The gap is stated in `docs/QUALITY.md` and tracked as D1. |
+| 4 | Release blocking is soft (`qa / gate` and the checklist) until D1 | Hard blocking needs an edit to `docker-publish.yml`. | Editing it now conflicts with user input. The gap is stated in `docs/QUALITY.md` and tracked as D1. Owner: a maintainer. Exit: `docker-publish` waits for `qa / gate`. |
