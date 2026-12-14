@@ -298,6 +298,7 @@ Confirm that the check fails and names both.
   Response bodies MUST also be checked against their declared schema.
   Because no route declares a response schema today, the report MUST count operations with an empty response schema, and the check MUST NOT be presented as response validation for them.
 - **FR-059**: On a pull request, the contract test MUST send only safe methods (GET, HEAD) within 3 minutes and report only.
+  These 3 minutes come on top of the 5-minute passive scan, so the PR DAST step takes up to 8 minutes plus start-up.
   On `main`, release tags and manual active runs, it MUST cover every method, and a new server error MUST block the release like a high DAST finding (FR-010).
 - **FR-060**: Existing findings MUST go in a reviewed baseline with a reason, and be recorded for a separate fix (FR-001, FR-031).
   Missing response schemas MUST be recorded as one deferred target, because declaring them changes product code.

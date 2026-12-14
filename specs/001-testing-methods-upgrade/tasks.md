@@ -109,7 +109,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - [ ] T012 [P] Create `.github/workflows/qa-weekly.yml`:
   - `name: qa-weekly`;
   - triggers: `schedule: cron '23 4 * * 1'` and `workflow_dispatch`;
-  - the same pinning, runner, permissions and main-ref guard as T011;
+  - the same pinning, runner, permissions and main-ref guard as T011, but not T011's time limits;
+  - every job sets `timeout-minutes` from the plan's weekly job budgets: `fuzz` 240, `mut` 330, `formal-deep` 60, `deps` 15, `triage-audit` and `sum` 10;
   - a `sum` job with the weekly title;
   - also a `deps` job (FR-040):
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
@@ -373,6 +374,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - compute `data-model.md` Mutation result.score = killed / (killed + survived) per module;
   - also compute the SC-006 score with survivors listed in `deferred-targets.json` (method `mut`) left out of the denominator, and report both figures;
   - compare with `data-model.md` Mutation baseline.score, read through `basefile.py`;
+  - list each module in `mut-modules.json` with no Cosmic Ray results as "not run" (e.g. the job hit its 330-min limit); this is `warn`, not `fail`;
   - write result `mut` (`warn` on a drop, never `fail`, FR-027);
   - with `GH_TOKEN` present and a drop, open or update one public issue per module with label `qa:mutation`. It lists `{file, line, operator}` only and no diff (FR-020). The diff stays in the 14-day artifact.
 - [ ] T054 [US4] Add the job `mut` to `.github/workflows/qa-weekly.yml`: install, `mut.sh` for all modules, `mutgate.py`, `permissions: issues: write`, no secrets, artifact `mut` with `retention-days: 14`.

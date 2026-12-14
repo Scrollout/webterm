@@ -75,6 +75,8 @@ The feature adds six verification methods on top of the existing suite:
 **Performance Goals**:
 - `qa` runs in parallel with `docker-publish`. FR-028 is measured directly: median push-to-last-required-check time over 3 PRs before and after delivery, growth ≤ 10 min (SC-008).
 - Reference, measured on PR #8 (2026-12-14): `unit-tests` 16.5 min, image build 2.5 min, the existing pipeline about 32 min end to end. This is the fixed FR-028 baseline while the existing workflows stay disabled.
+- Weekly job budgets (`qa-weekly`, `timeout-minutes`; GitHub-hosted jobs stop at 360 min): `fuzz` 240 min (30 min × up to 7 property files, plus setup), `mut` 330 min, `formal-deep` 60 min, `deps` 15 min, `triage-audit` and `sum` 10 min each.
+  If `mut` hits its limit, modules not run are reported as `warn` "not run" in the summary; they do not block (mutation drops never block).
 - Job budgets (`timeout-minutes`), so `qa` ends before the existing pipeline: `cov-py` ≤ 30 min, `dast` on PRs ≤ 15 min (60 on active runs, T033), `cov-web`, `prop`, `formal` and `sql` ≤ 5 min each.
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
