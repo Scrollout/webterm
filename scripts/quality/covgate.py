@@ -115,6 +115,11 @@ def _bootstrap_pr() -> bool:
     if not base or not re.match(r"^[A-Za-z0-9._/-]+$", base):
         return False
     import subprocess
+    # actions/checkout fetches only the PR head: fetch the base tip first (as basefile.py does)
+    if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"origin/{base}"],
+                      cwd=ROOT, capture_output=True).returncode != 0:
+        subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin",
+                        f"+refs/heads/{base}:refs/remotes/origin/{base}"], cwd=ROOT, capture_output=True)
     r = subprocess.run(["git", "cat-file", "-e", f"origin/{base}:scripts/quality/covgate.py"],
                        cwd=ROOT, capture_output=True)
     return r.returncode != 0 and subprocess.run(

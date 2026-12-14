@@ -46,8 +46,8 @@ jobs:
   # Gated: gateway line/branch vs the base-branch baseline. Agent: reported only.
   # Permissions: contents: read only; no secrets (research R9).
   cov-py:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Manual runs only on main
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -57,7 +57,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Gateway, test and QA dependencies (runner Python 3.12)
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Gateway, test and QA dependencies (Python 3.12)
         run: |
           python3 -m pip install --quiet -r gateway/requirements.txt -r gateway/requirements-dev.txt
           python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
@@ -89,7 +93,7 @@ jobs:
 
   # US1: frontend coverage while the Vitest unit tests run (R2).
   cov-web:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Manual runs only on main
@@ -100,6 +104,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -130,7 +138,7 @@ jobs:
 
   sum:
     needs: [cov-py, cov-web]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
     steps:
@@ -142,6 +150,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       # why: `sum` must read the other jobs' result files; there is no other in-workflow channel between jobs.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

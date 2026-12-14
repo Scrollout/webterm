@@ -34,7 +34,7 @@ The feature adds six verification methods on top of the existing suite:
 ## Technical Context
 
 **Language/Version**:
-- Python 3.12 (CI runner, as `docker-publish.yml`).
+- Python 3.12 (pinned with `actions/setup-python` on `ubuntu-latest`).
 - Node 24 (as `docker-publish.yml`).
 - TLA+ on Java 21.
 - Agent code under test stays Python 3.6-compatible, read-only.
@@ -67,7 +67,7 @@ The feature adds six verification methods on top of the existing suite:
   - Semgrep SQL rules plus `sqlgate.py`.
 
 **Target Platform**:
-- GitHub Actions `ubuntu-24.04` on `Scrollout/webterm` (public).
+- GitHub Actions `ubuntu-latest` on `Scrollout/webterm` (public). Maintainer decision 2026-12-15: the QA workflows follow the moving label and pin Python 3.12 with `actions/setup-python`; `docker-publish.yml` stays on `ubuntu-24.04`.
 - Linux or WSL developer machines.
 
 **Project Type**: Verification tooling for a web service: FastAPI gateway, React frontend and host agent.
@@ -77,7 +77,7 @@ The feature adds six verification methods on top of the existing suite:
 - Reference, measured on PR #8 (2026-12-14): `unit-tests` 16.5 min, image build 2.5 min, the existing pipeline about 32 min end to end. This is the fixed FR-028 baseline while the existing workflows stay disabled.
 - Weekly job budgets (`qa-weekly`, `timeout-minutes`; GitHub-hosted jobs stop at 360 min): `fuzz` 240 min (30 min × up to 7 property files, plus setup), `mut` 330 min, `formal-deep` 60 min, `deps` 15 min, `triage-audit` and `sum` 10 min each.
   If `mut` hits its limit, modules not run are reported as `warn` "not run" in the summary; they do not block (mutation drops never block).
-- Job budgets (`timeout-minutes`), so `qa` ends before the existing pipeline: `cov-py` ≤ 30 min, `dast` on PRs ≤ 15 min (60 on active runs, T033), `cov-web`, `prop`, `formal` and `sql` ≤ 5 min each.
+- Job budgets (`timeout-minutes`), so `qa` ends before the existing pipeline: `cov-py` ≤ 40 min (raised from 30 on 2026-12-15: the first CI run on PR #9 hit 30 min at suite 175 of 180; `run-tests.sh` is frozen, so no sharding), `dast` on PRs ≤ 15 min (60 on active runs, T033), `cov-web`, `prop`, `formal` and `sql` ≤ 5 min each.
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
 - SQL check ≤ 2 min per change (SC-011); about 1 min measured.
