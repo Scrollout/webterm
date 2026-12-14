@@ -70,7 +70,7 @@ The feature adds six verification methods on top of the existing suite:
 **Project Type**: Verification tooling for a web service: FastAPI gateway, React frontend and host agent.
 
 **Performance Goals**:
-- `qa` wall time ≤ 10 min on a PR, and it runs in parallel with `docker-publish` (FR-028, SC-008).
+- `qa` wall time ≤ 10 min on a PR, and it runs in parallel with `docker-publish`. This is the proxy for FR-028; the measure itself is the median push-to-last-required-check time over 3 PRs before and after delivery (SC-008).
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
 - SQL check ≤ 2 min per change (SC-011); about 1 min measured.

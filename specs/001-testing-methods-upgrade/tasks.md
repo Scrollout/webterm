@@ -57,6 +57,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - a header comment explains that it covers `qa:*` only and that `make` keeps the operator tasks (constitution Factor 12).
 - [ ] T004 [P] Create `.github/CODEOWNERS` that assigns `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` to the maintainers (FR-033).
 - [ ] T005 [P] Create `scripts/quality/README.md`. One paragraph per script: what it does, its inputs, outputs and exit codes, linked to [contracts/taskfile.md](contracts/taskfile.md). It also documents the `.qa/` output directory and the one-time `echo .qa/ >> .git/info/exclude`, since `.gitignore` is frozen.
+  It documents the go-task install: a fixed release version, its SHA-256 per platform (`linux_amd64`, `linux_arm64`, `darwin_arm64`) and the `sha256sum -c` check, with a `# why:` line: "go-task: declarative task runner with dependencies; make stays operator-only (Factor 12)" (Constitution IV, research R12). Tasks also work without it: each task is one script call.
 
 ---
 
@@ -111,6 +112,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - a `sum` job with the weekly title;
   - also a `deps` job (FR-040):
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
+    - `npm audit --audit-level=high` on the pinned `@vitest/coverage-v8`: in a temporary folder, write a `package.json` with the version from `npm-pins.json` and run `npm install --package-lock-only --ignore-scripts` first (research R13);
+    - a `triage-audit` step that runs `advisory.py --audit-closed` once T044 lands (FR-044);
     - more scan steps are added by the story phases, e.g. the ZAP image scan in T031. Phase 2 does not depend on any story.
 - [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
@@ -193,6 +196,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
     - the session: try to create it through the API against that host. If the API needs a live agent or sshd, skip it, add an entry to `tests/fixtures/quality/deferred-targets.json` (`data-model.md` Deferred target.method `dast`, Deferred target.target `session object`, Deferred target.reason), and probe session routes for the Viewer with a random unknown id, which must also return 404;
     - share, snippet and token are plain records and need no agent;
   - write `.qa/dast/seed.json` (cookies, grants, ids, step-up TTL read from the API or config) with mode 0600;
+  - `--renew`: re-run step-up for both accounts and refresh only the grants in `seed.json`, so each active pass starts with a full TTL (SC-003);
   - print nothing secret (FR-009, FR-012).
 - [ ] T023 [P] [US2] Create `scripts/quality/dast_authz.py`:
   - **BOLA and BFLA**: for every route in `routes.json` that the Viewer's role does not permit, replay it as the Viewer with the Owner's object ids, and expect 404 with no oracle;
@@ -216,6 +220,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - headers come from replacer rules fed by environment variables;
   - `openapi` import of `/zap/wrk/openapi.json`;
   - spider, then `activeScan` per context, with a time box below the step-up TTL from `seed.json`;
+  - the route list is split into passes. Each pass gets a fresh step-up grant from `dast_seed.py --renew` and its own time box, so total route coverage is not limited by one TTL (SC-003);
   - JSON report to `/zap/wrk/active.json` (research R7).
 - [ ] T027 [P] [US2] Create `tests/fixtures/quality/dast-suppressions.json` as `[]`, with the entry shape in `data-model.md` DAST suppression.rule, DAST suppression.url (anchored, CI host only), DAST suppression.reason (≥ 20 chars), DAST suppression.reviewer, DAST suppression.added and DAST suppression.review_by (≤ added + 180 d) (FR-011).
 - [ ] T028 [US2] Create `scripts/quality/dastgate.py`:
@@ -240,6 +245,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - attach a helper container on `qa-dast` to run `dast_seed.py`, `dast_authz.py` and `dast_ws.py`. It uses the same `python:3.12-slim@sha256:…` digest as `Dockerfile` line 13, with a `# why:` comment: "same base as the product image, nothing new to trust";
   - run the ZAP image (pinned `ghcr.io/zaproxy/zaproxy@sha256:…`) on `qa-dast` with `-config check.onstart=false`, add-on updates off and news off. Put a `# why:` comment beside the digest: "OWASP ZAP: free DAST with an automation framework; no stdlib alternative" (Constitution IV);
   - send all tool output to `.qa/dast/` and print counts only (FR-043);
+  - in active depth, loop over passes until every declared route has been scanned or the job time limit is near; record `routes_pct` per pass and in total;
   - run `dastgate.py`;
   - seal `.qa/dast/*` with the `qa-dast` key when `QA_CORPUS_KEY` is set. On `main` or tags with no key, exit 2 (FR-039);
   - remove the containers and the network in a `trap`.
@@ -308,6 +314,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - create a private repository security advisory draft through the REST API with `QA_ADVISORY_TOKEN`, using the fields in `data-model.md` Fuzz crash (`topic`, `property`, `exception`, `input_repr`, `seed`, `commit`, `run_url`);
   - open a public issue with label `qa:fuzz-triage` and the title `fuzz: crash found, triage pending (#<opaque id>)`. The opaque id is a random 8-hex token, recorded only in the advisory (FR-045);
   - the issue body is generic and asks for a reason and an advisory link when closing (FR-044);
+  - `--audit-closed`: list `qa:fuzz-triage` issues closed since the last run. Reopen any whose closing comment has no reason line and no `GHSA-` advisory id, with a generic comment that names the missing part. It needs `issues: write` only (FR-044, A09);
   - exit 2 when the token is missing (FR-039).
 - [ ] T045 [US3] Create `scripts/quality/fuzz.sh [--minutes N]`:
   - restore the corpus from `.qa/fuzz/db.sealed` and unseal it with the `qa-corpus` key;
@@ -486,8 +493,11 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T072 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`.
-- [ ] T073 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008), one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T072 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
+  - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
+  - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
+  - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.
+- [ ] T073 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
 - [ ] T074 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-011 is met or has a dated reason in `checklists/run-log.md`.
 
 ---

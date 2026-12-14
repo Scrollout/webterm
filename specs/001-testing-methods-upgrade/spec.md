@@ -283,7 +283,7 @@ Confirm that the check fails and names both.
   The instance and the scanner MUST share a network with no route to the internet.
   The scanner's own update and telemetry calls MUST be off.
   On `main` and tags, the scanned image MUST be built from the same commit and Dockerfile as the shipped image, and its digest MUST appear in the report.
-- **FR-013**: Scan reports MUST NOT contain secrets, and report details of real vulnerabilities MUST NOT be published in public logs.
+- **FR-013**: Scan reports MUST NOT contain secrets. Disclosure of scan details follows FR-043.
 
 **Property-based testing and fuzzing**
 
@@ -301,7 +301,7 @@ Confirm that the check fails and names both.
 - **FR-016**: Each property-based test file MUST be registered in exactly one runner list: a group of the shared test runner or the dedicated property runner.
   No list may skip it silently.
 - **FR-017**: A scheduled fuzzing campaign MUST run on the same handlers and keep its corpus between runs.
-  For each crash, hang or unhandled exception, it MUST open a private security advisory draft with the reproducing input.
+  For each crash, hang or unhandled exception, it MUST open a private security advisory draft with the reproducing input, and a public signal as in FR-045.
   The only allowed outcomes for a handler are: accept the input, or refuse it with the handler's documented error type or refusal value.
   Any other exception, a hang past the deadline or a process exit counts as a crash (A10).
   The public signal MUST be generic only, e.g. "crash found, triage pending", with no input, stack trace or handler detail.
@@ -343,6 +343,9 @@ Confirm that the check fails and names both.
   - A new fuzzing crash, hang or unhandled exception MUST block the next release until a maintainer triages it.
   - A mutation score below its baseline MUST notify maintainers and MUST NOT block a release.
 - **FR-028**: The per-change CI time MUST NOT grow by more than 10 minutes because of this feature.
+  Per-change CI time is the wall time from the push to the end of the last required check on a PR.
+  Growth is the median over 3 PRs after delivery minus the median over the last 3 PRs before it.
+  Because the new checks run in parallel with the existing ones, a new-check wall time of ≤ 10 minutes is enough to meet this limit.
 - **FR-029**: The developer documentation MUST explain each method: what it answers, how to run it, how to read its report, and how to handle a finding.
 - **FR-030**: Doc counts that CI checks (suites, checks) MUST stay correct after new suites are added.
 - **FR-031**: Findings from any method that reveal real product bugs MUST be recorded for a separate fix, not fixed inside this feature.
@@ -446,7 +449,7 @@ Confirm that the check fails and names both.
   Each module's score, counting only killed and non-deferred survivors, reaches at least 80%.
   Deferred survivors are listed, and the 80% target on the raw score applies once their deferred tests land.
 - **SC-007**: All 5 protocols listed in FR-023 have formal models that pass the checker, and each has a broken variant that the checker rejects.
-- **SC-008**: Per-change CI time grows by no more than 10 minutes.
+- **SC-008**: Per-change CI time grows by no more than 10 minutes, measured as in FR-028.
 - **SC-009**: Zero lines of product source code change in this feature.
   A diff of the gateway, frontend, agent, site and deploy-kit source shows no changes.
 - **SC-010**: A new contributor can run each of the six methods locally by following the documentation, without further help.

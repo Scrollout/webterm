@@ -81,10 +81,9 @@ User input for this plan:
   | Forward target and host validation | `netnames.valid_host`, `netnames.parse_ip`, `netnames.target_refused`, `fwddomain` |
   | Agent protocol frame decoding | Existing parse functions in `agent/ptyd.py`, imported as tests already do |
   | MQTT payload validation | `mqtthold.valid_mqtt_id`, `mqttlink.validate_*`, the `v1` schema `docs/design/evershell-mqtt-v1.schema.json` |
-  | CSV host import | The import route, via the in-process ASGI client used by `hosts_csv_test`; `api._csv_port` and `api._csv_bool` |
+  | CSV host import, including formula injection on export | The import route, via the in-process ASGI client used by `hosts_csv_test`; `api._csv_port`, `api._csv_bool` and `api._csv_cell` (all in `hosts_csv_prop.py`) |
   | Guardrail rule matching | `cmdguard` public functions |
   | Terminal escape-sequence parsing | `osc133.Osc133Scanner.feed` (and `txformat` record decoding) |
-  | CSV formula injection (export side) | `api._csv_cell` |
 
   - A target with no reachable entry point is logged as a deferred finding (FR-001).
 - **Rationale**: Hypothesis works with plain scripts (`@given` on a function called from `__main__`), shrinks failures to minimal inputs, and needs no compiler toolchain.
