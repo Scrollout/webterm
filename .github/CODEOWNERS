@@ -1,0 +1,10 @@
+# Quality tooling, baselines and QA workflows need a maintainer review (spec 001, FR-033).
+# A PR must not weaken its own gate: baselines are read from the base branch,
+# and changes to these paths need a code-owner approval.
+/scripts/quality/             @mariusgologan
+/tests/fixtures/quality/      @mariusgologan
+/tests/prop/                  @mariusgologan
+/tests/formal/                @mariusgologan
+/Taskfile.yml                 @mariusgologan
+/.github/workflows/qa*.yml    @mariusgologan
+/.github/CODEOWNERS           @mariusgologan

@@ -1,0 +1,25 @@
+# coverage.py configuration for the QA coverage job (spec 001, research R1).
+# Used by scripts/quality/pycov and cov.sh; nothing in the product reads it.
+# QA_ROOT is the repository root, set by pycov and cov.sh, so subprocesses that
+# start in another directory (e.g. the uvicorn child of security_test) still
+# write and resolve to the same places. The defaults work from the root.
+
+[run]
+branch = true
+parallel = true
+# >= 7.10: measure Python subprocesses (uvicorn started by security_test) too
+patch = subprocess
+relative_files = true
+source =
+    ${QA_ROOT-.}/gateway/app
+    ${QA_ROOT-.}/agent
+data_file = ${QA_ROOT-.}/.qa/cov/.coverage
+omit =
+    */tests/*
+    */scripts/*
+
+[report]
+precision = 2
+
+[json]
+show_contexts = false

@@ -1,0 +1,83 @@
+name: qa-weekly
+
+# Scheduled quality checks (spec 001-testing-methods-upgrade): fuzzing, mutation,
+# deep formal runs and the QA dependency scans. Same pinning, runner, permissions
+# and main-ref guard as qa.yml. Job time limits follow the plan's weekly budgets
+# (GitHub-hosted jobs stop at 360 min).
+# Every action is pinned by full commit SHA; the `# vN` comment is the readable version.
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  QA_DIR: .qa
+
+jobs:
+  # FR-040: the QA-only pins are audited weekly, apart from the shipped ones.
+  deps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: CVEs in the QA Python pins (pip-audit)
+        run: |
+          # why: pip-audit is the audit tool security-scan.yml already uses; pinned to one version here.
+          python3 -m pip install --quiet pip-audit==2.10.1
+          pip-audit --strict -r scripts/quality/requirements.txt
+      - name: CVEs in the pinned @vitest/coverage-v8 (npm audit)
+        run: |
+          tmp=$(mktemp -d)
+          python3 - "$tmp" <<'EOF'
+          import json, sys
+          pins = json.load(open("scripts/quality/npm-pins.json"))
+          deps = {name: p["version"] for name, p in pins.items()}
+          json.dump({"name": "qa-npm-pins", "private": True, "dependencies": deps},
+                    open(sys.argv[1] + "/package.json", "w"))
+          EOF
+          cd "$tmp"
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          npm audit --audit-level=high
+
+  sum:
+    needs: [deps]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: always()
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: `sum` must read the other jobs' result files; there is no other in-workflow channel between jobs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: qa-result-*
+          path: .qa
+          merge-multiple: true
+      - name: Summary leak check
+        run: python3 scripts/quality/sum_check.py
+      - name: Summary
+        run: python3 scripts/quality/sum.py --title qa-weekly

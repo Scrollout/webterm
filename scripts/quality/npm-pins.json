@@ -1,0 +1,7 @@
+{
+  "@vitest/coverage-v8": {
+    "version": "4.1.11",
+    "integrity": "sha512-8MVGEFnJIcdGjcbfKmeq8z0pZHH0JlVtoVZH9Q/qwUp6wyFnEJUBMrw9DCaj+ra3vShGmhavjalMIhPNxZAUcw==",
+    "reason": "Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation. Version must equal vitest in frontend/package-lock.json (R2, FR-040)."
+  }
+}

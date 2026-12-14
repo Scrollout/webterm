@@ -44,19 +44,19 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Purpose**: Pinned dependencies, task entry point and ownership. Every story uses them.
 
-- [ ] T001 Create `scripts/quality/requirements.txt`:
+- [X] T001 Create `scripts/quality/requirements.txt`:
   - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15) `sqlglot` (research R16) `schemathesis` (4.36.1, research R17) and `ruff` (0.17.7, same as `docker-publish.yml`, research R18);
   - one comment per pin saying why the standard library is not enough (Constitution IV; research R13);
   - generate the hashes with `pip-compile --generate-hashes` or `pip download` plus `pip hash`;
   - confirm that `pip install --require-hashes -r scripts/quality/requirements.txt` works on Python 3.12.
-- [ ] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…", "reason": "<why: Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation>"}}` (research R2, FR-040):
+- [X] T002 [P] Create `scripts/quality/npm-pins.json` with `{"@vitest/coverage-v8": {"version": "<exact vitest version from frontend/package-lock.json>", "integrity": "sha512-…", "reason": "<why: Vitest has no built-in coverage provider; v8 is faster than istanbul and needs no code instrumentation>"}}` (research R2, FR-040):
   - JSON can't hold comments, so the `reason` key is the justification that Constitution IV requires;
   - `cov.sh` refuses an entry without a non-empty `reason`.
-- [ ] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:sql`, `qa:config`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
+- [X] T003 [P] Create `Taskfile.yml` (version 3) with the tasks `qa`, `qa:cov`, `qa:prop`, `qa:formal`, `qa:dast`, `qa:dast:active`, `qa:sql`, `qa:config`, `qa:fuzz`, `qa:mut` and `qa:sum` from [contracts/taskfile.md](contracts/taskfile.md):
   - each task calls exactly one `scripts/quality/` script and forwards `{{.CLI_ARGS}}`;
   - a header comment explains that it covers `qa:*` only and that `make` keeps the operator tasks (constitution Factor 12).
-- [ ] T004 [P] Create `.github/CODEOWNERS` that assigns `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` to the maintainers (FR-033).
-- [ ] T005 [P] Create `scripts/quality/README.md`. One paragraph per script: what it does, its inputs, outputs and exit codes, linked to [contracts/taskfile.md](contracts/taskfile.md). It also documents the `.qa/` output directory and the one-time `echo .qa/ >> .git/info/exclude`, since `.gitignore` is frozen.
+- [X] T004 [P] Create `.github/CODEOWNERS` that assigns `scripts/quality/`, `tests/fixtures/quality/`, `tests/prop/`, `tests/formal/`, `Taskfile.yml` and `.github/workflows/qa*.yml` to the maintainers (FR-033).
+- [X] T005 [P] Create `scripts/quality/README.md`. One paragraph per script: what it does, its inputs, outputs and exit codes, linked to [contracts/taskfile.md](contracts/taskfile.md). It also documents the `.qa/` output directory and the one-time `echo .qa/ >> .git/info/exclude`, since `.gitignore` is frozen.
   It documents the go-task install: a fixed release version, its SHA-256 per platform (`linux_amd64`, `linux_arm64`, `darwin_arm64`) and the `sha256sum -c` check, with a `# why:` line: "go-task: declarative task runner with dependencies; make stays operator-only (Factor 12)" (Constitution IV, research R12). Tasks also work without it: each task is one script call.
 
 ---
@@ -67,32 +67,32 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **⚠️ CRITICAL**: No user story can finish until this phase is complete.
 
-- [ ] T006 Create `scripts/quality/result.py`, a small library:
+- [X] T006 Create `scripts/quality/result.py`, a small library:
   - `write_result(method, status, headline, metrics, baseline=None, artifact=None, sealed=False)` writes `.qa/qa-result-<method>.json`, validated against [contracts/qa-result.schema.json](contracts/qa-result.schema.json);
   - add `v`, `commit` (from `GITHUB_SHA` or `git rev-parse HEAD`), `run` and `seconds`;
   - reject non-number metric values (FR-043);
   - validate with a minimal hand-written checker (stdlib only, no `jsonschema` dependency).
-- [ ] T007 Create `scripts/quality/sum.py` per [contracts/summary.md](contracts/summary.md):
+- [X] T007 Create `scripts/quality/sum.py` per [contracts/summary.md](contracts/summary.md):
   - read `.qa/qa-result-*.json` and render the ≤ 15-line table in `method` enum order, with the status icons and the signed Δ baseline;
   - show `sealed` for sealed artifacts;
   - add the agent coverage line when present;
   - write to `$GITHUB_STEP_SUMMARY` if it is set, otherwise to stdout;
   - exit 0 always.
-- [ ] T008 Create `scripts/quality/sum_check.py`, the leak check from contracts/summary.md:
+- [X] T008 Create `scripts/quality/sum_check.py`, the leak check from contracts/summary.md:
   - build results that carry planted secret-like strings in every field the schema rejects, plus a long `headline`;
   - assert that `result.py` refuses them;
   - assert that no planted string reaches the `sum.py` output;
   - exit 1 on any leak.
-- [ ] T009 Create `scripts/quality/seal.py` (`seal` and `unseal` subcommands, stdin to stdout or file to file) with the `cryptography` dependency the gateway already has:
+- [X] T009 Create `scripts/quality/seal.py` (`seal` and `unseal` subcommands, stdin to stdout or file to file) with the `cryptography` dependency the gateway already has:
   - HKDF-SHA256 from `QA_CORPUS_KEY` (base64, 32 bytes), with labels `qa-corpus` and `qa-dast`;
   - AES-GCM with a random 96-bit nonce;
   - header: magic `QASEAL1`, key id (first 8 hex chars of SHA-256 of the raw key), nonce;
   - a missing key exits 2 with no plaintext fallback (FR-038, FR-039);
   - add a self-test mode `seal.py --self-test` that round-trips data and detects tampering.
-- [ ] T010 Create `scripts/quality/basefile.py <path>`:
+- [X] T010 Create `scripts/quality/basefile.py <path>`:
   - print the content of a `tests/fixtures/quality/*.json` file from `origin/$GITHUB_BASE_REF` on pull requests, and from the working tree otherwise;
   - fail if the file is missing on the base branch, unless `--allow-missing` is given, for the first PR that adds it (FR-034).
-- [ ] T011 Create `.github/workflows/qa.yml`, the skeleton for every per-change job:
+- [X] T011 Create `.github/workflows/qa.yml`, the skeleton for every per-change job:
   - `name: qa`;
   - triggers: `pull_request` (branches `main`), `push` (branches `main`, tags `v*`) and `workflow_dispatch` with inputs `depth` (`passive`|`active`) and `gate` (bool). No `pull_request_target` and no `workflow_run` (FR-035);
   - workflow `permissions: contents: read`, `runs-on: ubuntu-24.04`, `concurrency: qa-${{ github.ref }}`;
@@ -106,7 +106,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - a first step in each job that fails a manual run unless `github.ref == 'refs/heads/main'` (FR-036);
   - a `sum` job (`needs: [all]`, `if: always()`) that downloads `qa-result-*` artifacts with `actions/download-artifact` (pinned by SHA, with the `# why:` above) and runs `sum.py` and `sum_check.py`;
   - the job bodies are added by the story phases.
-- [ ] T012 [P] Create `.github/workflows/qa-weekly.yml`:
+- [X] T012 [P] Create `.github/workflows/qa-weekly.yml`:
   - `name: qa-weekly`;
   - triggers: `schedule: cron '23 4 * * 1'` and `workflow_dispatch`;
   - the same pinning, runner, permissions and main-ref guard as T011, but not T011's time limits;
@@ -116,7 +116,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
     - `npm audit --audit-level=high` on the pinned `@vitest/coverage-v8`: in a temporary folder, write a `package.json` with the version from `npm-pins.json` and run `npm install --package-lock-only --ignore-scripts` first (research R13);
     - more scan steps are added by the story phases, e.g. the ZAP image scan in T033. Phase 2 does not depend on any story.
-- [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql|config`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
+- [X] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql|config`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
 **Checkpoint**: `python3 scripts/quality/sum_check.py` and `python3 scripts/quality/seal.py --self-test` pass, and `qa` runs on a PR with only `sum` green.
 
@@ -128,16 +128,16 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: `task qa:cov` produces per-file and overall figures. Removing a covered call in a scratch copy makes the gate exit 1 and name the files (quickstart §1).
 
-- [ ] T014 [P] [US1] Create `scripts/quality/coveragerc`:
+- [X] T014 [P] [US1] Create `scripts/quality/coveragerc`:
   - `[run] branch = true`, `parallel = true`, `patch = subprocess`;
   - `source = gateway/app, agent`;
   - `data_file = .qa/cov/.coverage`;
   - omit `tests/*` and `scripts/*` (research R1).
-- [ ] T015 [P] [US1] Create `scripts/quality/pycov` (POSIX sh, executable), the `PY` wrapper:
+- [X] T015 [P] [US1] Create `scripts/quality/pycov` (POSIX sh, executable), the `PY` wrapper:
   - if `$1` is `-` or is not an existing file, `exec python3 "$@"`, which covers the `run-tests.sh` stdin preflight;
   - otherwise `exec python3 -m coverage run --rcfile=scripts/quality/coveragerc "$@"`;
   - `python3` comes from `QA_PY`, or `./.venv/bin/python` when present (research R1).
-- [ ] T016 [US1] Create `scripts/quality/cov.sh`:
+- [X] T016 [US1] Create `scripts/quality/cov.sh`:
   - run the unchanged `PY=scripts/quality/pycov scripts/run-tests.sh ci`, and keep its exit code;
   - then `coverage combine`;
   - with `--with-local` (local only, never in CI), also run `PY=scripts/quality/pycov scripts/run-tests.sh local` before combining. It needs tmux and the real agent, as that group always does. Its exit code is reported, but it doesn't gate (FR-004a);
@@ -146,7 +146,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - then `npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary --coverage.reportsDirectory=../.qa/cov/web` (FR-005);
   - then call `covgate.py`;
   - exit 2 on a missing venv or `node_modules`, with the fix printed.
-- [ ] T017 [US1] Create `scripts/quality/covgate.py`:
+- [X] T017 [US1] Create `scripts/quality/covgate.py`:
   - read the baseline through `basefile.py` (FR-034);
   - compare the gated figures against `data-model.md` Coverage baseline.tolerance;
   - fail when a figure in `data-model.md` Coverage baseline.gateway.line, Coverage baseline.gateway.branch, Coverage baseline.frontend.line or Coverage baseline.frontend.branch drops by more than the tolerance (FR-007);
@@ -155,11 +155,11 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - label the files used only by the `local`, `stack` and `root` groups (names parsed read-only from `scripts/run-tests.sh`) as "not measured in CI";
   - report `data-model.md` Coverage baseline.agent.line and Coverage baseline.agent.branch, never gated (FR-004a). Add a `local_included` metric (0 or 1), and label the figure "CI only" or "CI + local", so the two kinds of figure are never compared as if they were the same;
   - write the results `cov-py` and `cov-web` through `result.py`, plus an `agent_line` metric.
-- [ ] T018 [US1] Measure the baseline on `main` with `cov.sh`, then create `tests/fixtures/quality/coverage-baseline.json` with:
+- [X] T018 [US1] Measure the baseline on `main` with `cov.sh`, then create `tests/fixtures/quality/coverage-baseline.json` with:
   - `data-model.md` Coverage baseline.gateway, .frontend and .agent (line and branch, 2 decimals);
   - `data-model.md` Coverage baseline.tolerance = `0.5`;
   - `data-model.md` Coverage baseline.commit = the measured `main` SHA (FR-008).
-- [ ] T019 [US1] Add the jobs `cov-py` (`timeout-minutes: 30`) and `cov-web` (`timeout-minutes: 5`) to `.github/workflows/qa.yml`:
+- [X] T019 [US1] Add the jobs `cov-py` (`timeout-minutes: 30`) and `cov-web` (`timeout-minutes: 5`) to `.github/workflows/qa.yml`:
   - the runner's `python3` (3.12, no `setup-python`; see T011);
   - install `gateway/requirements.txt`, `gateway/requirements-dev.txt` and `--require-hashes -r scripts/quality/requirements.txt`;
   - Node 24 with `npm ci --ignore-scripts`;
@@ -167,7 +167,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - upload `.qa/cov` as artifact `cov-py` or `cov-web` with `retention-days: 14` (FR-042);
   - upload `qa-result-*.json`;
   - no secrets and no extra permissions (research R9 table).
-- [ ] T020 [US1] Run the US1 negative check from quickstart §1 in a scratch worktree. Record the output and the job wall time in `specs/001-testing-methods-upgrade/checklists/run-log.md` (a new file), so they count against FR-028.
+- [X] T020 [US1] Run the US1 negative check from quickstart §1 in a scratch worktree. Record the output and the job wall time in `specs/001-testing-methods-upgrade/checklists/run-log.md` (a new file), so they count against FR-028.
 
 **Checkpoint**: The `qa / cov-py` and `qa / cov-web` checks are green on a PR and red on a planted coverage drop. MVP done.
 

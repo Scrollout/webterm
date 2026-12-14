@@ -12,6 +12,7 @@ Run output is JSON results ([contracts/qa-result.schema.json](contracts/qa-resul
 | `agent.line`, `agent.branch` | number 0–100 | Reported only, never gated (FR-004a). |
 | `tolerance` | number | Fixed at `0.5` points (FR-007). |
 | `commit` | string (SHA) | The commit on `main` the baseline was measured on. |
+| `files` | object: path → line % | Per-file line figures from the same run. Not gated: `covgate.py` uses them only to list the files that lost coverage (quickstart §1). |
 
 **Validation**:
 - If `current < baseline - tolerance` for any gated figure, `cov-*` fails.

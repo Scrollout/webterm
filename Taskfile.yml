@@ -1,0 +1,70 @@
+# Taskfile for the QA methods (spec 001, contracts/taskfile.md).
+#
+# Scope: `qa:*` tasks only. The Makefile keeps the operator tasks
+# (deploy, upgrade, backup, test), as constitution Factor 12 says.
+# Each task calls exactly one script in scripts/quality/ and forwards
+# extra arguments: `task qa:cov -- --with-local`.
+# CI calls the scripts directly, so it does not need go-task.
+# Without go-task, run the script named in each task.
+version: '3'
+
+tasks:
+  qa:
+    desc: Fast local checks, as the per-change qa jobs (no DAST)
+    cmds:
+      - task: qa:cov
+      - task: qa:prop
+      - task: qa:formal
+      - task: qa:sql
+      - task: qa:config
+      - task: qa:sum
+
+  qa:cov:
+    desc: Coverage for the hermetic suite and Vitest, then the gate
+    cmds:
+      - sh scripts/quality/cov.sh {{.CLI_ARGS}}
+
+  qa:prop:
+    desc: Property suites, deterministic profile
+    cmds:
+      - sh scripts/quality/prop.sh ci {{.CLI_ARGS}}
+
+  qa:formal:
+    desc: TLC on MC.cfg (must hold) and Broken.cfg (must fail)
+    cmds:
+      - sh scripts/quality/formal.sh {{.CLI_ARGS}}
+
+  qa:dast:
+    desc: Passive DAST on a local disposable instance
+    cmds:
+      - sh scripts/quality/dast.sh passive {{.CLI_ARGS}}
+
+  qa:dast:active:
+    desc: Active DAST, local disposable instance only
+    cmds:
+      - sh scripts/quality/dast.sh active {{.CLI_ARGS}}
+
+  qa:sql:
+    desc: SQL placement check (Semgrep, local rules, offline)
+    cmds:
+      - sh scripts/quality/sql.sh {{.CLI_ARGS}}
+
+  qa:config:
+    desc: Configuration home check (ruff TID251 and doc parity)
+    cmds:
+      - sh scripts/quality/config.sh {{.CLI_ARGS}}
+
+  qa:fuzz:
+    desc: Time-boxed fuzzing (long)
+    cmds:
+      - sh scripts/quality/fuzz.sh {{.CLI_ARGS}}
+
+  qa:mut:
+    desc: Mutation run in a temporary worktree (long)
+    cmds:
+      - sh scripts/quality/mut.sh {{.CLI_ARGS}}
+
+  qa:sum:
+    desc: Print the summary table from .qa/ results
+    cmds:
+      - python3 scripts/quality/sum.py {{.CLI_ARGS}}
