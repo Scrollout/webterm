@@ -83,7 +83,8 @@ jobs:
         run: python3 scripts/check-reqs-lock.py
       - name: Lint for real bugs (ruff --select F — unused import / undefined name, NOT style)
         run: |
-          python3 -m pip install --quiet ruff
+          # ruff pinned: an unpinned upgrade added F402 and broke main (2026-12-14).
+          python3 -m pip install --quiet ruff==0.17.7
           # F codes only (pyflakes): unused import, undefined name, broken f-string —
           # real bugs, not style preferences. The codebase is already clean on these.
           ruff check --select F gateway/app agent/ptyd.py
