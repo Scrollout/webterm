@@ -113,7 +113,6 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - also a `deps` job (FR-040):
     - `pip-audit --strict -r scripts/quality/requirements.txt`;
     - `npm audit --audit-level=high` on the pinned `@vitest/coverage-v8`: in a temporary folder, write a `package.json` with the version from `npm-pins.json` and run `npm install --package-lock-only --ignore-scripts` first (research R13);
-    - a `triage-audit` step that runs `advisory.py --audit-closed` once T044 lands (FR-044);
     - more scan steps are added by the story phases, e.g. the ZAP image scan in T031. Phase 2 does not depend on any story.
 - [ ] T013 [P] Create `tests/fixtures/quality/deferred-targets.json` as `[]`, with the shape in `data-model.md` Deferred target.method (enum `prop|mut|dast|sql`), Deferred target.target, Deferred target.reason and Deferred target.issue (FR-001, FR-031).
 
@@ -245,7 +244,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - attach a helper container on `qa-dast` to run `dast_seed.py`, `dast_authz.py` and `dast_ws.py`. It uses the same `python:3.12-slim@sha256:…` digest as `Dockerfile` line 13, with a `# why:` comment: "same base as the product image, nothing new to trust";
   - run the ZAP image (pinned `ghcr.io/zaproxy/zaproxy@sha256:…`) on `qa-dast` with `-config check.onstart=false`, add-on updates off and news off. Put a `# why:` comment beside the digest: "OWASP ZAP: free DAST with an automation framework; no stdlib alternative" (Constitution IV);
   - send all tool output to `.qa/dast/` and print counts only (FR-043);
-  - in active depth, loop over passes until every declared route has been scanned or the job time limit is near; record `routes_pct` per pass and in total;
+  - in active depth, loop over passes until every declared route has been scanned or less than one pass time box plus 5 minutes is left of the job's `timeout-minutes` (T031), read from `QA_DAST_DEADLINE`; record `routes_pct` per pass and in total;
   - run `dastgate.py`;
   - seal `.qa/dast/*` with the `qa-dast` key when `QA_CORPUS_KEY` is set. On `main` or tags with no key, exit 2 (FR-039);
   - remove the containers and the network in a `trap`.
@@ -253,7 +252,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - depth `passive` on `pull_request`, and `active` on `push` to `main`, `v*` tags, or `workflow_dispatch` with `depth=active`;
   - PR runs get no secrets and no artifact upload, only the result (FR-046);
   - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `dast` with `retention-days: 30` (FR-042);
-  - permissions per the research R9 table.
+  - permissions per the research R9 table;
+  - `timeout-minutes: 60` for the job, exported to the scan as `QA_DAST_DEADLINE` (epoch seconds). The pass loop in T030 starts a new pass only while more than one pass time box plus 5 minutes is left, so the report and seal steps always run.
 - [ ] T032 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
   - runs on `v*` tags or `workflow_dispatch` with `gate=true`, with `needs: dast` and `permissions: issues: read`;
   - fail if the `dast` or `sql` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
@@ -329,7 +329,8 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - `actions/cache` (pinned by SHA, with the `# why:` from T011) with key `qa-fuzz-<keyid>-${{ github.run_id }}` and restore prefix `qa-fuzz-<keyid>-`, holding only `.qa/fuzz/db.sealed` (`data-model.md` Fuzz corpus);
   - run steps with `QA_CORPUS_KEY` only;
   - a final `report` step, run only if `crashes.json` is non-empty, with `QA_ADVISORY_TOKEN` and `issues: write`, which calls `advisory.py`;
-  - upload a sealed artifact with 30-day retention (FR-042, research R9 table).
+  - upload a sealed artifact with 30-day retention (FR-042, research R9 table);
+  - a `triage-audit` job that runs `advisory.py --audit-closed` every week, with `issues: write` only and no other secret (FR-044).
 - [ ] T047 [US3] Run quickstart §3, including a planted false property in a scratch branch. Confirm: a shrunk input locally; in a manual `qa-weekly` run, a log with no input, one private advisory draft and one generic issue. Then add the shrunk input as an `@example` regression case (FR-018), delete the test advisory and issue, and record the outcome in `checklists/run-log.md`.
 
 **Checkpoint**: `qa / prop` is green and deterministic. A weekly fuzz run keeps a sealed corpus and reports crashes privately.
