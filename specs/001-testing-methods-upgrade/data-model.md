@@ -156,6 +156,27 @@ The model fails unless `mc = pass` and `broken = caught`.
 
 - An entry that matches no site is reported as stale (warn), so the baseline shrinks when code is fixed.
 
+## Table-owner map: `sql-owners.json`
+
+`{ "v": 1, "tables": { "<table>": {owner, sharers} } }`
+
+| Field | Type | Rule |
+|-------|------|------|
+| `owner` | module name under `gateway/app/` (no `.py`) | Required. |
+| `sharers` | array of `{module, ops, reason}` | Required; may be empty. |
+| `sharers[].module` | module name | Required. |
+| `sharers[].ops` | array of `insert` \| `update` \| `delete` \| `ddl` | Required, ≥ 1. |
+| `sharers[].reason` | string ≥ 20 chars | Required (FR-054), e.g. "migrations rewrite every table". |
+
+- Every table in `db.py` `SCHEMA` and `MIGRATIONS` MUST be a key. A missing table is an ownership finding (`unowned`).
+- Changes only by review (CODEOWNERS, FR-033).
+
+## Ownership finding (per run, in the `sql` artifact)
+
+`{table, module, op, file, line, kind}`
+
+- `kind`: `foreign-write` (module is neither owner nor a sharer with that op) \| `unowned` (table not in the map) \| `unparsed` (statement sqlglot could not parse).
+
 ## Deferred target: `deferred-targets.json` (array)
 
 `{method: prop|mut|dast|sql, target, reason, issue}`

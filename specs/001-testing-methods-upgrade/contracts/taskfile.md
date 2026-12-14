@@ -12,7 +12,7 @@ CI calls the scripts directly, so CI does not need go-task.
 | `qa:formal` | `formal.sh` | TLC on `MC.cfg` (must hold) and `Broken.cfg` (must fail) | Java 21 | 0 · 1 · 2 |
 | `qa:dast` | `dast.sh passive` | Build image, boot, seed, passive ZAP, WebSocket probes | Docker | 0 · 1 · 2 |
 | `qa:dast:active` | `dast.sh active` | Full active scan, local disposable instance only | Docker | 0 · 1 · 2 |
-| `qa:sql` | `sql.sh` | Semgrep with local rules, offline, then `sqlgate.py` against homes and baseline | `.venv` | 0 · 1 (new violation) · 2 |
+| `qa:sql` | `sql.sh` | Semgrep with local rules, offline, then `sqlgate.py` against homes and baseline, then the report-only `sqlowners.py` | `.venv` | 0 · 1 (new violation) · 2 |
 | `qa:fuzz` | `fuzz.sh [--minutes N]` | Time-boxed fuzzing. Locally, failures go to a local private directory, not an advisory. | `.venv` | 0 · 1 · 2 |
 | `qa:mut` | `mut.sh [module]` | Mutation run in a temporary worktree | `.venv`, git | 0 · 1 (below baseline) · 2 |
 | `qa:sum` | `sum.py` | Print the summary table from `.qa/` results | Python | 0 |

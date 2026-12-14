@@ -47,7 +47,8 @@ The feature adds six verification methods on top of the existing suite:
 - OWASP ZAP image (digest);
 - `tla2tools.jar` (checksum);
 - go-task (local only, checksum);
-- Semgrep CE CLI, local rules only, `--metrics=off` (R15).
+- Semgrep CE CLI, local rules only, `--metrics=off` (R15);
+- sqlglot, SQL parser for the ownership report (R16).
 
 **Storage**:
 - Baselines, suppressions and equivalents: JSON in `tests/fixtures/quality/`.
@@ -134,7 +135,7 @@ The feature adds six verification methods on top of the existing suite:
 ```text
 specs/001-testing-methods-upgrade/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R15, open items D1–D3
+├── research.md          # Phase 0: decisions R1–R16, open items D1–D3
 ├── data-model.md        # Phase 1: baselines, suppressions, results, models
 ├── quickstart.md        # Phase 1: how to validate each method end to end
 ├── contracts/
@@ -187,6 +188,7 @@ scripts/quality/
 ├── mut-modules.json       # module → test suites for mutation
 ├── sql.sh                 # semgrep (local rules, offline) → sqlgate
 ├── sqlgate.py             # home map + baseline → in home / outside home / formatted
+├── sqlowners.py           # sqlglot: tables per statement → ownership report (report only)
 ├── semgrep/sql.yml        # rules: sql-call, sql-text, sql-formatted
 └── sum.py                 # merge results → ≤15-line summary table
 
@@ -216,6 +218,7 @@ tests/fixtures/quality/
 ├── dast-selftest/          # planted DAST fixtures (vulnerable/, clean/)
 ├── sql-homes.json          # SQL homes (FR-050)
 ├── sql-baseline.json       # accepted existing SQL violations, with reasons (FR-052)
+├── sql-owners.json         # table → owner module and sharers (FR-054)
 └── sql-selftest/           # planted SQL fixtures for the gate self-test
 
 docs/QUALITY.md            # what each method answers, how to run, read, triage
@@ -246,7 +249,7 @@ docs/QUALITY.md            # what each method answers, how to run, read, triage
 4. **P3 property tests and fuzzing**: `prop` per change, then `fuzz` weekly with sealed corpus and advisories.
 5. **P4 mutation**: `mut` weekly, with the baseline taken from the first run.
 6. **P5 formal**: one model end to end (session), then the other four.
-7. **P6 SQL placement**: rules, home map and baseline, then the blocking `sql` job.
+7. **P6 SQL placement**: rules, home map and baseline, then the blocking `sql` job, then the report-only ownership report.
 8. **Docs**: `docs/QUALITY.md`, the release checklist, then the ruleset and secrets (D2).
 
 ## Complexity Tracking

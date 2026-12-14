@@ -116,6 +116,11 @@ task qa:sql
 **Negative check**: run `scripts/quality/sqlgate.py --self-test`.
 It feeds `tests/fixtures/quality/sql-selftest/` (one query outside every home, one f-string SQL) and must exit 1 for both.
 
+**Ownership report** (same task, report only):
+- One line with counts: tables, owned, unowned, foreign writes, unparsed.
+- Exit 0 even with foreign writes; the result status is `warn` (FR-056).
+- Unparsed SQL texts are ≤ 5% (SC-012).
+
 ## 6. Summary report
 
 ```bash

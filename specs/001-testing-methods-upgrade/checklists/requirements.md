@@ -39,3 +39,4 @@
 - Product-surface names (HTTP routes, WebSocket endpoints, MQTT `v1` contract, `INV-NN`) define scope. They do not prescribe how to build anything.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
 - Iteration 4 (2026-12-14): User Story 6 (SQL placement), FR-049 to FR-053 and SC-011 added. The tool name stays in research R15, not the spec. 16 of 16 still pass.
+- Iteration 5 (2026-12-14): FR-054 to FR-056 and SC-012 (data-ownership report, report only) added. Tool names stay in research R16. 16 of 16 still pass.

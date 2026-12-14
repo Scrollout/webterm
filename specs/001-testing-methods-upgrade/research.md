@@ -322,6 +322,22 @@ User input for this plan:
   - **sqlfluff, squawk**: lint SQL text or migrations, not where SQL lives.
   - **Custom stdlib `ast` script**: no new dependency, but a home-grown parser is less reliable and needs its own tests. Used only for the gate logic on Semgrep's output.
 
+### R16 Data ownership report (FR-054 to FR-056)
+
+- **Decision**: sqlglot (MIT, pure Python), pinned with `--hash` in `scripts/quality/requirements.txt`, parses each SQL text that Semgrep finds (R15).
+  - `scripts/quality/sqlowners.py` (stdlib + sqlglot) reads the Semgrep `--json` output, parses each `sql-text` with `read="sqlite"`, and collects tables from `exp.Table` nodes. CTE names are removed.
+  - Reads and writes are split by statement type: `Insert`, `Update`, `Delete`, `Create`, `Drop`, `Alter` write their target table; every other table is a read.
+  - The map is `tests/fixtures/quality/sql-owners.json`. Every table of `gateway/app/db.py` `SCHEMA` and `MIGRATIONS` must be in it.
+  - Result `sql-owners`, status `warn` when there are foreign writes, never `fail` (FR-056).
+  - `# why:` beside the pin: "sqlglot: real SQL parser (SQLite dialect); regex can't split joins, subqueries and CTEs into tables".
+- **Trial** (2026-12-14): correct tables for `UPDATE … SET`, a two-table `JOIN`, `INSERT OR REPLACE INTO` and a `WITH … DELETE`. The CTE name appears as a table, so it must be filtered.
+- **Starting point** (regex count, to be replaced by the parser): 46 tables written, 9 by one module, 37 by two or more, e.g. `app_settings` by 15 modules.
+- **Alternatives considered**:
+  - **sqllineage**: built on the same parsers, aimed at warehouse lineage; heavier, no gain here.
+  - **CodeQL custom query**: follows SQL through variables to the call, the most complete option, but costly to write and keep. A possible later upgrade.
+  - **import-linter, Tach, pytestarch**: enforce module boundaries. They need table access to go through owner modules first, which is a code change (FR-001).
+  - **Data catalogs** (DataHub, OpenMetadata): ownership metadata for warehouses, not for application code.
+
 ### R14 OWASP coverage map (FR-048)
 
 | OWASP 2025 | Covered by | Notes |

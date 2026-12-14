@@ -197,6 +197,8 @@ Confirm that the check fails and names both.
 3. **Given** new SQL text built from a value by string formatting, **When** a change is proposed, **Then** the check fails.
 4. **Given** an existing violation in the current code, **When** the check is introduced, **Then** the violation is recorded in a reviewed baseline with a reason, and it is reported as a finding for a separate change, not fixed here.
 5. **Given** SQL in a test file, a fixture or the documentation, **When** the check runs, **Then** it is out of scope and not reported.
+6. **Given** the reviewed table-owner map, **When** the check runs, **Then** it reports, per table, every module that writes the table without being its owner or an allowed sharer.
+   This ownership report informs and never blocks.
 
 ---
 
@@ -412,6 +414,16 @@ Confirm that the check fails and names both.
 - **FR-053**: The check MUST run on every change, within the per-change time budget, and block the change on a new violation.
   It MUST run offline with local rules only, and it MUST send no code or metrics to any outside service (FR-041).
 
+**Data ownership (User Story 6, report only)**
+
+- **FR-054**: A reviewed table-owner map MUST name, for every table in the database schema, one owner module, the modules allowed to share it, and a reason for each sharer.
+  The database module may write any table for migrations, and the erasure module may delete from any table, each by an explicit sharer entry.
+- **FR-055**: The check MUST parse each SQL statement it finds, list the tables it reads and the tables it writes, and report per table:
+  writes by modules that are neither owner nor allowed sharer, tables missing from the map, and statements it could not parse.
+- **FR-056**: The ownership report MUST NOT block a change, because most tables are shared today.
+  It MUST appear in the summary as counts, and its detail MUST go to the check's plain artifact.
+  Making it blocking is a separate, later decision, recorded as a deferred target.
+
 - **FR-048**: `docs/QUALITY.md` MUST map each category of the OWASP Top 10:2025 and the OWASP API Security Top 10:2023 to the method that covers it, or state why it is out of scope.
 
 ### Key Entities
@@ -431,6 +443,8 @@ Confirm that the check fails and names both.
 - **SQL home map**: The reviewed list of places where SQL may live, with the rule for each.
 - **SQL site**: One database call or SQL statement text, with file, line and status (in home, outside home, formatted).
 - **SQL baseline**: Reviewed record of accepted existing SQL sites that break the rule, each with a reason.
+- **Table-owner map**: Reviewed record of each table's owner module and allowed sharers, with reasons.
+- **Ownership finding**: One write to a table by a module that is neither its owner nor an allowed sharer, or one table missing from the map.
 
 ## Success Criteria *(mandatory)*
 
@@ -456,6 +470,8 @@ Confirm that the check fails and names both.
 - **SC-011**: The SQL check reports 100% of database call sites in product source, and it finishes in under 2 minutes per change.
   A planted SQL site outside every home and a planted formatted SQL string each make it fail.
   After delivery, the number of unbaselined SQL violations on `main` stays at zero.
+- **SC-012**: The ownership report covers 100% of the tables in the database schema, parses at least 95% of the SQL texts it finds, and lists every write outside the owner map.
+  It adds no blocking check.
 
 ## Assumptions
 

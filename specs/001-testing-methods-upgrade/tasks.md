@@ -45,7 +45,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 **Purpose**: Pinned dependencies, task entry point and ownership. Every story uses them.
 
 - [ ] T001 Create `scripts/quality/requirements.txt`:
-  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15);
+  - exact pins with `--hash` for `coverage` (≥ 7.10, for `patch = subprocess`), `hypothesis`, `cosmic-ray` and `semgrep` (1.189.0, research R15) and `sqlglot` (research R16);
   - one comment per pin saying why the standard library is not enough (Constitution IV; research R13);
   - generate the hashes with `pip-compile --generate-hashes` or `pip download` plus `pip hash`;
   - confirm that `pip install --require-hashes -r scripts/quality/requirements.txt` works on Python 3.12.
@@ -472,8 +472,21 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - review each site and write a reason, e.g. "table name from a fixed tuple, values use ?";
   - review `scripts/backup.sh`: it runs SQL outside the gateway and ships in the deploy kit, so each of its sites gets a baseline entry with a reason, or a deferred finding;
   - set `defect: true` for any site where a value reaches SQL text, and add a matching entry in `deferred-targets.json` (method `sql`); it is fixed in a separate change, not here (FR-001, FR-031).
-- [ ] T068 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
-- [ ] T069 [US6] Run quickstart §5a, including the self-test. Record counts and seconds in `checklists/run-log.md`.
+- [ ] T068 [P] [US6] Create `tests/fixtures/quality/sql-owners.json` per `data-model.md` Table-owner map.owner, Table-owner map.sharers, Table-owner map.sharers[].module, Table-owner map.sharers[].ops and Table-owner map.sharers[].reason (≥ 20 chars) (FR-054):
+  - one key per table in `gateway/app/db.py` `SCHEMA` and `MIGRATIONS`;
+  - owner: the module whose name or domain matches the table; when unclear, the module with the most writes, with "proposed, needs review" in a `_note` key;
+  - sharers: `db` with `ddl`, `insert` and `update` on every table ("migrations rewrite every table"), and `erasure` with `delete` on every table that holds personal data;
+  - no other current writer is added: each shows up as a foreign write, which is the point of the report.
+- [ ] T069 [US6] Create `scripts/quality/sqlowners.py` (stdlib + sqlglot), report only (FR-055, FR-056):
+  - validate `sql-owners.json` first and exit 2 on a missing Table-owner map.owner, an empty Table-owner map.sharers[].ops, or a Table-owner map.sharers[].reason shorter than 20 chars;
+  - read the Semgrep `--json` output from `sql.sh`; parse each `sql-text` site with `sqlglot.parse_one(text, read="sqlite")`; collect `exp.Table` names, drop CTE names, and split writes (`Insert`, `Update`, `Delete`, `Create`, `Drop`, `Alter` target) from reads;
+  - the writing module is the file's module name; emit `data-model.md` Ownership finding.kind `foreign-write`, `unowned` or `unparsed`, with Ownership finding.table, Ownership finding.module, Ownership finding.op, Ownership finding.file and Ownership finding.line;
+  - write findings to `.qa/sql/owners.json` (artifact) and counts only to the log (FR-043);
+  - write result `sql-owners`: status `warn` when `foreign_writes` or `unowned` > 0, else `pass`; never `fail`; metrics `tables`, `owned`, `unowned`, `foreign_writes`, `unparsed`;
+  - exit 2 only if fewer than 95% of SQL texts parse (SC-012), so a broken parser can't pass silently;
+  - add one Deferred target with Deferred target.method `sql`, Deferred target.target `ownership gate` and Deferred target.reason "blocking needs table access moved to owner modules, a code change" (FR-056).
+- [ ] T070 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, then `sqlowners.py` (only exit 2 fails the job), result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
+- [ ] T071 [US6] Run quickstart §5a, including the self-test and the ownership report. Record counts and seconds in `checklists/run-log.md`. Send the tables whose owner is marked "proposed, needs review" to a maintainer.
 
 **Checkpoint**: `qa / sql` is green on `main`, red on a planted violation, and runs in ≤ 2 min.
 
@@ -483,23 +496,23 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Purpose**: Documentation, the OWASP map, repository settings and final validation.
 
-- [ ] T070 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
+- [ ] T072 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
   - the OWASP Top 10:2025 and API Top 10:2023 map from research R14 (FR-048);
   - fix-time targets (critical 7 d, high 30 d, medium 90 d) and triage within 7 days (FR-031);
   - secret setup and rotation for `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` (FR-037, FR-038);
   - retention (FR-042);
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
-- [ ] T071 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
+- [ ] T073 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal` and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T072 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
+- [ ] T074 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
   - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
   - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
   - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.
-- [ ] T073 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
-- [ ] T074 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-011 is met or has a dated reason in `checklists/run-log.md`.
+- [ ] T075 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm the `qa` wall time is ≤ 10 min (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T076 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-011 is met or has a dated reason in `checklists/run-log.md`.
 
 ---
 
@@ -510,7 +523,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - **Setup (Phase 1)**: no dependencies.
 - **Foundational (Phase 2)**: depends on Phase 1. Blocks every story.
 - **US1 to US6 (Phases 3 to 8)**: each depends only on Phase 2. They are independent of each other.
-- **Polish (Phase 9)**: T070 and T071 can start after Phase 2. T072 to T074 need every story that is in scope.
+- **Polish (Phase 9)**: T072 and T073 can start after Phase 2. T074 to T076 need every story that is in scope.
 
 ### User Story Dependencies
 
@@ -524,7 +537,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 ### Within Each Story
 
 - Data files and pure scripts [P] come first, then the gate or orchestrator script, then the workflow job, then the validation run.
-- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T031, T032, T043, T046, T052, T060, T068) are not [P] with each other.
+- `.github/workflows/qa.yml` and `qa-weekly.yml` are shared files. Their job tasks (T019, T031, T032, T043, T046, T052, T060, T070) are not [P] with each other.
 
 ### Parallel Opportunities
 
@@ -534,7 +547,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - US3: T034 to T041, and T044.
 - US4: T048 and T049.
 - US5: T055 to T059.
-- US6: T062 to T064.
+- US6: T062 to T064, and T068.
 - Across stories: US1 to US6 can be built by different people at once, once Phase 2 is done.
 
 ---
@@ -571,7 +584,7 @@ Task: "T059 tests/formal/shares/"
 1. Phase 1: Setup (T001 to T005).
 2. Phase 2: Foundational (T006 to T013).
 3. Phase 3: US1 coverage (T014 to T020).
-4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T071).
+4. **Stop and validate**: `qa / cov-py` and `qa / cov-web` red on a planted drop, green otherwise. Make them required checks (part of T073).
 
 ### Incremental Delivery
 
