@@ -150,7 +150,7 @@ task qa:sum
 
    **Expected**:
    - The `qa` workflow runs `cov-py`, `cov-web`, `prop`, `formal`, `dast` (passive), `sql` and `sum`.
-   - Each job ends within its budget (plan Performance Goals), and `qa` ends before the existing pipeline (FR-028).
+   - Each job ends within its budget (plan Performance Goals), and `qa` ends before the existing pipeline, or within the fixed 32-min reference while it is disabled (FR-028).
    - The run page shows one summary table.
 
 2. Run `qa-weekly` manually from the Actions tab.

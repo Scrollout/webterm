@@ -74,7 +74,7 @@ The feature adds six verification methods on top of the existing suite:
 
 **Performance Goals**:
 - `qa` runs in parallel with `docker-publish`. FR-028 is measured directly: median push-to-last-required-check time over 3 PRs before and after delivery, growth ≤ 10 min (SC-008).
-- Reference, measured on PR #8 (2026-12-14): `unit-tests` 16.5 min, image build 2.5 min, the existing pipeline about 32 min end to end.
+- Reference, measured on PR #8 (2026-12-14): `unit-tests` 16.5 min, image build 2.5 min, the existing pipeline about 32 min end to end. This is the fixed FR-028 baseline while the existing workflows stay disabled.
 - Job budgets (`timeout-minutes`), so `qa` ends before the existing pipeline: `cov-py` ≤ 30 min, `dast` on PRs ≤ 15 min (60 on active runs, T033), `cov-web`, `prop`, `formal` and `sql` ≤ 5 min each.
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
@@ -117,7 +117,7 @@ The feature adds six verification methods on top of the existing suite:
 | VIII. Explain the why | ✅ Pass | `docs/QUALITY.md` covers every method (FR-029). Comments are in English. |
 | Twelve-factor 12 | ⚠️ Deviation | QA tasks are exposed through `Taskfile.yml`, not `Makefile` targets. See Complexity Tracking #1. |
 | Home for everything | ⚠️ Amend | New kinds of artifact need homes before their first file: property suites, formal models, quality tooling and `Taskfile.yml`. See Complexity Tracking #3. |
-| Quality gates | ✅ Pass | `make test`, lint, Vitest and the build are unchanged and still required. |
+| Quality gates | ✅ Pass | Constitution v2.0.0: local pre-PR checks (`make test`, lint, Vitest, build) are unchanged; the existing CI workflows are not release gates. The `qa` gates are the required checks. |
 | Home table: SQL queries | ✅ Pass | The SQL check enforces the existing rule (owner module, `?` only, connection-type SQL only in `conntypes.py`). It changes no code: existing violations go in a reviewed baseline (FR-052). |
 
 **Gate result**:

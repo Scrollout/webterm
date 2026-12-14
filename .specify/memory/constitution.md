@@ -50,7 +50,8 @@ Rules that contributors have broken before live in `docs/design/INVARIANTS.md` a
 - Base images and third-party images MUST be pinned by digest; GitHub Actions by commit SHA.
 - A new dependency MUST be justified in a comment beside its pin (what it replaces, why the
   standard library is not enough). Prefer the standard library.
-- Known-vulnerable shipped dependencies block a release (pip-audit, npm audit, Trivy).
+- Known-vulnerable shipped dependencies MUST be fixed, or carry a written exception, before a
+  release. The maintainer runs pip-audit and npm audit before tagging; no CI job enforces it.
 
 ### V. The Agent Is a Separate, Signed Product
 

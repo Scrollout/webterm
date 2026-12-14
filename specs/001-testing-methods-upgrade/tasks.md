@@ -97,7 +97,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - triggers: `pull_request` (branches `main`), `push` (branches `main`, tags `v*`) and `workflow_dispatch` with inputs `depth` (`passive`|`active`) and `gate` (bool). No `pull_request_target` and no `workflow_run` (FR-035);
   - workflow `permissions: contents: read`, `runs-on: ubuntu-24.04`, `concurrency: qa-${{ github.ref }}`;
   - every action pinned by full SHA with a `# vN` comment, as in `docker-publish.yml`;
-  - every job sets `timeout-minutes` from the plan's job budgets (`cov-py` 30, `dast` 15 on PRs and 60 on active runs, all others 5), so `qa` ends before the existing pipeline (FR-028);
+  - every job sets `timeout-minutes` from the plan's job budgets (`cov-py` 30, `dast` 15 on PRs and 60 on active runs, all others 5), so `qa` ends before the existing pipeline, or the fixed 32-min reference while it is disabled (FR-028);
   - reuse only the actions the existing workflows already use (`actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, `docker/*`). Use the runner's own `python3` (3.12), as `docker-publish.yml` does: no `actions/setup-python`;
   - every action new to the repository gets a `# why:` comment beside its pin (Constitution IV). Only these three are allowed:
     - `actions/download-artifact`: "`sum` must read the other jobs' result files; there is no other in-workflow channel between jobs";
@@ -534,7 +534,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
   - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
   - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.
-- [ ] T082 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm each `qa` job ends within its budget (`cov-py` ≤ 30 min, PR `dast` ≤ 15 min, the others ≤ 5 min; plan Performance Goals) and that `qa` ends before the existing pipeline (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
+- [ ] T082 Run `task qa` and `task qa:sum` locally, then open the PR to `main`. Confirm each `qa` job ends within its budget (`cov-py` ≤ 30 min, PR `dast` ≤ 15 min, the others ≤ 5 min; plan Performance Goals) and that `qa` ends before the existing pipeline, or within the fixed 32-min reference while it is disabled (FR-028, SC-008). Record the push-to-last-required-check time of this PR, and of the last 3 merged PRs before it, from `gh run list`; the median growth MUST be ≤ 10 min. Confirm one summary table of ≤ 15 lines, and `sum_check.py` green. Record the result in `checklists/run-log.md`.
 - [ ] T083 Run the full quickstart §7 (PR, manual `qa-weekly`, manual `qa` with `depth=active` and `gate=true`). Confirm that each SC-001 to SC-014 is met or has a dated reason in `checklists/run-log.md`.
 
 ---

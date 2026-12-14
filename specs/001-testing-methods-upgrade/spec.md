@@ -374,7 +374,7 @@ Confirm that the check fails and names both.
 - **FR-028**: The per-change CI time MUST NOT grow by more than 10 minutes because of this feature.
   Per-change CI time is the wall time from the push to the end of the last required check on a PR.
   Growth is the median over 3 PRs after delivery minus the median over the last 3 PRs before it.
-  The new checks run in parallel with the existing ones, so growth stays near zero while the slowest new check ends before the existing pipeline does (about 32 minutes on 2026-12-14).
+  The new checks run in parallel with the existing ones, so growth stays near zero while the slowest new check ends before the existing pipeline does. If the existing workflows are disabled, the reference is the fixed time measured before delivery (about 32 minutes on 2026-12-14).
 - **FR-029**: The developer documentation MUST explain each method: what it answers, how to run it, how to read its report, and how to handle a finding.
 - **FR-030**: Doc counts that CI checks (suites, checks) MUST stay correct after new suites are added.
 - **FR-031**: Findings from any method that reveal real product bugs MUST be recorded for a separate fix, not fixed inside this feature.
