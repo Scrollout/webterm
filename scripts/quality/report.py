@@ -415,6 +415,36 @@ def build_debt(stale, today, repo=ROOT, ref=None, read=None):
     return {"targets": targets, "files": files, "overdue": overdue}
 
 
+PRIORITY = {"high": 0, "medium": 1, "low": 2}
+KIND_ORDER = {"product bug": 0, "test gap": 1, "design debt": 2}
+METHOD_NAME = {"dast": "Live security scan", "prop": "Property tests", "formal": "Formal model",
+               "sql": "SQL checks", "config": "Config checks", "fuzz": "Fuzzing", "mut": "Mutation tests"}
+
+
+def build_findings(read=None):
+    """Known problems in plain words (FR-021): deferred targets that carry priority, problem and fix."""
+    read = read or (lambda name: basefile.read(FIX + name, True))
+    try:
+        entries = json.loads(read("deferred-targets.json"))
+    except (basefile.BaseFileError, ValueError, OSError):
+        entries = []
+    rows = []
+    for e in entries if isinstance(entries, list) else []:
+        if not isinstance(e, dict) or e.get("priority") not in PRIORITY or e.get("kind") not in KIND_ORDER:
+            continue
+        problem, fix = _reviewed(e.get("problem")), _reviewed(e.get("fix"))
+        if not problem or not fix:
+            continue
+        rows.append([e["priority"], e["kind"], problem, fix, METHOD_NAME.get(e.get("method"), _str(e.get("method")))])
+    # one row per distinct problem: same problem and fix from several targets are merged
+    seen, out = set(), []
+    for r in sorted(rows, key=lambda r: (PRIORITY[r[0]], KIND_ORDER[r[1]], r[2])):
+        if (r[2], r[3]) not in seen:
+            seen.add((r[2], r[3]))
+            out.append(r)
+    return table("What needs fixing", ("Priority", "Kind", "Problem", "Fix", "Found by"), out)
+
+
 def _stale_counts(rows, qa: Path):
     m = lambda k: (rows.get(k, {}).get("metrics") or {})  # noqa: E731
     cfg = _load_json(qa / "sql" / "config.json")
@@ -570,7 +600,8 @@ def build(qa: Path, workflow: str):
     status = "fail" if "fail" in worst else "warn" if "warn" in worst else "pass" if worst else "skip"
     data = {"v": 1, "workflow": workflow, "run": _run_info(rows), "status": status, "overview": overview,
             "sections": sections, "debt": build_debt(_stale_counts(rows, qa), dt.datetime.now(dt.timezone.utc).date()),
-            "compare": {"main_run": None, "main_date": None, "reason": None}, "withheld": 0}
+            "compare": {"main_run": None, "main_date": None, "reason": None}, "withheld": 0,
+            "findings": build_findings()}
     if workflow == "qa":
         data["weekly"] = _weekly(qa, dt.datetime.now(dt.timezone.utc).date())
     main, reason = _load_main(qa)
@@ -796,13 +827,45 @@ def _md_weekly(data):
             + _md_table(("Check", "Status", "Result", "Run"), rows) + [""])
 
 
+def verdict(data):
+    """One plain sentence on this run, then the known problems count."""
+    bad = [r["label"] for r in data["overview"] if r["status"] == "fail"]
+    f = data.get("findings") or {"rows": []}
+    n = {k: sum(1 for r in f["rows"] if r[0] == k) for k in PRIORITY}
+    bugs = sum(1 for r in f["rows"] if r[1] == "product bug")
+    first = (f"This run: {len(bad)} check(s) failed ({', '.join(bad)}). Fix these before merging."
+             if bad else "This run: no new problems found. All checks passed or only show known problems.")
+    known = (f"Known problems: {len(f['rows'])} ({n['high']} high, {n['medium']} medium, {n['low']} low); "
+             f"{bugs} are product bugs. The table below lists what to fix, most urgent first.")
+    return [first, "", known]
+
+
+def _md_findings(data):
+    f = data.get("findings")
+    if not f:
+        return []
+    out = ["## Summary", ""] + verdict(data) + ["", "## What needs fixing", ""]
+    if not f["rows"]:
+        return out + ["No known problems.", ""]
+    return out + _md_table(f["columns"], f["rows"]) + [""]
+
+
+GLOSSARY = ["## Words used in this report", "",
+            "- **pass / warn / fail**: fail blocks the change; warn means known problems or reduced checks, nothing new.",
+            "- **baseline**: problems already accepted and listed in a reviewed file; only new ones fail the check.",
+            "- **deferred target**: a known problem with a reason, waiting for a fix.",
+            "- **coverage**: the share of code lines that the tests run.",
+            "- **mutation score**: the share of small deliberate code changes that the tests detect.",
+            "- **foreign write**: a module writes to a database table that another module owns.", ""]
+
+
 def render_md(data):
     title, sub = _head(data)
-    out = [f"# {title}", sub, "", "## Overview", ""] + _md_overview(data) + [""] + _md_weekly(data)
+    out = [f"# {title}", sub, ""] + _md_findings(data) + ["## Checks in this run", ""] + _md_overview(data) + [""] + _md_weekly(data)
     for s in data["sections"]:
         out += _md_section(s)
     out += _md_section(debt_tables(data["debt"]))
-    out += ["---", f"{FOOTER} {VERSION}.", ""]
+    out += GLOSSARY + ["---", f"{FOOTER} {VERSION}.", ""]
     return "\n".join(out)
 
 
@@ -810,7 +873,8 @@ def render_comment(data):
     title, sub = _head(data)
     r = data["run"]
     last = f"Full report: artifact `qa-report` of run {r['url'] or 'local'}."
-    head = ["<!-- qa-report -->", f"# {title}", sub, ""] + _md_overview(data) + [""] + _md_weekly(data)
+    head = (["<!-- qa-report -->", f"# {title}", sub, ""] + _md_findings(data)
+            + ["## Checks in this run", ""] + _md_overview(data) + [""] + _md_weekly(data))
     secs = []
     for s in data["sections"]:
         inner = _md_section(s)[2:]
@@ -854,7 +918,15 @@ def render_html(data):
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width,initial-scale=1">',
            f"<title>{html.escape(title)}</title><style>{CSS}</style></head><body>",
-           f"<h1>{html.escape(title)}</h1>", f'<p class="sub">{html.escape(sub)}</p>', "<h2>Overview</h2>"]
+           f"<h1>{html.escape(title)}</h1>", f'<p class="sub">{html.escape(sub)}</p>']
+    f = data.get("findings")
+    if f:
+        out.append("<h2 id=\"summary\">Summary</h2>")
+        out += [f"<p>{html.escape(line)}</p>" for line in verdict(data) if line]
+        out.append("<h2 id=\"fix\">What needs fixing</h2>")
+        out.append(_html_table("Known problems, most urgent first", f["columns"],
+                               [[_h(c) for c in r] for r in f["rows"]]) if f["rows"] else "<p>No known problems.</p>")
+    out.append("<h2>Checks in this run</h2>")
     rows = [[f'<a href="#{html.escape(r["method"])}">{html.escape(r["label"])}</a>', html.escape(_status(r["status"])),
              html.escape(r["headline"]), html.escape(_signed(r.get("delta_baseline"))),
              html.escape(_signed(r.get("delta_main")))] for r in data["overview"]]
@@ -883,7 +955,9 @@ def render_html(data):
                 if t.get("artifact"):
                     more += f" (full list in artifact {t['artifact']})"
             out.append(_html_table(t["title"] + _vs(t), t["columns"], [[_h(c) for c in r] for r in t["rows"]], more))
-    out += [f"<hr><p>{html.escape(FOOTER)} {VERSION}.</p>", "</body></html>", ""]
+    out.append("<h2 id=\"words\">Words used in this report</h2><ul>")
+    out += [f"<li>{html.escape(g[2:]).replace('**', '')}</li>" for g in GLOSSARY[2:-1]]
+    out += ["</ul>", f"<hr><p>{html.escape(FOOTER)} {VERSION}.</p>", "</body></html>", ""]
     return "\n".join(out)
 
 

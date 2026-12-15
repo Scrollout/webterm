@@ -88,6 +88,8 @@
 
 - [X] T032 [US2] Add reviewed dependency-scan suppressions (spec FR-020): create `tests/fixtures/quality/deps-suppressions.json` (ecosystem, package, id, aliases, reason, reviewer, added, review_by); add `--pip-ignore-args` to `scripts/quality/deps_report.py` (reads the fixture through `basefile.py`, refuses malformed entries, skips expired ones); pass its output to pip-audit in `.github/workflows/qa-weekly.yml`; record applied entries as `data-model.md` Detail files `suppressed[]` and metric `suppressed`; add a "Suppressed advisories" table to the `deps` section and the fixture to the debt files in `scripts/quality/report.py`.
 
+- [X] T033 [US1] Plain-language findings (spec FR-021): add `priority`, `kind`, `problem`, `fix` to every entry of `tests/fixtures/quality/deferred-targets.json`; add `build_findings`, `verdict` and the glossary to `scripts/quality/report.py`; render Summary and "What needs fixing" first in report.md, report.html and comment.md; add optional `findings` to `contracts/report-data.schema.json`.
+
 **Checkpoint**: the weekly run uploads `qa-report`; the next PR report shows the weekly block.
 
 ---

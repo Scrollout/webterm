@@ -158,6 +158,13 @@ The report lists the open deferred targets by method, and the baseline entries p
   An entry whose review date has passed MUST NOT be applied, so the scan fails again until someone reviews it.
   The report MUST count suppressed advisories, list them in the dependency section, and show entries past their review date as "review overdue" in the debt section (FR-014).
 
+**Plain-language findings**
+
+- **FR-021**: The report and the PR comment MUST open with a summary: one sentence on this run (new failures or none) and the count of known problems by priority.
+  A "What needs fixing" table MUST follow, one row per known problem: priority (high, medium, low), kind (product bug, test gap, design debt), problem, fix and the check that found it, most urgent first.
+  The text MUST come from `deferred-targets.json` on the base branch (fields `priority`, `kind`, `problem`, `fix`); entries without them are left out of the table, not out of the debt section.
+  The report MUST end with a short glossary of the terms it uses.
+
 ### Key Entities
 
 - **Method result**: the existing `qa-result-<method>.json` of spec 001: method, status, headline, metrics, baseline, artifact, sealed flag.
