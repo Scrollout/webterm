@@ -35,7 +35,7 @@ States: active → stale (no finding matches: warn, FR-007) → removed. Active 
 
 | Field | Type | Rule |
 |---|---|---|
-| ecosystem | `pip` \| `npm` \| `image` | |
+| ecosystem | `pip` \| `npm` \| `npm-dev` \| `image` | `npm-dev`: build tool, only in the frontend lock file's dev scope (FR-009a); never fails |
 | package, version | string | |
 | id | string | advisory id; `aliases[]` |
 | severity | `critical` \| `high` \| `medium` \| `low` \| `unknown` | research R5 |
@@ -45,14 +45,14 @@ States: active → stale (no finding matches: warn, FR-007) → removed. Active 
 
 ## SCA suppression (`tests/fixtures/quality/sca-suppressions.json`, base branch)
 
-Same fields and checks as `deps-suppressions.json` (spec 002 FR-020), with ecosystem `pip`, `npm` or `image`. Advisory ids: CVE, GHSA, PYSEC, plus the distribution ids `DSA-`, `DLA-`, `USN-`, `ALAS-` and `RHSA-` (image findings).
+Same fields and checks as `deps-suppressions.json` (spec 002 FR-020), with ecosystem `pip`, `npm`, `npm-dev` or `image`. Advisory ids: CVE, GHSA, PYSEC, plus the distribution ids `DSA-`, `DLA-`, `USN-`, `ALAS-` and `RHSA-` (image findings).
 
 ## Results (`result.py`)
 
 | Method | Status rule | Metrics |
 |---|---|---|
 | `sast` | fail: new high/medium; warn: new low, stale or overdue entries; pass otherwise | `new_high`, `new_medium`, `new_low`, `baselined`, `stale`, `overdue`, `files`, `rules` |
-| `sca` | fail: critical/high with fix, not suppressed; warn: others or not measured | `critical`, `high`, `medium`, `low`, `unknown`, `suppressed`, `expired`, `not_measured`, `image_scanned` |
+| `sca` | fail: shipped critical/high with fix, not suppressed; warn: others, build tools or not measured | `critical`, `high`, `medium`, `low`, `unknown` (shipped only), `build_tools`, `build_tools_high`, `suppressed`, `expired`, `not_measured`, `image_scanned` |
 
 ## Detail files read by `report.py`
 

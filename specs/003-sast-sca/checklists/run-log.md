@@ -43,3 +43,10 @@ On a temp copy of the product tree (`QA_SAST_ROOT`):
 ## Lint (T027)
 
 - ruff F/E9 on changed Python: pass. shellcheck `sast.sh`, `sca.sh`: pass. actionlint `qa.yml`, `qa-weekly.yml`: pass.
+
+## Build tools (T029–T030, FR-009a)
+
+- `task qa:sca` with the full npm audit: **warn** · shipped packages 0 · build tools 22 open, 7 critical or high (cross-spawn, vite, js-yaml …). Matches the 25 Dependabot alerts on the frontend dev scope (Dependabot counts vite twice, once per installed version).
+- `scagate.py --self-test`: **ok**, 9 cases. A critical build-tool advisory with a fix warns. With the gate changed to block on it, the case fails, as it must.
+- `report.py --self-test`: **ok**. `report_check.py`: **leaks=0**.
+

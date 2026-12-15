@@ -33,6 +33,13 @@
             "not_measured",
             "not_run"
           ]
+        },
+        "npm_dev": {
+          "enum": [
+            "ok",
+            "not_measured",
+            "not_run"
+          ]
         }
       }
     },
@@ -55,6 +62,7 @@
             "enum": [
               "pip",
               "npm",
+              "npm-dev",
               "image"
             ]
           },

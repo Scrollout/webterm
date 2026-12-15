@@ -7,6 +7,8 @@ Synthetic scanner outputs for `scagate.py --self-test`. All ids and versions are
 - `pip-suppressed.json` / `pip-expired.json`: high advisories with a fix, matched by an active
   and an expired entry of `suppressions.json` (pass and fail, FR-012).
 - `npm-medium.json`: a moderate npm advisory (warns).
+- `npm-all-dev-critical.json`: the full audit (dev included): the same moderate advisory plus a
+  critical build-tool advisory with a fix (`demo-bundler`, dev only). It warns, never fails (FR-009a).
 - `trivy-critical-nofix.json`: a critical image advisory without a fix (warns).
 - `osv.json`: the offline OSV stub (advisory id → OSV record).
 - `expected.json`: the cases and the status each must give.

@@ -5,6 +5,7 @@ Reads the raw outputs that sca.sh writes to a scan folder:
 
     pip.json      pip-audit --no-deps -r gateway/requirements.lock --format json
     npm.json      npm audit --omit=dev --json        (frontend, shipped packages)
+    npm-all.json  npm audit --json                    (frontend, dev included: build tools, FR-009a)
     npm-lock.json frontend/package-lock.json          (installed versions for npm findings)
     trivy.json    trivy image --scanners vuln --format json   (product image; main/tags/weekly)
     image.skip    present when the image scan was not requested (scan state "not_run")
@@ -13,8 +14,12 @@ A missing or unreadable output is "not measured": a warning, never a pass (FR-01
 pip-audit gives no severity: it comes from OSV (database_specific.severity, also via a GHSA
 alias). If OSV cannot be reached the severity is "unknown", counted as high when a fix exists.
 
+Build tools (FR-009a): advisories that only the full npm audit (dev included) reports are
+ecosystem `npm-dev`. They are listed and counted apart (build_tools, build_tools_high) and warn;
+they never fail the check.
+
 Rules (FR-011, FR-012): an unsuppressed critical/high (or unknown) advisory with a fixed version
-fails; any other unsuppressed advisory, a not-measured scan or an expired suppression warns.
+in a shipped package fails; any other unsuppressed advisory, a not-measured scan or an expired suppression warns.
 Suppressions: tests/fixtures/quality/sca-suppressions.json, read from the base branch, checked
 like deps-suppressions.json (spec 002 FR-020); an entry past its review date is not applied.
 
@@ -50,7 +55,7 @@ import result  # noqa: E402
 SUPPRESSIONS = "tests/fixtures/quality/sca-suppressions.json"
 SELFTEST = ROOT / "tests" / "fixtures" / "quality" / "sca-selftest"
 SEVERITIES = ("critical", "high", "medium", "low", "unknown")
-ECOSYSTEMS = ("pip", "npm", "image")
+ECOSYSTEMS = ("pip", "npm", "npm-dev", "image")
 SCA_ID = re.compile(r"^(CVE-\d{4}-\d{4,}|GHSA(-[23456789cfghjmpqrvwx]{4}){3}|PYSEC-\d{4}-\d+"
                     r"|(DSA|DLA)-\d{3,5}-\d{1,3}|USN-\d{3,5}-\d{1,3}|ALAS\d*-\d{4}-\d{3,5}"
                     r"|RHSA-\d{4}:\d{3,5})$")
@@ -221,6 +226,16 @@ def evaluate(scan_dir: Path, osv: Osv, applied, expired):
         findings += npm_findings(npm, _load(scan_dir / "npm-lock.json"))
     else:
         scans["npm"] = "not_measured"
+    full = _load(scan_dir / "npm-all.json")
+    if isinstance(full, dict) and "vulnerabilities" in full and "error" not in full:
+        scans["npm_dev"] = "ok"
+        shipped = {(f["package"], f["id"]) for f in findings if f["ecosystem"] == "npm"}
+        for f in npm_findings(full, _load(scan_dir / "npm-lock.json")):
+            if (f["package"], f["id"]) not in shipped:
+                f["ecosystem"] = "npm-dev"
+                findings.append(f)
+    else:
+        scans["npm_dev"] = "not_measured"
     if (scan_dir / "image.skip").exists():
         scans["image"] = "not_run"
     else:
@@ -240,11 +255,14 @@ def evaluate(scan_dir: Path, osv: Osv, applied, expired):
     apply_suppressions(findings, applied)
     findings.sort(key=lambda f: (f["suppressed"], SEVERITIES.index(f["severity"]), f["ecosystem"], f["package"], f["id"]))
     open_ = [f for f in findings if not f["suppressed"]]
-    m = {s: sum(f["severity"] == s for f in open_) for s in SEVERITIES}
-    m.update(suppressed=sum(f["suppressed"] for f in findings), expired=len(expired),
+    shipped = [f for f in open_ if f["ecosystem"] != "npm-dev"]
+    dev = [f for f in open_ if f["ecosystem"] == "npm-dev"]
+    m = {s: sum(f["severity"] == s for f in shipped) for s in SEVERITIES}
+    m.update(build_tools=len(dev), build_tools_high=sum(f["severity"] in ("critical", "high") for f in dev),
+             suppressed=sum(f["suppressed"] for f in findings), expired=len(expired),
              not_measured=sum(v == "not_measured" for v in scans.values()),
              image_scanned=1 if scans["image"] == "ok" else 0)
-    blocking = [f for f in open_ if f["fixed_in"] and f["severity"] in ("critical", "high", "unknown")]
+    blocking = [f for f in shipped if f["fixed_in"] and f["severity"] in ("critical", "high", "unknown")]
     if blocking:
         status = "fail"
     elif open_ or m["not_measured"] or expired:
@@ -258,6 +276,8 @@ def headline(r) -> str:
     m = r["metrics"]
     total = sum(m[s] for s in SEVERITIES)
     h = f"{m['critical']} critical · {m['high']} high · {total} open"
+    if m["build_tools"]:
+        h += f" · {m['build_tools']} build tool"
     if m["not_measured"]:
         h += f" · {m['not_measured']} not measured"
     elif r["scans"]["image"] == "not_run":
@@ -276,6 +296,7 @@ table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}th,td{border:1px s
 th{background:#f6f8fa}code{font-size:.85em}.critical,.high,.fail{color:#b42318;font-weight:700}.medium,.warn{color:#b54708;font-weight:600}
 .muted{color:#656d76}.pass{color:#1a7f37;font-weight:700}"""
 SCAN_NAME = {"pip": "Backend packages (gateway/requirements.lock)", "npm": "Frontend packages (shipped)",
+             "npm_dev": "Frontend build tools (dev only; warn, never block)",
              "image": "Product image (OS and language packages)"}
 SCAN_STATE = {"ok": "scanned", "not_measured": "NOT MEASURED (scan failed or no data)",
               "not_run": "not scanned in this run (main, tags and weekly only)"}
@@ -300,7 +321,8 @@ def render_html(r) -> str:
                                                  if f.get("aliases") else ""),
                  e(f["title"]), e(f["fixed_in"] or "no fix yet")] for f in items]
 
-    open_ = [f for f in r["findings"] if not f["suppressed"]]
+    open_ = [f for f in r["findings"] if not f["suppressed"] and f["ecosystem"] != "npm-dev"]
+    dev = [f for f in r["findings"] if not f["suppressed"] and f["ecosystem"] == "npm-dev"]
     sup = [f for f in r["findings"] if f["suppressed"]]
     cols = ["Severity", "Where", "Package", "Installed", "Advisory", "What it is", "Fixed in"]
     out = ["<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
@@ -309,15 +331,20 @@ def render_html(r) -> str:
            "<p class=\"muted\">Known vulnerabilities in the packages the product ships: backend lock file, "
            "frontend lock file and, on main, tags and the weekly run, the product image.</p>",
            f'<p class="{e(st)}">Result: {e(st.upper())}. {e(VERDICT[st])}</p>',
-           table(["Critical", "High", "Medium", "Low", "Unknown", "Suppressed", "Expired suppressions"],
+           table(["Critical", "High", "Medium", "Low", "Unknown", "Build tools", "Suppressed", "Expired suppressions"],
                  [[e(m["critical"]), e(m["high"]), e(m["medium"]), e(m["low"]), e(m["unknown"]),
-                   e(m["suppressed"]), e(m["expired"])]]),
+                   e(m["build_tools"]), e(m["suppressed"]), e(m["expired"])]]),
            "<h2>What was scanned</h2>",
            table(["Scan", "State"], [[e(SCAN_NAME[k]), e(SCAN_STATE[v])] for k, v in r["scans"].items()]),
            f"<h2>Open advisories ({len(open_)})</h2>",
            "<p>Fix: upgrade the package to the version in \"Fixed in\" (for the image: rebuild on a "
            "patched base image). Critical or high with a fix blocks the release.</p>",
-           table(cols, rows(open_)) if open_ else "<p>None.</p>"]
+           table(cols, rows(open_)) if open_ else "<p>None.</p>",
+           f"<h2>Build tools ({len(dev)})</h2>",
+           "<p>Packages used only to build and test the frontend (vite, vitest, esbuild …). They do not ship "
+           "in the product, but they run on developer machines and in CI. They warn and never block a "
+           "release. Fix: upgrade them in <code>frontend/package.json</code>.</p>",
+           table(cols, rows(dev)) if dev else "<p>None.</p>"]
     if sup:
         out += [f"<h2>Suppressed after review ({len(sup)})</h2>", table(cols, rows(sup))]
     out.append("</body></html>\n")
@@ -340,7 +367,7 @@ def gate(scan_dir: Path, out: Path, osv: Osv | None = None, on=None, qa_dir=None
         print(f"sca: {r['status']} · critical {m['critical']} · high {m['high']} · medium {m['medium']} · "
               f"low {m['low']} · unknown {m['unknown']} · suppressed {m['suppressed']} · "
               + " · ".join(f"{k} {v}" for k, v in r["scans"].items()))
-        open_ = [f for f in r["findings"] if not f["suppressed"]]
+        open_ = [f for f in r["findings"] if not f["suppressed"] and f["ecosystem"] != "npm-dev"]
         shown = r["blocking"] + [f for f in open_ if f not in r["blocking"]][:max(0, 15 - len(r["blocking"]))]
         for f in shown:
             tag = "BLOCKS" if f in r["blocking"] else "open"
@@ -348,6 +375,9 @@ def gate(scan_dir: Path, out: Path, osv: Osv | None = None, on=None, qa_dir=None
                   f"{f['id']} fixed in {f['fixed_in'] or 'no fix yet'}")
         if len(open_) > len(shown):
             print(f"sca: … {len(open_) - len(shown)} more open advisories in sca-report.html")
+        if m["build_tools"]:
+            print(f"sca: build tools (dev only, warn): {m['build_tools']} open, "
+                  f"{m['build_tools_high']} critical or high; see sca-report.html")
         for e in expired:
             print(f"sca: suppression past review date, not applied: {e['ecosystem']} {e['package']} {e['id']}")
         if osv.failed:
@@ -376,7 +406,8 @@ def self_test() -> int:
             d = tmp / f"case{i}" / "scan"
             d.mkdir(parents=True)
             for scan, fname, empty in (("pip", "pip.json", {"dependencies": [], "fixes": []}),
-                                       ("npm", "npm.json", {"vulnerabilities": {}, "metadata": {}})):
+                                       ("npm", "npm.json", {"vulnerabilities": {}, "metadata": {}}),
+                                       ("npm_all", "npm-all.json", {"vulnerabilities": {}, "metadata": {}})):
                 src = c.get(scan, "empty")
                 if src == "empty":
                     (d / fname).write_text(json.dumps(empty), encoding="utf-8")

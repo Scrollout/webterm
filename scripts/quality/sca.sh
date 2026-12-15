@@ -7,6 +7,7 @@
 #
 # 1. pip-audit --no-deps on gateway/requirements.lock (the shipped Python packages).
 # 2. npm audit --omit=dev in frontend/ (shipped packages only).
+# 2b. npm audit (dev included) in frontend/: build tools, listed apart and warn-only (FR-009a).
 # 3. QA_SCA_IMAGE=1: docker build of this checkout (as dast.sh), then Trivy (pinned digest) on
 #    a saved copy of the image: OS and language packages.
 # 4. scagate.py once over all outputs: result `sca`, .qa/sca/report.json and sca-report.html.
@@ -49,6 +50,7 @@ fi
 if command -v npm >/dev/null 2>&1; then
     cp frontend/package-lock.json "$raw/npm-lock.json"
     (cd frontend && npm audit --omit=dev --json) > "$raw/npm.json" 2> "$raw/npm.log"
+    (cd frontend && npm audit --json) > "$raw/npm-all.json" 2>> "$raw/npm.log"
 else
     echo "sca: npm is missing: frontend not measured" >&2
 fi

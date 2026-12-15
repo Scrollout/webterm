@@ -1,11 +1,75 @@
-{"today": "2027-01-01",
+{
+ "today": "2027-01-01",
  "cases": [
-  {"name": "high pip advisory with a fix fails (FR-011)", "pip": "pip-high.json", "status": "fail", "high": 1},
-  {"name": "an expired entry warns even when it matches nothing", "pip": "empty", "npm": "empty", "status": "warn", "expired": 1},
-  {"name": "medium npm advisory warns", "pip": "empty", "npm": "npm-medium.json", "status": "warn", "medium": 1},
-  {"name": "critical image advisory without a fix warns", "pip": "empty", "npm": "empty", "image": "trivy-critical-nofix.json", "status": "warn", "critical": 1},
-  {"name": "active suppression passes (FR-012)", "pip": "pip-suppressed.json", "npm": "empty", "suppressions": "active only", "status": "pass", "suppressed": 1},
-  {"name": "expired suppression fails (FR-012)", "pip": "pip-expired.json", "npm": "empty", "status": "fail", "critical": 1, "expired": 1},
-  {"name": "missing scan output is not measured: warn (FR-013)", "pip": "missing", "npm": "empty", "status": "warn", "not_measured": 1},
-  {"name": "OSV unreachable with a fix: unknown, counted as high (R5)", "pip": "pip-high.json", "npm": "empty", "osv": "offline", "status": "fail", "unknown": 1}
- ]}
+  {
+   "name": "high pip advisory with a fix fails (FR-011)",
+   "pip": "pip-high.json",
+   "status": "fail",
+   "high": 1
+  },
+  {
+   "name": "an expired entry warns even when it matches nothing",
+   "pip": "empty",
+   "npm": "empty",
+   "status": "warn",
+   "expired": 1
+  },
+  {
+   "name": "medium npm advisory warns",
+   "pip": "empty",
+   "npm": "npm-medium.json",
+   "status": "warn",
+   "medium": 1
+  },
+  {
+   "name": "critical image advisory without a fix warns",
+   "pip": "empty",
+   "npm": "empty",
+   "image": "trivy-critical-nofix.json",
+   "status": "warn",
+   "critical": 1
+  },
+  {
+   "name": "active suppression passes (FR-012)",
+   "pip": "pip-suppressed.json",
+   "npm": "empty",
+   "suppressions": "active only",
+   "status": "pass",
+   "suppressed": 1
+  },
+  {
+   "name": "expired suppression fails (FR-012)",
+   "pip": "pip-expired.json",
+   "npm": "empty",
+   "status": "fail",
+   "critical": 1,
+   "expired": 1
+  },
+  {
+   "name": "missing scan output is not measured: warn (FR-013)",
+   "pip": "missing",
+   "npm": "empty",
+   "status": "warn",
+   "not_measured": 1
+  },
+  {
+   "name": "OSV unreachable with a fix: unknown, counted as high (R5)",
+   "pip": "pip-high.json",
+   "npm": "empty",
+   "osv": "offline",
+   "status": "fail",
+   "unknown": 1
+  },
+  {
+   "name": "critical build-tool advisory with a fix warns, never fails (FR-009a)",
+   "pip": "empty",
+   "npm": "npm-medium.json",
+   "npm_all": "npm-all-dev-critical.json",
+   "status": "warn",
+   "critical": 0,
+   "medium": 1,
+   "build_tools": 1,
+   "build_tools_high": 1
+  }
+ ]
+}

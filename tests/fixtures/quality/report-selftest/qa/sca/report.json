@@ -2,7 +2,8 @@
  "scans": {
   "pip": "ok",
   "npm": "ok",
-  "image": "not_run"
+  "image": "not_run",
+  "npm_dev": "ok"
  },
  "findings": [
   {
@@ -39,6 +40,19 @@
    "fixed_in": "3.0.1",
    "title": "Synthetic template flaw",
    "suppressed": true
+  },
+  {
+   "ecosystem": "npm-dev",
+   "package": "demo-bundler",
+   "version": "2.0.0",
+   "id": "GHSA-dddd-eeee-vvvv",
+   "aliases": [
+    "CVE-2099-0001"
+   ],
+   "severity": "critical",
+   "fixed_in": "2.0.1",
+   "title": "Synthetic command injection in a build tool",
+   "suppressed": false
   }
  ]
 }

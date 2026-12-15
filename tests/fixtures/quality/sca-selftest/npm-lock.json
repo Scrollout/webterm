@@ -1,1 +1,16 @@
-{"name": "selftest", "lockfileVersion": 3, "packages": {"": {"name": "selftest"}, "node_modules/demo-utils": {"version": "4.0.0"}}}
+{
+ "name": "selftest",
+ "lockfileVersion": 3,
+ "packages": {
+  "": {
+   "name": "selftest"
+  },
+  "node_modules/demo-utils": {
+   "version": "4.0.0"
+  },
+  "node_modules/demo-bundler": {
+   "version": "2.0.0",
+   "dev": true
+  }
+ }
+}

@@ -320,7 +320,7 @@ def sec_sca(res, qa):
     return [table("Vulnerable packages", ("Severity", "Ecosystem", "Package", "Version", "Advisory", "Fixed in",
                                           "Suppressed"), rows, 25, "sca-report"),
             table("What was scanned", ("Scan", "State"),
-                  [[k, _str(scans.get(k))] for k in ("pip", "npm", "image") if _str(scans.get(k))])]
+                  [[k, _str(scans.get(k))] for k in ("pip", "npm", "npm_dev", "image") if _str(scans.get(k))])]
 
 
 SECTIONS = {"cov-py": sec_cov_py, "cov-web": sec_cov_web, "prop": sec_prop, "formal": _formal,
@@ -517,7 +517,7 @@ def method_findings(qa: Path):
     adv = {}
     for f in _items(sca, "findings"):
         eco, vid, pkg = f.get("ecosystem"), _part(f.get("id")), _part(f.get("package"))
-        if f.get("suppressed") is True or eco not in ("pip", "npm", "image") or not vid or not pkg:
+        if f.get("suppressed") is True or eco not in ("pip", "npm", "npm-dev", "image") or not vid or not pkg:
             continue
         k = (eco, vid, _part(f.get("version")), _part(f.get("fixed_in")))
         sev = f.get("severity") if f.get("severity") in SEV_ORDER else "unknown"
@@ -535,14 +535,18 @@ def method_findings(qa: Path):
             prio = "high"
         if not fixed:
             prio = lower[prio]
+        if eco == "npm-dev":  # build tool (FR-009a): not shipped, one level lower
+            prio = lower[prio]
         pk = sorted(set(a["pk"]))
         where = f"{', '.join(pk[:6])}{' and ' + str(len(pk) - 6) + ' more' if len(pk) > 6 else ''} {ver or ''} ({eco})"
-        fix = (f"Upgrade to {fixed}." if eco != "image" else f"Rebuild the image with {fixed} or later.") if fixed \
+        fix = (f"Upgrade to {fixed}." if eco not in ("image", "npm-dev") else
+               f"Upgrade the build tool to {fixed} in frontend/package.json." if eco == "npm-dev" else f"Rebuild the image with {fixed} or later.") if fixed \
             else "No fix released yet: keep the package; the weekly scan shows when a fix exists."
         title = re.sub(r"[<>`\n]", "'", a["title"] or "known vulnerability")[:200].rstrip(".")
         rows.append([prio, "product bug", f"{vid} ({sev}): {title}.", fix,
                      METHOD_NAME["sca"], f"S-{n:02d}", f"{vid} in {pk[0]}", where.strip(),
-                     f"Known vulnerability in a shipped package, severity {sev}."])
+                     f"Known vulnerability in a frontend build tool (not shipped; runs on developer machines and in CI), severity {sev}."
+                     if eco == "npm-dev" else f"Known vulnerability in a shipped package, severity {sev}."])
     return rows
 
 
