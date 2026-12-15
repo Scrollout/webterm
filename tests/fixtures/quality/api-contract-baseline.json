@@ -192,6 +192,14 @@
   "review_by": "2027-03-15"
  },
  {
+  "operation": "GET /api/hosts/export.csv",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
   "operation": "GET /api/hosts/{host_id}/agent-log",
   "check": "not_a_server_error",
   "account": "owner",
@@ -1420,6 +1428,14 @@
   "check": "content_type_conformance",
   "account": "owner",
   "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/export.csv",
+  "check": "content_type_conformance",
+  "account": "owner",
+  "reason": "Response content type is not declared in the OpenAPI document (CSV export answers text/csv).",
   "deferred": "response schemas",
   "review_by": "2027-03-15"
  },

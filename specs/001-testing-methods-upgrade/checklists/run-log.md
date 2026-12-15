@@ -87,6 +87,7 @@ Image: `webterm-qa:local`, built from this checkout. Rootless Docker, 8 CPUs.
 - Baselined: all 184 contract findings, each with a deferred target and `review_by` 2027-03-15.
   - 157 integer overflow (product fix proposed as a separate change), 3 erasure volume (503 by design in CI), 15 negative data, 9 undeclared response content type.
 - Gate rerun on the same output: `warn`, 0 high, 6 suppressed, 184 baselined, 0 new.
+- First CI passive run (22efdf0): 2 findings outside the baseline, both on `GET /api/hosts/export.csv` (Owner). Reproduced locally: an overflow server error (`ids` parameter) and an undeclared `text/csv` response. Both added (186 entries).
 - Watch the first active run on `main`: extend the baseline only for the overflow pattern, never for a new error type.
 
 **Pending:** quickstart §2 through `workflow_dispatch` with `depth=active` needs `qa.yml` on `main` (after the merge).
