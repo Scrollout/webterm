@@ -175,6 +175,49 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
 
+  # US5: TLA+ models checked by TLC (research R8). Each MC.cfg must hold, each Broken.cfg
+  # must be caught. No secrets.
+  formal:
+    name: Formal model checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: TLC needs a JVM; the runner's default Java version is not pinned.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: TLA+ models (MC.cfg holds, Broken.cfg caught)
+        env:
+          QA_PY: python3
+        run: sh scripts/quality/formal.sh
+      - name: Model checker logs (counterexample traces)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formal
+          path: .qa/formal/
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-formal
+          path: .qa/qa-result-formal.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
   # US2: DAST against a disposable instance built from this commit (R7).
   # PRs: passive, report only, no secrets, no artifact (FR-046).
   # main, v* tags, manual depth=active: active and authenticated, sealed artifact (FR-039).
@@ -277,7 +320,7 @@ jobs:
 
   sum:
     name: Summary
-    needs: [cov-py, cov-web, prop, dast, gate]
+    needs: [cov-py, cov-web, prop, formal, dast, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()

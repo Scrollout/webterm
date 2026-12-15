@@ -52,5 +52,11 @@
     "target": "guard rewrite reach",
     "reason": "The default guardrail rules match the literal command text. Shell rewrites of the same command (quotes, a backslash, line continuation, ${IFS}, long rm flags) are not flagged. The guard is documented as a safety net, not access control.",
     "issue": null
+  },
+  {
+    "method": "formal",
+    "target": "fencing: lock name trusted after boot",
+    "reason": "TLC counterexample (tests/formal/fencing/Finding.cfg): keys.acquire_lock checks the owner and mode of DATA_DIR and .lock only at boot. If they become writable by others while a gateway runs, a third party replaces .lock, and the mode is fixed again, a second gateway can lock the new file and serve the same volume. Closing it needs a product change, e.g. re-checking that the name still points to the locked inode.",
+    "issue": null
   }
 ]

@@ -143,3 +143,32 @@ stepup, shares and signing together took 50 min with 4 sessions.
 **Timing:** `authz.py` at 120 s: 50 of 198 test runs hung until the timeout. At 30 s: no hang, throughput up 40% (13.8 runs per minute with 8 sessions). Projected full slice: about 80 min locally (8 sessions), about 110 min on CI (4 sessions), within the 210-min budget.
 
 **Pending:** T055, the baseline and triage, after the first weekly run on `main`.
+
+## T063: US5 formal models, quickstart §5 (2026-12-15)
+
+TLC 1.7.4 (`tla2tools.jar` SHA-256 verified), Temurin 21.0.13.1 JRE (Adoptium checksum verified), 8 workers.
+
+| Model | MC.cfg: distinct states, depth, s | Broken.cfg: invariant, trace | MC-deep.cfg: distinct states, s |
+|---|---|---|---|
+| `fencing` | 24, 3, 1 | `OneServer`, 4 steps | 110, 1 |
+| `session` | 18, 4, 1 | `OneOwner`, 3 steps | 576, 2 |
+| `shares` | 57, 10, 1 | `NoAccessAfterRevoke`, 6 steps | 849, 0 |
+| `stepup` | 4356, 18, 1 | `NoActWithoutValidStepUp`, 6 steps | 1 404 928, 19 |
+| `supersede` | 74, 7, 0 | `NoInputToSuperseded`, 5 steps | 3452, 1 |
+
+`formal.sh`: 5/5 hold, 5/5 bugs caught, 9 s in all. `--deep`: 27 s in all.
+
+**Negative checks:**
+- Planted model whose bug changes nothing: "Broken missed", `formal` fails.
+- Syntax error in a planted model: "MC fail", `formal` fails.
+- Wrong pinned SHA-256: "checksum mismatch; refusing to run it", exit 2.
+- Tampered cached jar: deleted, downloaded again, verified, run passes.
+
+**Design finding (recorded, not fixed):** `fencing/Finding.cfg`, a 6-step counterexample.
+1. g1 boots and holds the flock on `.lock`.
+2. DATA_DIR becomes writable by others while g1 runs.
+3. A third party replaces `.lock`.
+4. The mode is fixed again.
+5. g2 boots on the new file. Two gateways serve one volume.
+
+The boot-time owner and mode check does not cover a change after boot. Entry: `deferred-targets.json`, target "fencing: lock name trusted after boot".
