@@ -73,7 +73,9 @@ specs/002-qa-report/
 scripts/quality/
 ├── report.py            # NEW: build report.json, report.md, report.html, comment.md; --self-test
 ├── report_check.py      # NEW: leak check (planted values never reach any output)
-├── report_fetch.sh      # NEW: find and download this run's inputs and the latest main / weekly report data
+├── report_fetch.sh      # NEW: download the latest main / weekly report data for the comparison
+├── report.sh            # NEW: qa:report entry point: build, then leak check
+├── deps_report.py       # NEW: weekly dependency scan → result `deps` and .qa/deps/report.json
 ├── covgate.py           # CHANGED: also writes .qa/cov/report.json (top drops, least-covered security modules)
 ├── result.py            # CHANGED: METHODS gains "deps"
 ├── sum.py               # CHANGED: one "Full report" line under the table; label for "deps"
