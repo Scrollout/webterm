@@ -32,4 +32,4 @@
 ## Notes
 
 - The users of this feature are maintainers, and the product is CI output. File names, artifact names, the two output formats and `task qa:report` are the user-facing surface, so they stay in the spec. No language, library or code structure is named.
-- FR-011 DAST detail resolved 2026-12-15: severity counts only (answer A).
+- FR-014 DAST detail resolved 2026-12-15: severity counts only (answer A).
