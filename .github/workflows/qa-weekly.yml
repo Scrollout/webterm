@@ -206,17 +206,63 @@ jobs:
           path: .qa/mut/
           retention-days: 14
           if-no-files-found: ignore
+          include-hidden-files: true
       - name: Result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: qa-result-mut
           path: .qa/qa-result-mut.json
+          retention-days: 14
           if-no-files-found: ignore
+          include-hidden-files: true
+
+  formal-deep:
+    name: Formal model checks (deep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: TLC needs a JVM; the runner's default Java version is not pinned.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: TLA+ models at weekly bounds (MC-deep.cfg)
+        env:
+          QA_PY: python3
+        run: sh scripts/quality/formal.sh --deep
+      - name: Model checker logs (counterexample traces)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formal-deep
+          path: .qa/formal/
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-formal-deep
+          path: .qa/qa-result-formal-deep.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
 
   sum:
     name: Summary
-    needs: [deps, fuzz, triage-audit, mut]
+    needs: [deps, fuzz, triage-audit, mut, formal-deep]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: always()

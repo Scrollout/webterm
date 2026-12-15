@@ -231,7 +231,7 @@ Added 2026-12-15 (maintainer: the product is tested, never fixed here). A failin
 
 ## Deferred target: `deferred-targets.json` (array)
 
-`{method: prop|mut|dast|sql|config, target, reason, issue}`
+`{method: prop|mut|dast|sql|config|formal, target, reason, issue}`
 
 These are targets that can't be reached without a code change (FR-001, FR-031).
 For method `mut`, `target` is the survivor key `<file>:<operator>:<line_sha first 12 hex>:<occurrence>`, as `.qa/mut/report.json` lists it. `mutgate.py` leaves these survivors out of the SC-006 denominator only.

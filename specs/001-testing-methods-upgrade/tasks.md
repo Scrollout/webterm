@@ -394,39 +394,39 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §5. 5 of 5 hold, 5 of 5 bugs are caught, and each model takes ≤ 2 min.
 
-- [ ] T056 [US5] Create `scripts/quality/formal.sh [--deep]`:
+- [X] T056 [US5] Create `scripts/quality/formal.sh [--deep]`:
   - download the pinned `tla2tools.jar` (exact release URL) and verify its SHA-256, which is held in the script (FR-040). Put a `# why:` comment beside the pin: "TLC model checker for TLA+; no Python equivalent for exhaustive interleaving checks" (Constitution IV);
   - for each `tests/formal/*/`: run TLC on `MC.cfg`, which must report no violation, and on `Broken.cfg`, which must report a violation, each under `timeout 120` (or `MC-deep.cfg` with `--deep`);
   - capture states, distinct states, depth and seconds;
   - fail unless every model has `mc = pass` and `broken = caught` (`data-model.md` Formal model.MC.cfg, Formal model.Broken.cfg and Formal model.Header comment; FR-026);
   - write result `formal` or `formal-deep`.
-- [ ] T057 [P] [US5] Create `tests/formal/session/Session.tla`, `MC.cfg` and `Broken.cfg`:
+- [X] T057 [P] [US5] Create `tests/formal/session/Session.tla`, `MC.cfg` and `Broken.cfg`:
   - attach, detach, reconnect and take-over from `docs/design/SESSION-LIFECYCLE.md`;
   - invariant: no session has two owners at once;
   - `BUG_NO_OWNER_CHECK` removes the guard;
   - header: design doc, `INV-NN` from `docs/design/INVARIANTS.md`, bounds each with a one-line justification, and simplifications (FR-024).
-- [ ] T058 [P] [US5] Create `tests/formal/stepup/StepUp.tla`, `MC.cfg` and `Broken.cfg`:
+- [X] T058 [P] [US5] Create `tests/formal/stepup/StepUp.tla`, `MC.cfg` and `Broken.cfg`:
   - grant, use, expiry, and a foreign grant from `gateway/app/stepup.py`;
   - invariant: no privileged action under an expired or foreign grant;
   - `BUG_SKIP_EXPIRY`;
   - header as in T057.
-- [ ] T059 [P] [US5] Create `tests/formal/fencing/Fencing.tla`, `MC.cfg` and `Broken.cfg`:
+- [X] T059 [P] [US5] Create `tests/formal/fencing/Fencing.tla`, `MC.cfg` and `Broken.cfg`:
   - gateways racing for one data volume (constitution Factor 6, `tests/instance_fence_test.py`);
   - invariant: at most one gateway serves the volume;
   - `BUG_NO_FENCE_TOKEN`;
   - header as in T057.
-- [ ] T060 [P] [US5] Create `tests/formal/supersede/Supersede.tla`, `MC.cfg` and `Broken.cfg`:
+- [X] T060 [P] [US5] Create `tests/formal/supersede/Supersede.tla`, `MC.cfg` and `Broken.cfg`:
   - agent connect, reconnect and supersede (`docs/design/AGENT-63.md`, `tests/agent_supersede_test.py`);
   - invariant: a superseded connection never receives input;
   - `BUG_LATE_SUPERSEDE`;
   - header as in T057.
-- [ ] T061 [P] [US5] Create `tests/formal/shares/Shares.tla`, `MC.cfg` and `Broken.cfg`:
+- [X] T061 [P] [US5] Create `tests/formal/shares/Shares.tla`, `MC.cfg` and `Broken.cfg`:
   - share create, use and revoke (`gateway/app/shares.py`, `tests/share_scope_test.py`);
   - invariant: no access after revocation is committed;
   - `BUG_STALE_GRANT`;
   - header as in T057.
-- [ ] T062 [US5] Add the job `formal` to `.github/workflows/qa.yml`: `actions/setup-java` (Temurin 21, pinned by SHA, with the `# why:` from T011; the action verifies the JDK checksum), `formal.sh`, result upload, no secrets. Add the job `formal-deep` to `.github/workflows/qa-weekly.yml` with `formal.sh --deep`.
-- [ ] T063 [US5] Run quickstart §5. Record per-model states and seconds in `checklists/run-log.md`. Any counterexample against the current design is recorded in `deferred-targets.json` for a separate fix (FR-031). It is not fixed here.
+- [X] T062 [US5] Add the job `formal` to `.github/workflows/qa.yml`: `actions/setup-java` (Temurin 21, pinned by SHA, with the `# why:` from T011; the action verifies the JDK checksum), `formal.sh`, result upload, no secrets. Add the job `formal-deep` to `.github/workflows/qa-weekly.yml` with `formal.sh --deep`.
+- [X] T063 [US5] Run quickstart §5. Record per-model states and seconds in `checklists/run-log.md`. Any counterexample against the current design is recorded in `deferred-targets.json` for a separate fix (FR-031). It is not fixed here.
 
 **Checkpoint**: `qa / formal` is green, with 5 of 5 holding and 5 of 5 bugs caught.
 

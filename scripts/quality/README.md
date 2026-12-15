@@ -162,4 +162,21 @@ Result `mut` is `warn` on a drop, a module not run or no baseline; never `fail` 
 
 **`mutation-equivalents.json`**: `{file, operator, line_sha, occurrence, reason}`. `line_sha` is the SHA-256 of the stripped source line, so line moves keep the entry.
 
-The scripts for the later stories (`formal.sh`, `sql.sh`, `config.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
+### Formal models (User Story 5)
+
+**`formal.sh [--deep]`**: `qa:formal`. Runs TLC on each `tests/formal/<protocol>/`: `MC.cfg` must hold and `Broken.cfg` must be caught by an invariant violation (FR-026). `--deep` uses `MC-deep.cfg`.
+The jar is `tla2tools.jar` v1.7.4, verified against the SHA-256 in the script before every use and cached in `~/.cache/evershell-qa` (`QA_FORMAL_CACHE`). Java 17+ comes from `QA_JAVA` or `java` (CI: Temurin 21).
+Writes `.qa/formal/report.json` (`{protocol, states, distinct, depth, seconds, mc, broken}`), one TLC log per run with the counterexample trace, and result `formal` or `formal-deep`.
+
+| Model | Safety property | Guard removed by `Broken.cfg` |
+|---|---|---|
+| `session` | no session has two owners at once | `BUG_NO_OWNER_CHECK`: attach without the owner check |
+| `stepup` | no privileged action under an expired or foreign grant (INV-04) | `BUG_SKIP_EXPIRY`: window limits not checked |
+| `fencing` | at most one gateway serves the volume (Factor 6) | `BUG_NO_FENCE_TOKEN`: no owner and mode check before flock |
+| `supersede` | a superseded agent connection never receives input | `BUG_LATE_SUPERSEDE`: hubs not detached at supersede |
+| `shares` | no access after revocation is committed (INV-05) | `BUG_STALE_GRANT`: no epoch re-check before a chunk |
+
+Each `.tla` header names its design document, its invariants, its bounds and its simplifications (FR-024).
+A counterexample against the current design is a finding: it goes to `deferred-targets.json` (method `formal`), never into a product fix here (FR-031). E.g. `fencing/Finding.cfg`, which `formal.sh` does not run.
+
+The scripts for the later stories (`sql.sh`, `config.sh` and their helpers) are added by that story. Their tasks exist in `Taskfile.yml` already.

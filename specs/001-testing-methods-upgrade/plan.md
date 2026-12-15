@@ -305,3 +305,11 @@ Deviations from the tasks text, found while building and running US2. None break
 - **Slices**: a module larger than its weekly budget is split into stable slices; week W runs slice W mod N.
 - **Stop signal**: `mut.sh` stops each session's whole process tree, then removes the worktrees. A stopped run exits 143.
 - **Suite timeout 30 s**, not 120 s: in a 20-min `authz.py` sample, 50 of 198 test runs hung until 120 s. With 30 s: no hang over 45 s per mutant and 40% more throughput. The slowest suite takes 7.9 s unmutated.
+
+## Implementation notes (US5, 2026-12-15)
+
+- **`tla2tools.jar` v1.7.4**, not v1.8.0: v1.8.0 was published the same day; the older release is pinned by SHA-256.
+- **Time as bounded ages** in `StepUp.tla`: absolute timestamps gave over 33 M states in 10 min; ages that stop at limit + 1 give 4356 states.
+- **Design finding** (fencing): the owner and mode check runs only at boot. A runtime mode change, a replaced `.lock` and a second boot give two servers. Recorded in `deferred-targets.json` (method `formal`, added to the data model) and `fencing/Finding.cfg`; not fixed here.
+- **US4 follow-up fixed here**: the weekly `mut` uploads lacked `include-hidden-files: true`, so `.qa/mut/` would not be uploaded.
+
