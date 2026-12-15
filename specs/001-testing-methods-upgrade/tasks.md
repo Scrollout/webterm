@@ -438,7 +438,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §5a. Exit 0 on the current code, and `sqlgate.py --self-test` exits 1 on both planted fixtures.
 
-- [ ] T064 [P] [US6] Create `scripts/quality/semgrep/sql.yml` with three rules (FR-049, FR-051):
+- [X] T064 [P] [US6] Create `scripts/quality/semgrep/sql.yml` with three rules (FR-049, FR-051):
   - `sql-call`: `$C.execute(...)`, `$C.executemany(...)`, `$C.executescript(...)`, `$C.execute_fetchall(...)`, and the gateway helpers that take SQL as the first argument: `$C.fetchone($SQL, ...)`, `$C.fetchall($SQL, ...)`, `$C.execute_returning($SQL, ...)`, `$C.execute_returning_all($SQL, ...)` (`gateway/app/db.py`; about 500 calls). Requiring `$SQL` excludes the no-argument cursor `fetchone()` and `fetchall()`;
   - `sql-text`: `pattern-regex` for string literals that start with an uppercase SQL keyword **and** a second SQL token in the same literal:
     - `SELECT\s+(DISTINCT\s+)?[\w*.(]` (a column or `*` must follow, so the tag name `'SELECT'` alone doesn't match);
@@ -452,19 +452,19 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
     - SQL text passed to a `sql-call` through an f-string, `%`, `.format(...)` or `+`;
     - an f-string, `%`, `.format(...)` or `+` expression whose text matches the `sql-text` pattern, wherever it is assigned or returned, e.g. `q = f"SELECT … {x}"` (spec edge case "SQL text built in one module and run in another");
   - a header comment: local rules only, never `--config auto` or a registry rule.
-- [ ] T065 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.patterns (FR-050):
+- [X] T065 [P] [US6] Create `tests/fixtures/quality/sql-homes.json` per `data-model.md` SQL home map.id, SQL home map.kind, SQL home map.globs and SQL home map.patterns (FR-050):
   - `schema`: `gateway/app/db.py`;
   - `owner-modules`: `gateway/app/*.py`;
   - SQL home map.excluded entries per `data-model.md` SQL home map.excluded.glob and SQL home map.excluded.reason (≥ 20 chars): `scripts/e2e-*`, `scripts/*-test.*`, `scripts/load-test.mjs`, `scripts/smoke-boot.mjs`, `scripts/ftps-fixture.py`, `scripts/run-tests.sh` (test harness, FR-049). `scripts/backup.sh` is **not** excluded: it ships in the deploy kit;
   - SQL home map.crosscheck_known starts as `[]`; later entries follow `data-model.md` SQL home map.crosscheck_known.file, SQL home map.crosscheck_known.delta (signed int) and SQL home map.crosscheck_known.reason (≥ 20 chars);
   - `conntypes`: kind `exclusive`, glob `gateway/app/conntypes.py`, SQL home map.patterns `["(?i)\\bconnection_type\\b"]`. Connection-type SQL is SQL on the `connection_type` column, held today as fragments such as `SQL_IS_AGENT` and `SQL_NETWORK` in that module.
-- [ ] T066 [P] [US6] Create `tests/fixtures/quality/sql-selftest/`, synthetic only:
+- [X] T066 [P] [US6] Create `tests/fixtures/quality/sql-selftest/`, synthetic only:
   - `outside/scripts/x.py`: one `con.execute("SELECT 1 FROM hosts WHERE id=?", (1,))`;
   - `outside/gateway/app/w.py`: one `db.fetchone("SELECT coalesce(connection_type,'agent') FROM hosts WHERE id=?", 1)`, outside the `conntypes` home;
   - `formatted/gateway/app/y.py`: one `con.execute(f"SELECT * FROM users WHERE name='{n}'")`;
   - `clean/gateway/app/z.py`: one parameterised query;
   - `clean/frontend/src/decoy.ts`: non-SQL decoys that must not match: `fetch(url, {method: 'DELETE'})`, `el.tagName === 'SELECT'`, `"Delete host?"`, `"Update available"`, `"Select a file"`. The self-test also asserts zero `sql-text` sites in this file (H7).
-- [ ] T067 [US6] Create `scripts/quality/sqlgate.py` (stdlib only):
+- [X] T067 [US6] Create `scripts/quality/sqlgate.py` (stdlib only):
   - read Semgrep `--json` output and `sql-homes.json`; label each site with `data-model.md` SQL site.status and SQL site.home;
   - an `exclusive` home makes any `sql-text` or `sql-formatted` site whose text matches one of its SQL home map.patterns, outside its globs, `outside-home`;
   - `--root <dir>` (default: repo root) resolves home globs relative to that folder;
@@ -475,7 +475,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - write the full site list to `.qa/sql/sites.json` (artifact) and only counts to the log (FR-043);
   - `--self-test`: run Semgrep on each case folder under `tests/fixtures/quality/sql-selftest/` with `--root` set to that folder, and assert exit 1 for `outside` and `formatted`, exit 0 for `clean`;
   - write result `sql` with metrics `sites`, `in_home`, `outside_home`, `formatted`, `baselined`, `stale`.
-- [ ] T068 [US6] Create `scripts/quality/sql.sh`:
+- [X] T068 [US6] Create `scripts/quality/sql.sh`:
   - run `semgrep scan --metrics=off --disable-version-check --config scripts/quality/semgrep/sql.yml --json` on `gateway/ agent/ frontend/src/ scripts/ deploy/` and the root kit scripts, excluding `tests/`, `docs/` and `scripts/quality/`;
   - fail with exit 2 if `semgrep` is missing or not the pinned version;
   - then `sqlgate.py`; time the run and fail if it takes over 120 s (SC-011);
@@ -483,16 +483,16 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
     - `grep -E '\.(execute|executemany|executescript|execute_fetchall|fetchone|fetchall|execute_returning|execute_returning_all)\(\s*($|[^)[:space:]])'`, skipping comment lines. The `($|…)` tail counts a call whose arguments start on the next line, and skips no-argument cursor calls. It counts about 1,043 calls in `gateway/app/` today;
     - Semgrep side: distinct `(file, start line)` pairs of `sql-call` sites, so a call split over several lines counts once, on its first line, like `grep`;
     - a per-file difference fails with exit 2 and names the file, unless an entry has SQL home map.crosscheck_known.file equal to that file and SQL home map.crosscheck_known.delta equal to the difference. A known entry whose delta no longer matches is reported as stale (warn);
-- [ ] T069 [US6] Run `sql.sh` on the current code. Create `tests/fixtures/quality/sql-baseline.json` with one entry per existing `outside-home` or `formatted` site (15 formatted sites expected from the R15 trial):
+- [X] T069 [US6] Run `sql.sh` on the current code. Create `tests/fixtures/quality/sql-baseline.json` with one entry per existing `outside-home` or `formatted` site (15 formatted sites expected from the R15 trial):
   - review each site and write a reason, e.g. "table name from a fixed tuple, values use ?";
   - review `scripts/backup.sh`: it runs SQL outside the gateway and ships in the deploy kit, so each of its sites gets a baseline entry with a reason, or a deferred finding;
   - set `defect: true` for any site where a value reaches SQL text, and add a matching entry in `deferred-targets.json` (method `sql`); it is fixed in a separate change, not here (FR-001, FR-031).
-- [ ] T070 [P] [US6] Create `tests/fixtures/quality/sql-owners.json` per `data-model.md` Table-owner map.owner, Table-owner map.sharers, Table-owner map.sharers[].module, Table-owner map.sharers[].ops and Table-owner map.sharers[].reason (≥ 20 chars) (FR-054):
+- [X] T070 [P] [US6] Create `tests/fixtures/quality/sql-owners.json` per `data-model.md` Table-owner map.owner, Table-owner map.sharers, Table-owner map.sharers[].module, Table-owner map.sharers[].ops and Table-owner map.sharers[].reason (≥ 20 chars) (FR-054):
   - one key per table in `gateway/app/db.py` `SCHEMA` and `MIGRATIONS`;
   - owner: the module whose name or domain matches the table; when unclear, the module with the most writes, with "proposed, needs review" in a `_note` key;
   - sharers: `db` with `ddl`, `insert` and `update` on every table ("migrations rewrite every table"), and `erasure` with `delete` on every table that holds personal data;
   - no other current writer is added: each shows up as a foreign write, which is the point of the report.
-- [ ] T071 [US6] Create `scripts/quality/sqlowners.py` (stdlib + sqlglot), report only (FR-055, FR-056):
+- [X] T071 [US6] Create `scripts/quality/sqlowners.py` (stdlib + sqlglot), report only (FR-055, FR-056):
   - validate `sql-owners.json` first and exit 2 on a missing Table-owner map.owner, an empty Table-owner map.sharers[].ops, or a Table-owner map.sharers[].reason shorter than 20 chars;
   - read the Semgrep `--json` output from `sql.sh`; parse each `sql-text` site with `sqlglot.parse_one(text, read="sqlite")`; collect `exp.Table` names, drop CTE names, and split writes (`Insert`, `Update`, `Delete`, `Create`, `Drop`, `Alter` target) from reads;
   - the writing module is the file's module name; emit `data-model.md` Ownership finding.kind `foreign-write`, `unowned` or `unparsed`, with Ownership finding.table, Ownership finding.module, Ownership finding.op, Ownership finding.file and Ownership finding.line;
@@ -500,19 +500,19 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - write result `sql-owners`: status `warn` when `foreign_writes` or `unowned` > 0, else `pass`; never `fail`; metrics `tables`, `owned`, `unowned`, `foreign_writes`, `unparsed`;
   - exit 2 only if fewer than 95% of SQL texts parse (SC-012), so a broken parser can't pass silently;
   - add one Deferred target with Deferred target.method `sql`, Deferred target.target `ownership gate` and Deferred target.reason "blocking needs table access moved to owner modules, a code change" (FR-056).
-- [ ] T072 [P] [US6] Create `scripts/quality/ruff-config.toml` (FR-061, research R18): `select = ["TID251"]`; `banned-api` for `os.environ`, `os.environb`, `os.getenv`, `os.getenvb`, `os.putenv`, each with the message "read config only in gateway/app/config.py (constitution Factor 3)"; `per-file-ignores` exempting `gateway/app/config.py` only. A header comment says it is QA-only and does not change the repo's own lint.
-- [ ] T073 [P] [US6] Create `tests/fixtures/quality/config-homes.json` per `data-model.md` Config home file.readers, Config home file.doc_exempt[].var and Config home file.doc_exempt[].reason (≥ 20 chars). Add one exemption per variable that is undocumented today (6 missing from `docs/CONFIGURATION.md`, 22 missing from both example files in the R18 trial), each reviewed with a reason. If a variable should be documented, add a Deferred target (method `config`) instead, because operator docs are a separate change.
-- [ ] T074 [P] [US6] Create `tests/fixtures/quality/config-selftest/`, synthetic only: `outside/gateway/app/a.py` with `os.getenv("WEBTERM_X")`; `alias/gateway/app/b.py` with `from os import environ` and `environ["WEBTERM_Y"]`; `undoc/gateway/app/config.py` with `_str("WEBTERM_X_TEST", "")` and empty docs; `clean/gateway/app/c.py` with an install-script string containing `os.environ.get("WT_INSECURE")`, which must not be reported.
-- [ ] T075 [US6] Create `scripts/quality/confgate.py` (stdlib) and `scripts/quality/config.sh` (FR-061 to FR-064):
+- [X] T072 [P] [US6] Create `scripts/quality/ruff-config.toml` (FR-061, research R18): `select = ["TID251"]`; `banned-api` for `os.environ`, `os.environb`, `os.getenv`, `os.getenvb`, `os.putenv`, each with the message "read config only in gateway/app/config.py (constitution Factor 3)"; `per-file-ignores` exempting `gateway/app/config.py` only. A header comment says it is QA-only and does not change the repo's own lint.
+- [X] T073 [P] [US6] Create `tests/fixtures/quality/config-homes.json` per `data-model.md` Config home file.readers, Config home file.doc_exempt[].var and Config home file.doc_exempt[].reason (≥ 20 chars). Add one exemption per variable that is undocumented today (6 missing from `docs/CONFIGURATION.md`, 22 missing from both example files in the R18 trial), each reviewed with a reason. If a variable should be documented, add a Deferred target (method `config`) instead, because operator docs are a separate change.
+- [X] T074 [P] [US6] Create `tests/fixtures/quality/config-selftest/`, synthetic only: `outside/gateway/app/a.py` with `os.getenv("WEBTERM_X")`; `alias/gateway/app/b.py` with `from os import environ` and `environ["WEBTERM_Y"]`; `undoc/gateway/app/config.py` with `_str("WEBTERM_X_TEST", "")` and empty docs; `clean/gateway/app/c.py` with an install-script string containing `os.environ.get("WT_INSECURE")`, which must not be reported.
+- [X] T075 [US6] Create `scripts/quality/confgate.py` (stdlib) and `scripts/quality/config.sh` (FR-061 to FR-064):
   - `config.sh`: `ruff check --config scripts/quality/ruff-config.toml --output-format json gateway/app`, then `confgate.py`; exit 2 if ruff is not the pinned version;
   - `confgate.py` validates `config-homes.json` (exit 2 on a Config home file.readers other than `["gateway/app/config.py"]` or a Config home file.doc_exempt[].reason shorter than 20 chars) and `config-baseline.json` (exit 2 on a Config baseline.reason shorter than 20 chars or a Config baseline.deferred without a matching Deferred target);
   - match ruff findings against the baseline by Config baseline.file, Config baseline.line_sha and Config baseline.occurrence; exit 1 on a new read; report stale entries as warn (FR-062);
   - doc parity: collect names passed to `_str`, `_num` and `_secret` in `config.py` with `ast`; exit 1 on a name missing from `docs/CONFIGURATION.md`, or from both `.env.example` and `.env.prod.example`, unless it matches a Config home file.doc_exempt[].var (FR-063);
   - `--self-test` with `--root` per case folder of `config-selftest/`: exit 1 for `outside`, `alias` and `undoc`, exit 0 for `clean`;
   - write result `config` with metrics `env_reads`, `env_new`, `env_baselined`, `vars`, `undocumented`; counts only to the log (FR-043); fail if the run takes over 30 s (SC-014).
-- [ ] T076 [US6] Run `config.sh` and create `tests/fixtures/quality/config-baseline.json` with the 13 existing reads from the R18 trial, each with a reason and a Deferred target (method `config`). Record in a Deferred target that the constitution's exception list is out of date: `api.py` is not a reader, and 6 readers are not named.
-- [ ] T077 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, then `sqlowners.py` (only exit 2 fails the job), then `confgate.py --self-test` and `config.sh` (FR-064), result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
-- [ ] T078 [US6] Run quickstart §5a, including the self-tests, the ownership report and the configuration home check. Record counts and seconds in `checklists/run-log.md`. Send the tables whose owner is marked "proposed, needs review" to a maintainer.
+- [X] T076 [US6] Run `config.sh` and create `tests/fixtures/quality/config-baseline.json` with the 13 existing reads from the R18 trial, each with a reason and a Deferred target (method `config`). Record in a Deferred target that the constitution's exception list is out of date: `api.py` is not a reader, and 6 readers are not named.
+- [X] T077 [US6] Add the job `sql` to `.github/workflows/qa.yml`: runner `python3`, `pip install --require-hashes -r scripts/quality/requirements.txt`, `sqlgate.py --self-test`, then `sql.sh`, then `sqlowners.py` (only exit 2 fails the job), then `confgate.py --self-test` and `config.sh` (FR-064), result upload, plain artifact `sql` (14 days), no secrets, no network after install (FR-053).
+- [X] T078 [US6] Run quickstart §5a, including the self-tests, the ownership report and the configuration home check. Record counts and seconds in `checklists/run-log.md`. Send the tables whose owner is marked "proposed, needs review" to a maintainer.
 
 **Checkpoint**: `qa / sql` is green on `main`, red on a planted violation, and runs in ≤ 2 min.
 

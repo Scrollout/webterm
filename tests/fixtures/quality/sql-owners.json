@@ -1,0 +1,841 @@
+{
+ "v": 1,
+ "_doc": "Table-owner map (spec 001, T070, FR-054). owner: the module whose name or domain matches the table; when unclear, the module with the most writes (2026-12-15 scan), marked 'proposed, needs review'. sharers: db (migrations) on every table, erasure (delete) on tables holding personal data: a user id, email, IP, credential, command text or recording. No other current writer is added: each shows up as a foreign write in the report, which is the point. Changes only by review (CODEOWNERS, FR-033).",
+ "tables": {
+  "agent_events": {
+   "owner": "core",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "alert_prefs": {
+   "owner": "alert_history",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "alerts": {
+   "owner": "alert_history",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "api_tokens": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "app_settings": {
+   "owner": "authz",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review (shared settings store; most writes outside db.py)"
+  },
+  "audit_log": {
+   "owner": "audit",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "command_history": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "connections": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "deleted_accounts": {
+   "owner": "accounts",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review (only db.py writes it today)"
+  },
+  "edge_episodes": {
+   "owner": "edgeguard",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "email_challenges": {
+   "owner": "security",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "enroll_groups": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "health_checks": {
+   "owner": "syshealth",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "hosts": {
+   "owner": "hosts_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review (core and hostmodel also write it)"
+  },
+  "mqtt_broker": {
+   "owner": "mqttlink",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "mqtt_handoff": {
+   "owner": "mqtthold",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "oidc_group_roles": {
+   "owner": "ssomap",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "pending_ssh_keys": {
+   "owner": "hosts_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "port_forwards": {
+   "owner": "forward_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "push_subscriptions": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "recovery_codes": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "replay_links": {
+   "owner": "shares",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "replay_opens": {
+   "owner": "shares",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "role_bindings": {
+   "owner": "authz",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "roles": {
+   "owner": "authz",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "scim_group_members": {
+   "owner": "scim",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "scim_groups": {
+   "owner": "scim",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "seen_logins": {
+   "owner": "security",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "session_keys": {
+   "owner": "txstore",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "sessions": {
+   "owner": "core",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review (core, idlesess and shares write it)"
+  },
+  "snippets": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "split_views": {
+   "owner": "api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "ssh_key_deployments": {
+   "owner": "deploy_keys_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "ssh_keys": {
+   "owner": "deploy_keys_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "tx_descriptors": {
+   "owner": "txstore",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "tx_erase_intents": {
+   "owner": "erasure",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "tx_files": {
+   "owner": "txstore",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "tx_gaps": {
+   "owner": "txstore",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  },
+  "tx_migration": {
+   "owner": "migration",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ]
+  },
+  "tx_quarantine": {
+   "owner": "erasure",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "tx_state": {
+   "owner": "txstore",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    }
+   ],
+   "_note": "proposed, needs review (erasure and migration also write it)"
+  },
+  "users": {
+   "owner": "accounts",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "web_sessions": {
+   "owner": "security",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ],
+   "_note": "proposed, needs review"
+  },
+  "webauthn_credentials": {
+   "owner": "webauthn_api",
+   "sharers": [
+    {
+     "module": "db",
+     "ops": [
+      "ddl",
+      "insert",
+      "update"
+     ],
+     "reason": "migrations rewrite every table"
+    },
+    {
+     "module": "erasure",
+     "ops": [
+      "delete"
+     ],
+     "reason": "erasure deletes rows that hold personal data or recordings (right to erasure, ENCRYPTION-AT-REST.md 12.11.4)"
+    }
+   ]
+  }
+ }
+}

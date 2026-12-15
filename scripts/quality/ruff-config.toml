@@ -1,0 +1,15 @@
+# QA-only ruff config for the configuration home check (spec 001, T072, FR-061, research R18).
+# Used only by scripts/quality/config.sh with --config; it does not change the repo's own lint.
+# Constitution Factor 3: configuration is read from the environment only in gateway/app/config.py.
+[lint]
+select = ["TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "read config only in gateway/app/config.py (constitution Factor 3)"
+"os.environb".msg = "read config only in gateway/app/config.py (constitution Factor 3)"
+"os.getenv".msg = "read config only in gateway/app/config.py (constitution Factor 3)"
+"os.getenvb".msg = "read config only in gateway/app/config.py (constitution Factor 3)"
+"os.putenv".msg = "read config only in gateway/app/config.py (constitution Factor 3)"
+
+[lint.per-file-ignores]
+"gateway/app/config.py" = ["TID251"]

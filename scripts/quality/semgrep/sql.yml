@@ -1,0 +1,72 @@
+# SQL placement rules (spec 001, T064, FR-049 to FR-053, research R15).
+# Local rules only: run with `--config scripts/quality/semgrep/sql.yml --metrics=off`.
+# Never `--config auto` and never a registry rule: no download, no login, no upload.
+# rule ids: sql-call (a database call), sql-text (a literal that starts an SQL statement),
+# sql-formatted (SQL text built with an f-string, %, .format() or +).
+rules:
+  - id: sql-call
+    languages: [python]
+    severity: INFO
+    message: SQL call
+    pattern-either:
+      - pattern: $C.execute(...)
+      - pattern: $C.executemany(...)
+      - pattern: $C.executescript(...)
+      - pattern: $C.execute_fetchall(...)
+      # gateway helpers that take SQL as the first argument (gateway/app/db.py); requiring
+      # $SQL leaves out the no-argument cursor fetchone() and fetchall()
+      - pattern: $C.fetchone($SQL, ...)
+      - pattern: $C.fetchall($SQL, ...)
+      - pattern: $C.execute_returning($SQL, ...)
+      - pattern: $C.execute_returning_all($SQL, ...)
+
+  # Uppercase only: the gateway writes SQL in uppercase; lowercase matches are mostly UI text.
+  # A second SQL token is required, so 'SELECT' (a tag name) and 'DELETE' (an HTTP method)
+  # never match.
+  - id: sql-text
+    languages: [python]
+    severity: INFO
+    message: SQL text
+    patterns:
+      - pattern: '"$STR"'
+      - metavariable-regex:
+          metavariable: $STR
+          regex: '^\s*(SELECT\s+(DISTINCT\s+)?[\w*.(]|INSERT\s+(OR\s+\w+\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+\w+\s+SET\s|DELETE\s+FROM\s|CREATE\s+(UNIQUE\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s|WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\()'
+
+  # the same text rule for TypeScript, JavaScript and shell files
+  - id: sql-text
+    languages: [generic]
+    severity: INFO
+    message: SQL text
+    paths:
+      include: ["*.ts", "*.tsx", "*.js", "*.mjs", "*.cjs", "*.sh"]
+    pattern-regex: '(["''`]|<<-?\s*[''"]?\w+[''"]?\s*\n)\s*(SELECT\s+(DISTINCT\s+)?[\w*.(]|INSERT\s+(OR\s+\w+\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+\w+\s+SET\s|DELETE\s+FROM\s|CREATE\s+(UNIQUE\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s|WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\()'
+
+  # Form 1: formatted text passed straight to a database call.
+  - id: sql-formatted
+    languages: [python]
+    severity: WARNING
+    message: SQL text built by formatting, passed to a database call
+    patterns:
+      - pattern-either:
+          - pattern: $C.$M(f"...", ...)
+          - pattern: $C.$M("..." % $X, ...)
+          - pattern: $C.$M("...".format(...), ...)
+          - pattern: $C.$M("..." + $X, ...)
+          - pattern: $C.$M($X + "...", ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: '^(execute|executemany|executescript|execute_fetchall|fetchone|fetchall|execute_returning|execute_returning_all)$'
+
+  # Form 2: formatted SQL text anywhere (built in one module, run in another).
+  - id: sql-formatted
+    languages: [python]
+    severity: WARNING
+    message: SQL text built by formatting
+    patterns:
+      - pattern-either:
+          - pattern: f"..."
+          - pattern: '"..." % $X'
+          - pattern: '"...".format(...)'
+          - pattern: '"..." + $X'
+      - pattern-regex: '[fFrRbBuU]{0,2}("""|''''''|"|'')\s*(SELECT\s+(DISTINCT\s+)?[\w*.({]|INSERT\s+(OR\s+\w+\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w{}.]+\s+SET\s|DELETE\s+FROM\s|CREATE\s+(UNIQUE\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s|WITH\s+(RECURSIVE\s+)?\w+\s+AS\s*\()'

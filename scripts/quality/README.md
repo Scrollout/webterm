@@ -179,4 +179,40 @@ Writes `.qa/formal/report.json` (`{protocol, states, distinct, depth, seconds, m
 Each `.tla` header names its design document, its invariants, its bounds and its simplifications (FR-024).
 A counterexample against the current design is a finding: it goes to `deferred-targets.json` (method `formal`), never into a product fix here (FR-031). E.g. `fencing/Finding.cfg`, which `formal.sh` does not run.
 
-The scripts for the later stories (`sql.sh`, `config.sh` and their helpers) are added by that story. Their tasks exist in `Taskfile.yml` already.
+### SQL placement, table ownership and configuration home (User Story 6)
+
+**`sql.sh`**: `qa:sql`. Needs Semgrep 1.189.0 (exit 2 otherwise).
+Scans `gateway/`, `agent/`, `frontend/src/`, `scripts/`, `deploy/` and the root `*.sh` kit scripts with the local rules in `semgrep/sql.yml` (`--metrics=off`, never `--config auto`).
+Then it writes a per-file grep count of database calls, runs `sqlgate.py`, then `sqlowners.py`. About 20 s.
+
+**`semgrep/sql.yml`**: three rules.
+- `sql-call`: a database call (`execute`, `fetchone`, …).
+- `sql-text`: a string literal that starts like an SQL statement, e.g. `"SELECT id FROM hosts"`. Python is matched by AST; TypeScript and shell by text.
+- `sql-formatted`: SQL text built with an f-string, `%`, `.format` or `+`.
+
+**`sqlgate.py`**: the blocking gate, result `sql`.
+- Each site is labelled from `tests/fixtures/quality/sql-homes.json`: in home, outside home or formatted. An exclusive home (`conntypes`) claims its column wherever it appears.
+- Outside-home and formatted sites must be in `sql-baseline.json`, keyed by file, rule, line hash and occurrence. A new one fails; an unused entry is stale (warn).
+- An entry with `defect: true` needs a Deferred target (method `sql`), target `file:rule:line_sha[:12]:occurrence`.
+- Cross-check (SC-011): grep and Semgrep must count the same calls per file. A difference exits 2.
+- Writes `.qa/sql/sites.json` (artifact). The log gets counts only.
+- `--self-test` runs `tests/fixtures/quality/sql-selftest/` (outside → 1, formatted → 1, clean → 0). The cases are copied to a temp folder, because Semgrep skips `tests/` folders.
+
+**`sqlowners.py`**: the table-ownership report, result `sql-owners`, never `fail` (FR-056).
+- Parses each `sql-text` site with sqlglot (SQLite dialect) and compares each write with `tests/fixtures/quality/sql-owners.json`.
+- Findings: `foreign-write`, `unowned`, `unparsed`, in `.qa/sql/owners.json`.
+- Exit 2 if fewer than 95% of SQL texts parse (SC-012). Text built in pieces, e.g. `"SELECT … WHERE " + q`, counts as unparsed.
+- `--propose` prints the writes per table and module, to review the map.
+
+**`config.sh`**: `qa:config`. Needs ruff 0.17.7 (exit 2 otherwise). Runs `confgate.py`. Under 1 s.
+
+**`ruff-config.toml`**: QA-only. Bans `os.environ`, `os.getenv` and their variants outside `gateway/app/config.py` (TID251). It does not change the repo's own lint.
+
+**`confgate.py`**: the blocking gate, result `config`.
+- Each environment read outside `config.py` must be in `config-baseline.json` (file, line hash, occurrence). Each entry names a Deferred target (method `config`).
+- Every name passed to `_str`, `_num` or `_secret` must be in `docs/CONFIGURATION.md` and in `.env.example` or `.env.prod.example`, unless `config-homes.json` exempts it with a reason.
+- Writes `.qa/sql/config.json` (artifact).
+- `--self-test` runs `tests/fixtures/quality/config-selftest/` (outside, alias, undoc → 1; clean → 0).
+
+The CI job `sql` runs both self-tests, `sql.sh` and `config.sh`, and uploads the artifact `sql` (14 days).
+`deferred-targets.json` is read from the working tree. Every baseline comes from the base branch, so a PR cannot add a baselined entry for its own run.

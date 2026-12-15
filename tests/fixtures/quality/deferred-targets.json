@@ -58,5 +58,71 @@
     "target": "fencing: lock name trusted after boot",
     "reason": "TLC counterexample (tests/formal/fencing/Finding.cfg): keys.acquire_lock checks the owner and mode of DATA_DIR and .lock only at boot. If they become writable by others while a gateway runs, a third party replaces .lock, and the mode is fixed again, a second gateway can lock the new file and serve the same volume. Closing it needs a product change, e.g. re-checking that the name still points to the locked inode.",
     "issue": null
+  },
+  {
+    "method": "sql",
+    "target": "ownership gate",
+    "reason": "blocking needs table access moved to owner modules, a code change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/backup.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/bootkeys.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/fwddomain.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/hostops.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/mqttlink.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/netnames.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/txhub.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "env read outside config.py: gateway/app/txstore.py",
+    "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "constitution exception list",
+    "reason": "Factor 3 names api.py, but its only read is text inside an install script; 6 real readers (backup, bootkeys, hostops, mqttlink, txhub, txstore) are not named",
+    "issue": null
+  },
+  {
+    "method": "config",
+    "target": "config docs",
+    "reason": "6 variables read by config.py are missing from docs/CONFIGURATION.md (5 agent rate-limit settings and WEBTERM_DATA_DIR); operator docs are a separate change",
+    "issue": null
   }
 ]

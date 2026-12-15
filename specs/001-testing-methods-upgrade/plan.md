@@ -80,7 +80,7 @@ The feature adds six verification methods on top of the existing suite:
 - Job budgets (`timeout-minutes`), so `qa` ends before the existing pipeline: `cov-py` ≤ 40 min (raised from 30 on 2026-12-15: the first CI run on PR #9 hit 30 min at suite 175 of 180; `run-tests.sh` is frozen, so no sharding), `dast` on PRs ≤ 15 min (60 on active runs, T033), `cov-web`, `prop`, `formal` and `sql` ≤ 5 min each.
 - Passive DAST ≤ 5 min.
 - Each formal model ≤ 2 min per change.
-- SQL check ≤ 2 min per change (SC-011); about 1 min measured.
+- SQL check ≤ 2 min per change (SC-011); about 1 min measured. Measured 2026-12-15 (T078): 20 s for the SQL scan and ownership report, 0.2 s for the configuration check. The final rule finds 87 formatted sites, not the 15 of the R15 trial, because it also catches `%` and `+` joins; each is baselined with a reviewed reason.
 
 **Constraints**:
 - Zero diff under the product paths:
