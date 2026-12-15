@@ -1,0 +1,35 @@
+{
+ "groups": [
+  {
+   "tool": "bandit",
+   "rule": "B602",
+   "class": "subprocess",
+   "severity": "high",
+   "file": "gateway/app/demo.py",
+   "new": 1,
+   "baselined": 0
+  },
+  {
+   "tool": "semgrep",
+   "rule": "py-secret-in-log",
+   "class": "secret",
+   "severity": "medium",
+   "file": "gateway/app/demo.py",
+   "new": 0,
+   "baselined": 1
+  },
+  {
+   "tool": "bandit",
+   "rule": "B105",
+   "class": "secret",
+   "severity": "low",
+   "file": "agent/ptyd.py",
+   "new": 0,
+   "baselined": 1
+  }
+ ],
+ "new": 1,
+ "baselined": 2,
+ "stale": 1,
+ "overdue": 0
+}

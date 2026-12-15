@@ -6,6 +6,8 @@
   "prop",
   "fuzz",
   "mut",
+  "sast",
+  "sca",
   "formal",
   "formal-deep",
   "dast",
@@ -214,6 +216,36 @@
     "Suppressed advisories (reviewed)": [
      1,
      1
+    ],
+    "Figures": [
+     9,
+     9
+    ]
+   }
+  },
+  "sast": {
+   "available": true,
+   "tables": {
+    "Findings by rule and file": [
+     3,
+     3
+    ],
+    "Figures": [
+     9,
+     9
+    ]
+   }
+  },
+  "sca": {
+   "available": true,
+   "tables": {
+    "Vulnerable packages": [
+     4,
+     4
+    ],
+    "What was scanned": [
+     4,
+     4
     ],
     "Figures": [
      9,

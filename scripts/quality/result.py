@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 QA_DIR = Path(os.environ.get("QA_DIR", ROOT / ".qa"))
 
 # Order matters: sum.py renders rows in this order (contracts/summary.md).
-METHODS = ("cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep",
+METHODS = ("cov-py", "cov-web", "prop", "fuzz", "mut", "sast", "sca", "formal", "formal-deep",
            "dast", "sql", "sql-owners", "config", "deps", "gate")
 STATUSES = ("pass", "fail", "warn", "skip")
 FIELDS = {"v", "method", "status", "headline", "metrics", "baseline", "artifact",

@@ -1,0 +1,238 @@
+# Project security rules for qa:sast (spec 003, T007, research R3, FR-003).
+# Run offline: semgrep scan --metrics=off --config scripts/quality/semgrep/security.yml
+# Bandit covers the generic Python checks; these rules cover the frontend (XSS sinks, secrets,
+# weak randomness) and project patterns Bandit cannot see.
+# Every rule has metadata.class (FR-003 class), metadata.severity (gate severity, research R2)
+# and metadata.fix (what to change). Each has a planted positive and negative case in
+# tests/fixtures/quality/sast-plants/ (SC-001).
+rules:
+  # ---------- frontend: XSS sinks ----------
+  - id: xss-dangerously-set-inner-html
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: React renders this HTML string without escaping. Attacker-controlled text becomes script.
+    metadata:
+      class: xss
+      severity: medium
+      fix: Render text as children, or pass the HTML through a sanitiser (e.g. DOMPurify) first.
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+
+  - id: xss-inner-html-assign
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Assigning to innerHTML or outerHTML parses the string as HTML. Untrusted text becomes script.
+    metadata:
+      class: xss
+      severity: medium
+      fix: Use textContent, or build nodes with createElement; sanitise if HTML is required.
+    patterns:
+      - pattern-either:
+          - pattern: $E.innerHTML = $V
+          - pattern: $E.outerHTML = $V
+          - pattern: $E.insertAdjacentHTML($P, $V)
+      - pattern-not: $E.innerHTML = "..."
+      - pattern-not: $E.outerHTML = "..."
+      - pattern-not: $E.innerHTML = ''
+      - pattern-not: $E.insertAdjacentHTML($P, "...")
+
+  - id: xss-document-write
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: document.write inserts raw HTML into the page.
+    metadata:
+      class: xss
+      severity: medium
+      fix: Build the content with DOM APIs (createElement, textContent).
+    pattern-either:
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+
+  - id: code-eval
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: This runs a string as code. Untrusted input in the string becomes script.
+    metadata:
+      class: injection
+      severity: medium
+      fix: Remove eval; parse data with JSON.parse; pass a function, not a string, to setTimeout/setInterval.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+
+  - id: window-open-no-noopener
+    languages: [typescript, javascript]
+    severity: INFO
+    message: window.open without noopener gives the new page access to window.opener (reverse tabnabbing).
+    metadata:
+      class: xss
+      severity: low
+      fix: Pass 'noopener,noreferrer' as the third argument, or set newWindow.opener = null.
+    patterns:
+      - pattern: window.open($URL, ...)
+      - pattern-not: window.open($URL, $T, "=~/noopener/")
+      - pattern-not: window.open($URL, $T, `=~/noopener/`)
+
+  - id: location-assign-variable
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Navigation to a computed URL. A 'javascript:' URL from untrusted data runs script (open redirect / XSS).
+    metadata:
+      class: xss
+      severity: medium
+      fix: Allow only relative paths or an allow-listed origin before navigating; reject 'javascript:' URLs.
+    patterns:
+      - pattern-either:
+          - pattern: window.location = $V
+          - pattern: window.location.href = $V
+          - pattern: location.href = $V
+          - pattern: window.location.assign($V)
+          - pattern: window.location.replace($V)
+          - pattern: location.assign($V)
+          - pattern: location.replace($V)
+      - pattern-not: window.location = "..."
+      - pattern-not: window.location.href = "..."
+      - pattern-not: location.href = "..."
+      - pattern-not: $L.assign("...")
+      - pattern-not: $L.replace("...")
+      # a value that starts with a fixed relative path ('/x' + id, `/x?${q}`) cannot leave the origin
+      - pattern-not-regex: (location(\.href)?\s*=|\.(assign|replace)\()\s*[`'"]/(?![/\\])
+
+  - id: postmessage-wildcard
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: postMessage with target origin "*" sends the data to any page in that window.
+    metadata:
+      class: xss
+      severity: medium
+      fix: Pass the exact expected origin (e.g. window.location.origin) as the target origin.
+    pattern: $W.postMessage($MSG, "*", ...)
+
+  # ---------- frontend: secrets and randomness ----------
+  - id: frontend-secret-literal
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: A string that looks like a credential is in the frontend source. Anyone who loads the page can read it.
+    metadata:
+      class: secret
+      severity: high
+      fix: Remove the value from the source; fetch it from the gateway after login, and rotate the exposed credential.
+    pattern-either:
+      - patterns:
+          - pattern: '"$S"'
+          - metavariable-regex:
+              metavariable: $S
+              regex: ^(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/=]{40,})
+      - patterns:
+          - pattern-either:
+              - pattern: const $K = "$S"
+              - pattern: let $K = "$S"
+              - pattern: var $K = "$S"
+              - pattern: '{..., $K: "$S", ...}'
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)^(.*_)?(secret|token|password|passwd|api_?key|private_?key|client_?secret)$
+          - metavariable-regex:
+              metavariable: $S
+              regex: ^[A-Za-z0-9+/_=.-]{16,}$
+
+  - id: insecure-random-token
+    languages: [typescript, javascript]
+    severity: INFO
+    message: Math.random is predictable. It must not make tokens, nonces or ids that guard access.
+    metadata:
+      class: crypto
+      severity: low
+      fix: Use crypto.getRandomValues or crypto.randomUUID.
+    pattern-either:
+      - pattern: Math.random().toString(...)
+      - patterns:
+          - pattern-either:
+              - pattern: const $K = <... Math.random() ...>
+              - pattern: let $K = <... Math.random() ...>
+              - pattern: $O.$K = <... Math.random() ...>
+          - metavariable-regex:
+              metavariable: $K
+              regex: (?i)(token|nonce|secret|session|key|id)$
+
+  # ---------- project patterns (Python) ----------
+  - id: py-secret-in-log
+    languages: [python]
+    severity: WARNING
+    message: A secret-named value goes to the log. Logs are read by more people than the secret is meant for.
+    metadata:
+      class: secret
+      severity: medium
+      fix: Log that the value exists or its last 4 characters, never the value itself.
+    patterns:
+      - pattern-either:
+          - pattern: $LOG.$M(..., $X, ...)
+          - pattern: $LOG.$M(..., f"...{$X}...", ...)
+          - pattern: $LOG.$M(..., "..." % $X, ...)
+          - pattern: print(..., $X, ...)
+          - pattern: print(..., f"...{$X}...", ...)
+      - metavariable-regex:
+          metavariable: $LOG
+          regex: ^(log|logger|logging|_log|_logger|LOG|LOGGER)$|^print$
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^[\w.\[\]'"]*(password|passwd|secret|token|api_?key|private_?key)\w*['"\]]*$
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^(?!.*(_len|_count|_id|_name|_path|_file|_type|_ttl|_age|_exp|_hash|_present|_set)$)
+
+  - id: agent-shell-true
+    languages: [python]
+    severity: ERROR
+    message: The host agent runs a command through a shell. Any untrusted part of the command can run other commands as the agent user.
+    metadata:
+      class: subprocess
+      severity: high
+      fix: Pass an argument list and drop the shell option; quote with shlex.quote only where a shell is unavoidable.
+      # Semgrep matches paths.include against target-relative paths, so sastgate.py applies this.
+      only_under: agent/
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+
+  - id: py-path-from-request
+    languages: [python]
+    severity: ERROR
+    message: A file path is built from request data. '../' or an absolute path reads or writes files outside the intended folder.
+    metadata:
+      class: path
+      severity: high
+      fix: Resolve the path and check it stays under the allowed root (Path.resolve().is_relative_to(root)), or map ids to paths server-side.
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.query_params
+      - pattern: $REQ.path_params
+      - pattern: $REQ.headers
+      - pattern: $REQ.cookies
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.form()
+      - patterns:
+          - pattern-inside: |
+              @$APP.$METHOD(...)
+              async def $F(..., $P: str, ...): ...
+          - focus-metavariable: $P
+      - patterns:
+          - pattern-inside: |
+              @$APP.$METHOD(...)
+              def $F(..., $P: str, ...): ...
+          - focus-metavariable: $P
+    pattern-sanitizers:
+      - pattern: secure_filename(...)
+      - pattern: int(...)
+    pattern-sinks:
+      - pattern: open($X, ...)
+      - pattern: io.open($X, ...)
+      - pattern: Path($X, ...)
+      - pattern: pathlib.Path($X, ...)
+      - pattern: os.path.join(..., $X, ...)
+      - pattern: FileResponse($X, ...)
+      - pattern: shutil.$F($X, ...)
+      - pattern: os.remove($X)
+      - pattern: os.unlink($X)

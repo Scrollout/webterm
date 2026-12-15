@@ -1,0 +1,58 @@
+{
+ "scans": {
+  "pip": "ok",
+  "npm": "ok",
+  "image": "not_run",
+  "npm_dev": "ok"
+ },
+ "findings": [
+  {
+   "ecosystem": "pip",
+   "package": "demo-http",
+   "version": "1.0.0",
+   "id": "PYSEC-2099-1",
+   "aliases": [
+    "CVE-2099-0001"
+   ],
+   "severity": "high",
+   "fixed_in": "1.0.1",
+   "title": "Synthetic HTTP flaw",
+   "suppressed": false
+  },
+  {
+   "ecosystem": "npm",
+   "package": "demo-utils",
+   "version": "4.0.0",
+   "id": "GHSA-jjjj-mmmm-pppp",
+   "aliases": [],
+   "severity": "medium",
+   "fixed_in": null,
+   "title": "Synthetic prototype pollution",
+   "suppressed": false
+  },
+  {
+   "ecosystem": "pip",
+   "package": "demo-template",
+   "version": "3.0.0",
+   "id": "PYSEC-2099-2",
+   "aliases": [],
+   "severity": "high",
+   "fixed_in": "3.0.1",
+   "title": "Synthetic template flaw",
+   "suppressed": true
+  },
+  {
+   "ecosystem": "npm-dev",
+   "package": "demo-bundler",
+   "version": "2.0.0",
+   "id": "GHSA-dddd-eeee-vvvv",
+   "aliases": [
+    "CVE-2099-0001"
+   ],
+   "severity": "critical",
+   "fixed_in": "2.0.1",
+   "title": "Synthetic command injection in a build tool",
+   "suppressed": false
+  }
+ ]
+}

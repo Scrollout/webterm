@@ -47,11 +47,15 @@ class Malformed(ValueError):
     """The suppression file breaks its format: the scan must not run with it."""
 
 
-def suppressions(today=None, text=None):
-    """Return (applied, expired) entries of the reviewed suppression file. Raise Malformed."""
+def suppressions(today=None, text=None, path=SUPPRESSIONS, ecosystems=("pip",), id_re=None):
+    """Return (applied, expired) entries of the reviewed suppression file. Raise Malformed.
+
+    Spec 003 (T017) reuses this for sca-suppressions.json with its own ecosystems and id rule;
+    the defaults keep the spec 002 behaviour (pip only, CVE/GHSA/PYSEC ids)."""
     today = (today or dt.datetime.now(dt.timezone.utc).date()).isoformat()
+    id_re = id_re or _ID
     try:
-        data = json.loads(text if text is not None else basefile.read(SUPPRESSIONS, True))
+        data = json.loads(text if text is not None else basefile.read(path, True))
     except basefile.BaseFileError as e:
         if e.code == 1:
             return [], []  # no suppression file: nothing is skipped
@@ -62,15 +66,16 @@ def suppressions(today=None, text=None):
         raise Malformed("suppression file must be a list")
     applied, expired = [], []
     for n, e in enumerate(data, 1):
-        ok = (isinstance(e, dict) and e.get("ecosystem") == "pip"
+        ok = (isinstance(e, dict) and e.get("ecosystem") in ecosystems
               and isinstance(e.get("package"), str) and re.match(r"^[A-Za-z0-9._-]{1,80}$", e["package"])
-              and isinstance(e.get("id"), str) and _ID.match(e["id"])
-              and all(isinstance(a, str) and _ID.match(a) for a in e.get("aliases") or [])
+              and isinstance(e.get("id"), str) and id_re.match(e["id"])
+              and all(isinstance(a, str) and id_re.match(a) for a in e.get("aliases") or [])
               and isinstance(e.get("reason"), str) and len(e["reason"].strip()) >= 20
               and isinstance(e.get("reviewer"), str) and e["reviewer"].strip()
               and all(isinstance(e.get(k), str) and _DAY.match(e[k]) for k in ("added", "review_by")))
         if not ok:
-            raise Malformed(f"entry {n} is malformed (pip only; id, reason >= 20 chars, reviewer, dates)")
+            raise Malformed(f"entry {n} is malformed ({'/'.join(ecosystems)} only; "
+                            "id, reason >= 20 chars, reviewer, dates)")
         (expired if e["review_by"] < today else applied).append(e)
     return applied, expired
 

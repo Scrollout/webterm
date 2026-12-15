@@ -296,9 +296,37 @@ def sec_deps(res, qa):
             table("Suppressed advisories (reviewed)", ("Ecosystem", "Package", "Advisory", "Review by"), supp)]
 
 
+SEV_ORDER = ("critical", "high", "medium", "low", "unknown")
+
+
+def sec_sast(res, qa):
+    # counts per rule and file only: no line, no code (spec 003 FR-016)
+    d = _detail(qa, "sast/report.json", dict)
+    rows = [[_str(g.get("severity")), _str(g.get("rule")), _str(g.get("class")), _str(g.get("file")),
+             _num(g.get("new")), _num(g.get("baselined"))] for g in _items(d, "groups")]
+    rows.sort(key=lambda r: (-(r[4] or 0), SEV_ORDER.index(r[0]) if r[0] in SEV_ORDER else 9, r[1] or "", r[3] or ""))
+    return [table("Findings by rule and file", ("Severity", "Rule", "Class", "File", "New", "Baselined"),
+                  rows, 25, "sast")]
+
+
+def sec_sca(res, qa):
+    d = _detail(qa, "sca/report.json", dict)
+    rows = [[_str(f.get("severity")), _str(f.get("ecosystem")), _str(f.get("package")), _str(f.get("version")),
+             _str(f.get("id")), _str(f.get("fixed_in")) or "no fix yet", "yes" if f.get("suppressed") is True else "no"]
+            for f in _items(d, "findings")]
+    rows.sort(key=lambda r: (r[6] == "yes", SEV_ORDER.index(r[0]) if r[0] in SEV_ORDER else 9,
+                             r[5] == "no fix yet", r[1] or "", r[2] or "", r[4] or ""))
+    scans = d.get("scans") if isinstance(d.get("scans"), dict) else {}
+    return [table("Vulnerable packages", ("Severity", "Ecosystem", "Package", "Version", "Advisory", "Fixed in",
+                                          "Suppressed"), rows, 25, "sca-report"),
+            table("What was scanned", ("Scan", "State"),
+                  [[k, _str(scans.get(k))] for k in ("pip", "npm", "npm_dev", "image") if _str(scans.get(k))])]
+
+
 SECTIONS = {"cov-py": sec_cov_py, "cov-web": sec_cov_web, "prop": sec_prop, "formal": _formal,
             "formal-deep": _formal, "dast": sec_dast, "sql": sec_sql, "sql-owners": sec_sql_owners,
-            "config": sec_config, "fuzz": sec_fuzz, "mut": sec_mut, "deps": sec_deps}
+            "config": sec_config, "fuzz": sec_fuzz, "mut": sec_mut, "deps": sec_deps,
+            "sast": sec_sast, "sca": sec_sca}
 
 
 # ---------------------------------------------------------------- debt (FR-014, research R6)
@@ -418,10 +446,111 @@ def build_debt(stale, today, repo=ROOT, ref=None, read=None):
 PRIORITY = {"high": 0, "medium": 1, "low": 2}
 KIND_ORDER = {"product bug": 0, "test gap": 1, "design debt": 2}
 METHOD_NAME = {"dast": "Live security scan", "prop": "Property tests", "formal": "Formal model",
-               "sql": "SQL checks", "config": "Config checks", "fuzz": "Fuzzing", "mut": "Mutation tests"}
+               "sql": "SQL checks", "config": "Config checks", "fuzz": "Fuzzing", "mut": "Mutation tests",
+               "sast": "Source code security scan", "sca": "Dependency scan"}
 
 
-def build_findings(read=None):
+CLASS_WHAT = {"injection": "untrusted input could change a query or run as code",
+              "path": "a file path could leave its intended folder",
+              "deserialisation": "untrusted data could be turned into objects",
+              "crypto": "weak or missing cryptography", "secret": "a secret in the code or in the logs",
+              "subprocess": "a command could run with untrusted parts", "xss": "untrusted text could run as script in the browser",
+              "other": "a risky pattern"}
+
+
+def _sast_fixes():
+    """Fix text per rule: sast-config.json (Bandit) and the Semgrep rule metadata."""
+    try:
+        import sastgate  # local import: only the findings rows need it
+        cfg = json.loads((ROOT / sastgate.CONFIG).read_text(encoding="utf-8"))
+        fixes = dict(cfg.get("fix") or {})
+        fixes.update({k: v["fix"] for k, v in sastgate._rule_meta().items() if v.get("fix")})
+        return fixes
+    except (OSError, ValueError, ImportError):
+        return {}
+
+
+_CELL = []
+
+
+def _part(v):
+    """A detail-file value used inside a generated sentence: it must pass, on its own, every check a
+    table cell passes (schema cell and the secret patterns). A path or token in the middle of a
+    sentence would escape the start-of-value checks, so each part is checked before it is joined."""
+    if not isinstance(v, str) or not v.strip():
+        return None
+    if not _CELL:
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        _CELL.append((Checker(schema), schema["$defs"]["cell"]))
+    c, cell = _CELL[0]
+    return v if safe(v) and c.ok(v, cell) and "/" not in v.replace("gateway/app/", "").replace("frontend/src/", "") \
+        .replace("agent/", "") else None
+
+
+def _file_part(v):
+    return v if isinstance(v, str) and re.match(r"^(gateway/app|agent|frontend/src)/[A-Za-z0-9_./-]{1,200}$", v) \
+        and ".." not in v and safe(v) else None
+
+
+def method_findings(qa: Path):
+    """Generated rows (spec 003 T023): C-nn per SAST rule and file, S-nn per open SCA advisory.
+    SCA rows group the packages one advisory hits (an OS library is often split in several packages).
+    Priority follows severity; an advisory without a fix drops one level, as nothing can be done yet."""
+    rows = []
+    sast = _load_json(qa / "sast" / "report.json")
+    fixes = _sast_fixes()
+    groups = sorted(_items(sast, "groups"), key=lambda g: (PRIORITY.get(g.get("severity"), 3), str(g.get("rule")),
+                                                           str(g.get("file"))))
+    for n, g in enumerate(groups, 1):
+        sev, rule, file = g.get("severity"), _part(g.get("rule")), _file_part(g.get("file"))
+        cls = g.get("class") if g.get("class") in CLASS_WHAT else "other"
+        if sev not in PRIORITY or not rule or not file:
+            continue
+        cnt = (_num(g.get("new")) or 0) + (_num(g.get("baselined")) or 0)
+        state = f"{_num(g.get('new')) or 0} new, {_num(g.get('baselined')) or 0} known (baselined)"
+        rows.append([sev, "product bug",
+                     f"{rule}: {CLASS_WHAT.get(cls, CLASS_WHAT['other'])} ({cnt} place{'s' if cnt != 1 else ''}; {state}).",
+                     (fixes.get(rule) or "See the rule documentation.") + " Run task qa:sast to see the lines.",
+                     METHOD_NAME["sast"], f"C-{n:02d}", f"{rule} in {file}", file,
+                     f"Security weakness class: {cls}."])
+    sca = _load_json(qa / "sca" / "report.json")
+    adv = {}
+    for f in _items(sca, "findings"):
+        eco, vid, pkg = f.get("ecosystem"), _part(f.get("id")), _part(f.get("package"))
+        if f.get("suppressed") is True or eco not in ("pip", "npm", "npm-dev", "image") or not vid or not pkg:
+            continue
+        k = (eco, vid, _part(f.get("version")), _part(f.get("fixed_in")))
+        sev = f.get("severity") if f.get("severity") in SEV_ORDER else "unknown"
+        a = adv.setdefault(k, {"sev": sev, "pk": [], "title": _part(f.get("title"))})
+        a["pk"].append(pkg)
+    order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "unknown": 4}
+    keys = sorted(adv, key=lambda k: (k[3] is None, order.get(adv[k]["sev"], 5), k[0] or "", k[1]))
+    lower = {"high": "medium", "medium": "low", "low": "low"}
+    for n, k in enumerate(keys, 1):
+        eco, vid, ver, fixed = k
+        a = adv[k]
+        sev = a["sev"]
+        prio = "high" if sev in ("critical", "high") else "medium" if sev == "medium" else "low"
+        if sev == "unknown" and fixed:
+            prio = "high"
+        if not fixed:
+            prio = lower[prio]
+        if eco == "npm-dev":  # build tool (FR-009a): not shipped, one level lower
+            prio = lower[prio]
+        pk = sorted(set(a["pk"]))
+        where = f"{', '.join(pk[:6])}{' and ' + str(len(pk) - 6) + ' more' if len(pk) > 6 else ''} {ver or ''} ({eco})"
+        fix = (f"Upgrade to {fixed}." if eco not in ("image", "npm-dev") else
+               f"Upgrade the build tool to {fixed} in frontend/package.json." if eco == "npm-dev" else f"Rebuild the image with {fixed} or later.") if fixed \
+            else "No fix released yet: keep the package; the weekly scan shows when a fix exists."
+        title = re.sub(r"[<>`\n]", "'", a["title"] or "known vulnerability")[:200].rstrip(".")
+        rows.append([prio, "product bug", f"{vid} ({sev}): {title}.", fix,
+                     METHOD_NAME["sca"], f"S-{n:02d}", f"{vid} in {pk[0]}", where.strip(),
+                     f"Known vulnerability in a frontend build tool (not shipped; runs on developer machines and in CI), severity {sev}."
+                     if eco == "npm-dev" else f"Known vulnerability in a shipped package, severity {sev}."])
+    return rows
+
+
+def build_findings(read=None, qa=None):
     """Known problems in plain words (FR-021): deferred targets that carry priority, problem and fix."""
     read = read or (lambda name: basefile.read(FIX + name, True))
     try:
@@ -435,7 +564,7 @@ def build_findings(read=None):
         problem, fix = _reviewed(e.get("problem")), _reviewed(e.get("fix"))
         if not problem or not fix:
             continue
-        fid = e.get("id") if isinstance(e.get("id"), str) and re.match(r"^[FGD]-\d{2}$", e["id"]) else None
+        fid = e.get("id") if isinstance(e.get("id"), str) and re.match(r"^[FGDCS]-\d{2,3}$", e["id"]) else None
         rows.append([e["priority"], e["kind"], problem, fix, METHOD_NAME.get(e.get("method"), _str(e.get("method"))),
                      fid, _reviewed(e.get("title"), 80), _reviewed(e.get("where")), _reviewed(e.get("impact"))])
     # one row per distinct problem: same problem and fix from several targets are merged
@@ -444,6 +573,8 @@ def build_findings(read=None):
         if (r[2], r[3]) not in seen:
             seen.add((r[2], r[3]))
             out.append(r)
+    # generated rows come after the reviewed ones, each in its own stable order (spec 003 T023)
+    out += [r for r in method_findings(qa) if r[5] and re.match(r"^[CS]-\d{2,3}$", r[5])] if qa else []
     return table("What needs fixing", FINDING_COLS, out)
 
 
@@ -606,7 +737,7 @@ def build(qa: Path, workflow: str):
     data = {"v": 1, "workflow": workflow, "run": _run_info(rows), "status": status, "overview": overview,
             "sections": sections, "debt": build_debt(_stale_counts(rows, qa), dt.datetime.now(dt.timezone.utc).date()),
             "compare": {"main_run": None, "main_date": None, "reason": None}, "withheld": 0,
-            "findings": build_findings()}
+            "findings": build_findings(qa=qa)}
     if workflow == "qa":
         data["weekly"] = _weekly(qa, dt.datetime.now(dt.timezone.utc).date())
     main, reason = _load_main(qa)
@@ -863,7 +994,9 @@ WHAT = {"cov-py": "Share of backend code that the tests run", "cov-web": "Share 
         "mut": "Do tests notice small deliberate code changes?", "formal": "Lock, lease and session logic proved with TLA+",
         "formal-deep": "Same models, larger state space", "dast": "Attacks and API checks against the running app",
         "sql": "SQL queries built safely", "sql-owners": "Which module writes which database table",
-        "config": "Settings read only through config.py", "deps": "Known vulnerabilities in packages",
+        "config": "Settings read only through config.py", "deps": "Known vulnerabilities in QA tool packages",
+        "sast": "Security bugs in the source code (Bandit, project rules)",
+        "sca": "Known vulnerabilities in the packages the product ships",
         "gate": "All release checks together"}
 VERDICT = {"pass": "OK", "warn": "Known issues, nothing new", "fail": "ACTION NEEDED", "skip": "Not run"}
 SEV = {"high": "High", "medium": "Medium", "low": "Low"}
@@ -891,10 +1024,17 @@ def findings_doc(data):
     b.append(("h2", "3. Findings to fix"))
     if not fix:
         b.append(("p", "No product findings."))
+    # generated low-priority rows (spec 003: C-nn, S-nn) go in one table, so the blocks stay readable
+    minor = [x for x in fix if x[0] == "low" and (x[5] or "")[:1] in ("C", "S")]
     for x in fix:
+        if x in minor:
+            continue
         b.append(("h3", f"{x[5] or '?'} · {SEV.get(x[0], x[0])} · {x[6] or x[2]}"))
         b.append(("list", [("What", x[2]), ("Where", x[7] or "not recorded"), ("Impact", x[8] or "not recorded"),
                            ("Fix", x[3]), ("Found by", x[4] or "")]))
+    if minor:
+        b.append(("h3", f"Low priority ({len(minor)})"))
+        b.append(("table", (("ID", "Item", "Where", "Fix"), [[x[5], x[2], x[7] or "", x[3]] for x in minor])))
     for title, group in (("4. Test gaps", gaps), ("5. Design debt", debt)):
         b.append(("h2", title))
         b.append(("table", (("ID", "Item", "Where", "Fix"),
@@ -902,6 +1042,8 @@ def findings_doc(data):
                  else ("p", "None."))
     b += [("h2", "6. Sources"),
           ("p", "Known problems: tests/fixtures/quality/deferred-targets.json (reviewed). "
+                "C-nn rows: the source code security scan (counts per rule and file; lines: task qa:sast). "
+                "S-nn rows: the dependency scan (sca-report.html in the sca-report artifact). "
                 "Figures: the method results of this run. Full tables: report.html in the same folder."),
           ("p", f"{FOOTER} {VERSION}.")]
     return b

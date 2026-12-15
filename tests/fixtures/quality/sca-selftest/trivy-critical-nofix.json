@@ -1,0 +1,1 @@
+{"SchemaVersion": 2, "ArtifactName": "selftest", "Results": [{"Target": "selftest (debian 13)", "Class": "os-pkgs", "Vulnerabilities": [{"VulnerabilityID": "CVE-2099-0004", "PkgName": "libdemo", "InstalledVersion": "1.2.3-1", "Severity": "CRITICAL", "Title": "Synthetic library flaw"}]}]}

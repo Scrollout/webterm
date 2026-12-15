@@ -48,8 +48,8 @@ jobs:
       - name: CVEs in the QA Python pins (pip-audit)
         run: |
           mkdir -p .qa/deps
-          # why: pip-audit is the audit tool security-scan.yml already uses; pinned to one version here.
-          python3 -m pip install --quiet pip-audit==2.10.1
+          # pip-audit comes from the hashed QA pins (spec 003 T021, constitution IV)
+          python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
           # spec 002 FR-020: reviewed suppressions from the base branch; expired entries are not applied
           ignore=$(python3 scripts/quality/deps_report.py --pip-ignore-args)
           # shellcheck disable=SC2086 # one word per --ignore-vuln argument
@@ -100,6 +100,60 @@ jobs:
         with:
           name: qa-result-deps
           path: .qa/qa-result-deps.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+  # spec 003 US2: SCA of the shipped packages, including the product image built from this
+  # commit (FR-009, FR-015). Same steps as the sca job in qa.yml. No secrets.
+  sca:
+    name: Dependency vulnerabilities, product (SCA)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      QA_PY: python3
+      QA_SCA_IMAGE: '1'
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: QA dependencies (pip-audit; hashed)
+        run: python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
+      - name: SCA gate self-test
+        run: python3 scripts/quality/scagate.py --self-test
+      - name: SCA (lock files and product image)
+        run: sh scripts/quality/sca.sh
+      - name: Upload SCA report (plain HTML)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sca-report
+          path: |
+            .qa/sca/report.json
+            .qa/sca/sca-report.html
+          retention-days: 30
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-sca
+          path: .qa/qa-result-sca.json
           retention-days: 14
           if-no-files-found: ignore
           include-hidden-files: true
@@ -296,7 +350,7 @@ jobs:
 
   sum:
     name: Summary
-    needs: [deps, fuzz, triage-audit, mut, formal-deep]
+    needs: [deps, sca, fuzz, triage-audit, mut, formal-deep]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: always()
@@ -329,7 +383,7 @@ jobs:
   # sealed corpus, crashes.json, mutation diffs (*.jsonl) or TLC traces. Not a required check.
   report:
     name: Quality report
-    needs: [deps, fuzz, triage-audit, mut, formal-deep]
+    needs: [deps, sca, fuzz, triage-audit, mut, formal-deep]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -374,6 +428,11 @@ jobs:
           pattern: deps
           path: .qa/deps
           merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sca-report
+          path: .qa/sca
+          merge-multiple: true
       - name: Open fuzz triage issues (numbers only)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -388,6 +447,9 @@ jobs:
         run: sh scripts/quality/report_fetch.sh qa-weekly.yml report-main
       - name: Build the report and run the leak check
         run: sh scripts/quality/report.sh --workflow qa-weekly
+      - name: Quality at a glance (spec 003 FR-021a)
+        if: always()
+        run: python3 scripts/quality/glance.py --dir .qa
       - name: Report figures match the results (SC-003)
         run: python3 scripts/quality/report.py --cross-check .qa
       - name: Upload report

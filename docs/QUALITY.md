@@ -21,7 +21,7 @@ Each run ends with one **summary table** on the run page: one row per check, at 
 | Result | counts only, e.g. "0 new · 111 baselined · 2473 sites" |
 | Report | the artifact that holds the detail, or "sealed" |
 
-Logs and the summary hold progress and counts only. Detail goes to artifacts. Sensitive detail (DAST reports, fuzz inputs) is sealed.
+Logs and the summary hold progress and counts only. Detail goes to artifacts. Fuzz inputs are sealed. The DAST and SCA reports are plain HTML artifacts. SAST lines and code stay local.
 
 ## Run the checks locally
 
@@ -78,9 +78,26 @@ Results go to `.qa/qa-result-<method>.json`. Detail goes to `.qa/<method>/`.
 
 - **Answers:** does the running app refuse cross-account access, missing permissions and malformed requests?
 - **Runs:** `scripts/quality/dast.sh`. It builds the image from the checkout and runs it on an internal Docker network with no route out. Then the authorization probes, the WebSocket probes, ZAP and Schemathesis run against it.
-- **Depth:** PRs run passive and report only. `main`, tags and manual runs with `depth=active` run the active scan and seal the report.
+- **Depth:** PRs run passive and report only. `main`, tags and manual runs with `depth=active` run the active scan. Every run uploads a plain `security-report.html` (artifact `security-scan`).
 - **Fails when (active):** any open high, an authorization high or an unbaselined server error.
 - **Handle a finding:** reproduce it on a local disposable instance (`task qa:dast:active`). A real one follows `SECURITY.md`. A false positive goes to `dast-suppressions.json` with a reason.
+
+### Source code security, SAST (`task qa:sast`, job "Source code security (SAST)")
+
+- **Answers:** does the code have known security bug patterns: injection, path traversal, unsafe deserialisation, weak crypto, hard-coded secrets, shell commands, XSS sinks?
+- **Runs:** `scripts/quality/sast.sh`. Bandit on `gateway/app` and `agent/ptyd.py`, and 12 project Semgrep rules (`scripts/quality/semgrep/security.yml`) on `gateway/app`, `agent` and `frontend/src`. Offline. About 15 s.
+- **Read locally:** `.qa/sast/sast-report.html` lists each finding with file, line, code, what is wrong and how to fix it.
+- **Read in CI:** counts per rule and file only. Lines and code never leave your machine (spec 003 FR-016).
+- **Fails when:** a new high or medium finding appears. A new low finding, a stale baseline entry or an overdue review warns.
+- **Handle a finding:** fix the code. If the finding is safe, add its key to `tests/fixtures/quality/sast-baseline.json` with a reason, reviewer and review date. The gate reads the baseline from the base branch, so a PR cannot accept its own findings.
+
+### Dependency vulnerabilities, product SCA (`task qa:sca`, job "Dependency vulnerabilities, product (SCA)")
+
+- **Answers:** do the packages the product ships have known vulnerabilities?
+- **Runs:** `scripts/quality/sca.sh`. pip-audit on `gateway/requirements.lock` (severity from OSV), `npm audit --omit=dev` on the frontend, and a full `npm audit` for the frontend build tools (vite, vitest, esbuild …), listed apart. On `main`, tags and the weekly run (`QA_SCA_IMAGE=1` locally) it also builds the product image and scans it with Trivy. Other runs scan the published upstream image (`ghcr.io/sm26449/webterm:latest`) instead; those advisories warn only, because that image is not the commit under test.
+- **Read:** `.qa/sca/sca-report.html` (CI artifact `sca-report`, plain HTML): package, installed version, advisory, fixed version.
+- **Fails when:** a critical or high advisory has a fixed version. Other advisories, any build-tool advisory, a scan that got no data ("not measured") and an expired suppression warn. Build tools never block: they do not ship, but they run on developer machines and in CI.
+- **Handle a finding:** upgrade the package (for the image: rebuild on a patched base). If it cannot affect the product, add a reviewed entry to `tests/fixtures/quality/sca-suppressions.json`. An entry past its review date stops applying.
 
 ### SQL placement (`task qa:sql`, job "SQL placement and configuration home")
 
@@ -105,7 +122,7 @@ Results go to `.qa/qa-result-<method>.json`. Detail goes to `.qa/<method>/`.
 
 ### Dependency vulnerabilities (weekly job)
 
-- **Answers:** do the pinned QA tools have known vulnerabilities? Product dependencies keep their existing scans.
+- **Answers:** do the pinned QA tools have known vulnerabilities? The product's own packages are covered by SCA above.
 - **Handle a finding:** update the pin and its hash in `scripts/quality/requirements.txt`.
 
 ## OWASP coverage

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sca-report.schema.json",
+  "title": "SCA detail (plain)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "scans"
+  ],
+  "properties": {
+    "scans": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pip": {
+          "enum": [
+            "ok",
+            "not_measured",
+            "not_run"
+          ]
+        },
+        "npm": {
+          "enum": [
+            "ok",
+            "not_measured",
+            "not_run"
+          ]
+        },
+        "image": {
+          "enum": [
+            "ok",
+            "not_measured",
+            "not_run",
+            "upstream"
+          ]
+        },
+        "npm_dev": {
+          "enum": [
+            "ok",
+            "not_measured",
+            "not_run"
+          ]
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ecosystem",
+          "package",
+          "version",
+          "id",
+          "severity",
+          "fixed_in",
+          "suppressed"
+        ],
+        "properties": {
+          "ecosystem": {
+            "enum": [
+              "pip",
+              "npm",
+              "npm-dev",
+              "image"
+            ]
+          },
+          "package": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{3,60}$"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ]
+          },
+          "fixed_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "suppressed": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

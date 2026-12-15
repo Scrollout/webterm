@@ -1,0 +1,11 @@
+[
+ {"ecosystem": "pip", "package": "demo-template", "id": "PYSEC-2099-2", "aliases": ["GHSA-2345-6789-cfgh"],
+  "reason": "Synthetic: the vulnerable template feature is never used by the product.",
+  "reviewer": "mariusgologan", "added": "2026-12-15", "review_by": "2027-06-01"},
+ {"ecosystem": "pip", "package": "demo-markup", "id": "CVE-2099-0003",
+  "reason": "Synthetic: this review date has passed, so the entry must not apply.",
+  "reviewer": "mariusgologan", "added": "2026-06-01", "review_by": "2026-12-01"},
+ {"ecosystem": "image", "package": "libdemo", "id": "DSA-9999-1",
+  "reason": "Synthetic: a distribution id must be accepted by the suppression format.",
+  "reviewer": "mariusgologan", "added": "2026-12-15", "review_by": "2027-06-01"}
+]

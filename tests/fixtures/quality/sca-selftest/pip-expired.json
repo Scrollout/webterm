@@ -1,0 +1,1 @@
+{"dependencies": [{"name": "demo-markup", "version": "1.1.0", "vulns": [{"id": "CVE-2099-0003", "fix_versions": ["1.1.2"], "aliases": [], "description": "Synthetic advisory."}]}], "fixes": []}
