@@ -36,7 +36,7 @@ description: "Tasks for SAST and SCA testing methods"
 
 ### Tests
 
-- [ ] T005 [P] [US1] Create `tests/fixtures/quality/sast-plants/` with one positive and one negative file per class of FR-003 (injection, path, deserialisation, crypto, secret, subprocess, xss) and per project rule; add `expected.json` with rule, file and line per positive.
+- [ ] T005 [P] [US1] Create `tests/fixtures/quality/sast-plants/`, laid out as `gateway/app/`, `agent/` and `frontend/src/` so `QA_SAST_ROOT` can point at it, with one positive and one negative file per class of FR-003 (injection, path, deserialisation, crypto, secret, subprocess, xss) and per project rule; add `expected.json` with rule, file and line per positive.
 - [ ] T006 [US1] Add `--self-test` to `scripts/quality/sastgate.py`: scan the plants by running the scanners with `QA_SAST_ROOT=tests/fixtures/quality/sast-plants` (layout `gateway/app/`, `agent/`, `frontend/src/` inside), compare with `expected.json`, check the R2 severity mapping, a planted base-branch-only baseline entry (SC-006), a stale entry (FR-007) and an overdue entry; exit 1 on any miss.
 
 ### Implementation
@@ -92,7 +92,7 @@ description: "Tasks for SAST and SCA testing methods"
 ## Phase 6: Polish
 
 - [ ] T025 [P] Document both methods in `docs/QUALITY.md` ("The methods") and `scripts/quality/README.md`.
-- [ ] T026 Run quickstart §1–§6 locally; record results in `specs/003-sast-sca/checklists/run-log.md` (times for SC-003, plant results, scope check).
+- [ ] T026 Run quickstart §1–§6 locally; record results in `specs/003-sast-sca/checklists/run-log.md` (times for SC-003, plant results, scope check). Record the image build and scan time of `QA_SCA_IMAGE=1`; if it is above 10 minutes, raise the `sca` job timeout in T020 and T021 to build time + 5 minutes.
 - [ ] T027 Lint: ruff F, shellcheck, actionlint on changed files.
 - [ ] T028 [P] Amend `.specify/memory/constitution.md` to 3.0.1 (PATCH, wording): reword the last bullet of Principle IV so it names `task qa:sca` and the release gate instead of "no CI job enforces it"; add a Sync Impact Report.
 

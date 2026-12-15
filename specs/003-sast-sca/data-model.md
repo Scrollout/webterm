@@ -45,7 +45,7 @@ States: active → stale (no finding matches: warn, FR-007) → removed. Active 
 
 ## SCA suppression (`tests/fixtures/quality/sca-suppressions.json`, base branch)
 
-Same fields and checks as `deps-suppressions.json` (spec 002 FR-020), with ecosystem `pip`, `npm` or `image`.
+Same fields and checks as `deps-suppressions.json` (spec 002 FR-020), with ecosystem `pip`, `npm` or `image`. Advisory ids: CVE, GHSA, PYSEC, plus the distribution ids `DSA-`, `DLA-`, `USN-`, `ALAS-` and `RHSA-` (image findings).
 
 ## Results (`result.py`)
 
