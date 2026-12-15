@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sast-report.schema.json",
+  "title": "SAST detail for CI (no line numbers, no snippets: FR-016)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "groups",
+    "new",
+    "baselined",
+    "stale",
+    "overdue"
+  ],
+  "properties": {
+    "groups": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "rule",
+          "class",
+          "severity",
+          "file",
+          "new",
+          "baselined"
+        ],
+        "properties": {
+          "tool": {
+            "enum": [
+              "bandit",
+              "semgrep"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          },
+          "class": {
+            "enum": [
+              "injection",
+              "path",
+              "deserialisation",
+              "crypto",
+              "secret",
+              "subprocess",
+              "xss",
+              "other"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^(gateway/app|agent|frontend/src)/[A-Za-z0-9_./-]{1,200}$"
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baselined": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "new": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "baselined": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stale": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "overdue": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}
