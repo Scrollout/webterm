@@ -27,11 +27,10 @@ In a scratch branch:
 ## 3. SAST in CI stays line-free (FR-016, SC-008)
 
 ```bash
-GITHUB_ACTIONS=true task qa:sast
-grep -rnE ':[0-9]+\b|line' .qa/sast/ .qa/qa-result-sast.json
+python3 scripts/quality/sast_check.py
 ```
 
-Expected: no HTML file; `report.json` and the console hold no line number or snippet. The leak check in CI does the same with a planted finding.
+Expected: exit 0. It plants a finding with a known line and snippet, runs `sast.sh` with `GITHUB_ACTIONS=true`, and searches every output file and the console for that line number and snippet (T013). No HTML file is written.
 
 ## 4. SCA locally (US2, SC-002, SC-003)
 

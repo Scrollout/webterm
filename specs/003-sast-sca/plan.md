@@ -65,7 +65,7 @@ scripts/quality/
 ├── sast.sh                 # new: runs Bandit + Semgrep security rules, then sastgate.py
 ├── sastgate.py             # new: normalise, key, baseline, gate, result `sast`, report.json, local HTML
 ├── sast_html.py            # new: full local HTML (lines, snippets); refuses to run in CI
-├── semgrep/security.yml    # new: ~10 project rules
+├── semgrep/security.yml    # new: ~12 project rules
 ├── sca.sh                  # new: pip-audit, npm audit, optional Trivy image scan, then scagate.py
 ├── scagate.py              # new: merge, OSV severity, suppressions, gate, result `sca`, report.json + HTML
 ├── result.py               # METHODS += sast, sca
@@ -80,8 +80,8 @@ tests/fixtures/quality/
 ├── sca-suppressions.json   # [] at start
 └── sast-plants/            # planted positives and negatives per rule and class (SC-001)
 .github/workflows/
-├── qa.yml                  # jobs sast, sca (lock files) on PR and main; image scan step in dast job on main/tags; report job downloads both; gate needs both
-└── qa-weekly.yml           # sca with image scan; pip-audit from hashed pins
+├── qa.yml                  # jobs sast, sca (lock files; artifact sca-report) on PR and main; image scan step in dast job on main/tags; report and sum jobs need both; gate needs dast, sast, sca
+└── qa-weekly.yml           # sca with image scan (artifact sca-image-report); pip-audit from hashed pins
 Taskfile.yml                # qa:sast, qa:sca; both in `qa`
 docs/QUALITY.md             # two method entries
 ```

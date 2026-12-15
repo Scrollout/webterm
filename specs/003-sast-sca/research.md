@@ -25,8 +25,9 @@ Bandit gives severity and confidence, each low/medium/high. Gate severity (FR-00
 
 ## R3 Project rules: Semgrep (already pinned)
 
-- **Decision:** about 10 rules in `scripts/quality/semgrep/security.yml`, run with `--metrics=off --config <file>`, offline, over `frontend/src` and project patterns in `gateway/app`.
+- **Decision:** about 12 rules in `scripts/quality/semgrep/security.yml`, run with `--metrics=off --config <file>`, offline, over `frontend/src` and project patterns in `gateway/app`.
 - **Frontend (XSS sinks):** `dangerouslySetInnerHTML`, assignment to `innerHTML`/`outerHTML`, `document.write`, `eval`/`new Function`/string `setTimeout`, `window.open` without `noopener`, `location` assignment from a variable, `postMessage` with `"*"`.
+- **Frontend (secrets and randomness):** string literals that look like keys or tokens (prefix and entropy rule); `Math.random()` used to build a token, id or nonce.
 - **Project patterns:** a secret-named variable passed to a log call; `subprocess` with `shell=True` in the agent; `open()` or `Path()` on a value built from request data in a route module.
 - Each rule has a planted positive and negative case in `tests/fixtures/quality/sast-plants/` (SC-001).
 
