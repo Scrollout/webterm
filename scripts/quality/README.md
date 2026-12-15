@@ -83,7 +83,7 @@ Exit 1 if missing, 2 if the base ref can't be read.
 Runs a test file under `coverage run`. Passes stdin (`-`) and non-file arguments to plain Python.
 The interpreter comes from `QA_PY`, else `./.venv/bin/python`, else `python3`.
 
-**`cov.sh [--part py|web|all] [--with-local]`**: `qa:cov`. CI runs `--part py` (job `cov-py`) and `--part web` (job `cov-web`). Runs `run-tests.sh ci` under `pycov`, combines the data, writes the gateway and agent reports, then runs Vitest with v8 coverage, then `covgate.py`.
+**`cov.sh [--part py|web|all] [--with-local]`**: `qa:cov`. CI runs `--part py` (job "Backend test coverage", id `cov-py`) and `--part web` (job "Frontend test coverage", id `cov-web`). Runs `run-tests.sh ci` under `pycov`, combines the data, writes the gateway and agent reports, then runs Vitest with v8 coverage, then `covgate.py`.
 `--with-local` also runs the `local` group (needs tmux and the real agent). It adds to the agent figure only and never gates.
 Exit 0, 1 (tests or gate failed) or 2 (no venv, no `node_modules`, integrity mismatch).
 

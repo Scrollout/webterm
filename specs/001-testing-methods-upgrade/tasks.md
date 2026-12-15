@@ -165,7 +165,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - install `gateway/requirements.txt`, `gateway/requirements-dev.txt` and `--require-hashes -r scripts/quality/requirements.txt`;
   - Node 24 with `npm ci --ignore-scripts`;
   - run `cov.sh`;
-  - upload `.qa/cov` as artifact `cov-py` or `cov-web` with `retention-days: 14` (FR-042);
+  - upload `.qa/cov` as artifact `coverage-backend` or `coverage-frontend` with `retention-days: 14` (FR-042);
   - upload `qa-result-*.json`;
   - no secrets and no extra permissions (research R9 table).
 - [X] T020 [US1] Run the US1 negative check from quickstart §1 in a scratch worktree. Record the output and the job wall time in `specs/001-testing-methods-upgrade/checklists/run-log.md` (a new file), so they count against FR-028.
@@ -264,7 +264,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 - [X] T033 [US2] Add the job `dast` to `.github/workflows/qa.yml`. Also add a step to the `deps` job in `.github/workflows/qa-weekly.yml` that scans the ZAP digest from T032 (FR-040). It runs Trivy as the container `aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c`, the same digest `security-scan.yml` uses, with the comment `# why: the existing image-cve scanner, reused; nothing new to trust`. Its first step runs `dastgate.py --self-test`, so a gate that can't fail also fails the job (spec US2 Independent Test):
   - depth `passive` on `pull_request`, and `active` on `push` to `main`, `v*` tags, or `workflow_dispatch` with `depth=active`;
   - PR runs get no secrets and no artifact upload, only the result (FR-046);
-  - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `dast` with `retention-days: 30` (FR-042);
+  - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `security-scan` with `retention-days: 30` (FR-042);
   - permissions per the research R9 table;
   - `timeout-minutes: 15` on PRs and 60 on active runs, exported to the scan as `QA_DAST_DEADLINE` (epoch seconds). The pass loop in T032 starts a new pass only while more than one pass time box plus 5 minutes is left, so the report and seal steps always run.
 - [X] T034 [US2] Add the job `gate` to `.github/workflows/qa.yml`:

@@ -1,4 +1,4 @@
-name: qa-weekly
+name: Quality checks (weekly)
 
 # Scheduled quality checks (spec 001-testing-methods-upgrade): fuzzing, mutation,
 # deep formal runs and the QA dependency scans. Same pinning, runner, permissions
@@ -24,6 +24,7 @@ env:
 jobs:
   # FR-040: the QA-only pins are audited weekly, apart from the shipped ones.
   deps:
+    name: Dependency vulnerabilities
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -70,6 +71,7 @@ jobs:
             image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --exit-code 1 "$zap"
 
   sum:
+    name: Summary
     needs: [deps]
     runs-on: ubuntu-latest
     timeout-minutes: 10

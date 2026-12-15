@@ -288,3 +288,4 @@ Deviations from the tasks text, found while building and running US2. None break
 - **Expired suppressions are ignored, not rejected.** A rejected file would fail every run on the day an entry expires; an ignored entry makes its finding count again.
 - **Active pass length comes from the job deadline.** The step-up window slides while in use (1 h cap), so a pass may be longer than the 5-min idle TTL.
 - **`ubuntu-latest` with `actions/setup-python` 3.12** (maintainer decision), and `cov-py` at 40 min (first CI run).
+- **Plain display names** (maintainer request): workflows "Quality checks" and "Quality checks (weekly)"; jobs "Backend test coverage" (`cov-py`), "Frontend test coverage" (`cov-web`), "Live app security scan" (`dast`), "Release gate" (`gate`), "Summary" (`sum`), "Dependency vulnerabilities" (`deps`). Report artifacts: `coverage-backend`, `coverage-frontend`, `security-scan`. Job ids, method ids and result files keep their short names.

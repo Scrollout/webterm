@@ -65,31 +65,41 @@ def _detail(obj) -> str:
     return f"`{a}`" if a else "—"
 
 
+# Plain names for readers who don't know the method ids (maintainer request 2026-12-15).
+LABELS = {"cov-py": "Backend test coverage", "cov-web": "Frontend test coverage",
+          "prop": "Property-based tests", "fuzz": "Fuzz testing", "mut": "Mutation testing",
+          "formal": "Formal model checks", "formal-deep": "Formal model checks (deep)",
+          "dast": "Live app security scan", "sql": "SQL query safety",
+          "sql-owners": "Database table ownership", "config": "Config usage",
+          "gate": "Release gate"}
+TITLES = {"qa": "Quality checks", "qa-weekly": "Quality checks (weekly)"}
+
+
 def render(d: Path, title: str = "qa") -> str:
     rows, invalid = _load(d)
     ordered = [rows[m] for m in result.METHODS if m in rows]
     failed = invalid > 0 or any(r["status"] == "fail" for r in ordered)
     sha = (ordered[0]["commit"] if ordered else os.environ.get("GITHUB_SHA", ""))[:7] or "local"
-    out = [f"### {title} · {sha} · {'fail' if failed else 'pass'}", ""]
+    out = [f"### {TITLES.get(title, title)} · {sha} · {'fail' if failed else 'pass'}", ""]
     if not ordered and not invalid:
         out.append("_No results._")
         return "\n".join(out) + "\n"
-    out += ["| Check | Status | Result | Δ baseline | Detail |",
-            "|-------|--------|--------|------------|--------|"]
+    out += ["| Check | Status | Result | vs baseline | Report |",
+            "|-------|--------|--------|-------------|--------|"]
     footer = []
     cov = rows.get("cov-py", {}).get("metrics") or {}
     if "agent_line" in cov:
         scope = "CI + local" if cov.get("local_included") else "CI only"
-        footer = ["", f"agent coverage (not gated, {scope}): {cov['agent_line']:.2f}% line"]
+        footer = ["", f"Host agent test coverage (not gated, {scope}): {cov['agent_line']:.2f}% line"]
     budget = MAX_LINES - len(out) - len(footer) - (1 if invalid else 0)
     shown = ordered if len(ordered) <= budget else ordered[:budget - 1]
     for r in shown:
-        out.append(f"| {r['method']} | {ICONS[r['status']]} | {r['headline']} | "
+        out.append(f"| {LABELS.get(r['method'], r['method'])} | {ICONS[r['status']]} | {r['headline']} | "
                    f"{_delta(r)} | {_detail(r)} |")
     if len(shown) < len(ordered):
         out.append(f"| … | | {len(ordered) - len(shown)} more in the job logs | | |")
     if invalid:
-        out.append(f"| invalid | {ICONS['fail']} | {invalid} result file(s) refused | — | — |")
+        out.append(f"| Invalid result files | {ICONS['fail']} | {invalid} result file(s) refused | — | — |")
     return "\n".join(out + footer) + "\n"
 
 

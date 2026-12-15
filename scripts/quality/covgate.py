@@ -267,7 +267,7 @@ def main(argv=None) -> int:
         if base:
             metrics["delta"] = round(g_line - base["line"], 2)
         result.write_result("cov-py", status, f"{g_line:.2f}% line · {g_branch:.2f}% branch",
-                            metrics, baseline=base.get("line"), artifact="cov-py")
+                            metrics, baseline=base.get("line"), artifact="coverage-backend")
         worst = max(worst, 1 if status == "fail" else 0)
 
     if a.part in ("web", "all"):
@@ -295,7 +295,7 @@ def main(argv=None) -> int:
         if base:
             metrics["delta"] = round(w_line - base["line"], 2)
         result.write_result("cov-web", status, f"{w_line:.2f}% line · {w_branch:.2f}% branch",
-                            metrics, baseline=base.get("line"), artifact="cov-web")
+                            metrics, baseline=base.get("line"), artifact="coverage-frontend")
         worst = max(worst, 1 if status == "fail" else 0)
 
     if a.write_baseline:

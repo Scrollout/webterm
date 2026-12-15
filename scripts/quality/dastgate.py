@@ -272,10 +272,14 @@ def evaluate(d: Path, depth: str, sups_raw, contract_baseline=(), today=None, de
     return status, metrics, notes
 
 
+SCAN = {"passive": "quick scan", "active": "full scan"}
+
+
 def headline(depth, m) -> str:
-    h = f"{depth} · {m['high']} high · {m['medium']} med"
+    """Plain words, ≤ 60 chars, e.g. "full scan · 0 high · 3 medium · 0 new API issues"."""
+    h = f"{SCAN.get(depth, depth)} · {m['high']} high · {m['medium']} medium"
     if m.get("operations"):
-        h += f" · contract {m['contract_failures']} new / {m['operations']} ops"
+        h += f" · {m['contract_failures']} new API issues"
     return h[:60]
 
 
@@ -353,14 +357,14 @@ def main(argv=None) -> int:
     except (GateInputError, ValueError, OSError) as e:
         # an incomplete scan must show as a failed check, not as a missing row
         print(f"dastgate: input missing or unreadable: {type(e).__name__}", file=sys.stderr)
-        result.write_result("dast", "fail", f"{a.depth} · scan incomplete", {"active": int(a.depth == "active")},
-                            artifact="dast", sealed=a.sealed)
+        result.write_result("dast", "fail", f"{SCAN.get(a.depth, a.depth)} incomplete", {"active": int(a.depth == "active")},
+                            artifact="security-scan", sealed=a.sealed)
         return 2
     for n in notes:
         print(f"dastgate: {n}")
     print("dastgate: " + " · ".join(f"{k}={v}" for k, v in sorted(metrics.items())))
     result.write_result("dast", status, headline(a.depth, metrics), metrics,
-                        artifact="dast", sealed=a.sealed)
+                        artifact="security-scan", sealed=a.sealed)
     print(f"dastgate: {status}")
     return 1 if status == "fail" else 0
 

@@ -1,4 +1,4 @@
-name: qa
+name: Quality checks
 
 # Per-change quality checks (spec 001-testing-methods-upgrade).
 # Each job writes one public-safe result (.qa/qa-result-<method>.json); `sum` turns
@@ -46,6 +46,7 @@ jobs:
   # Gated: gateway line/branch vs the base-branch baseline. Agent: reported only.
   # Permissions: contents: read only; no secrets (research R9).
   cov-py:
+    name: Backend test coverage
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -74,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cov-py
+          name: coverage-backend
           path: |
             .qa/cov/gateway.json
             .qa/cov/agent.json
@@ -93,6 +94,7 @@ jobs:
 
   # US1: frontend coverage while the Vitest unit tests run (R2).
   cov-web:
+    name: Frontend test coverage
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -121,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cov-web
+          name: coverage-frontend
           path: .qa/cov/web/
           retention-days: 14
           if-no-files-found: ignore
@@ -141,6 +143,7 @@ jobs:
   # main, v* tags, manual depth=active: active and authenticated, sealed artifact (FR-039).
   # Permissions: contents: read only (research R9).
   dast:
+    name: Live app security scan
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
     env:
@@ -177,7 +180,7 @@ jobs:
         if: always() && github.event_name != 'pull_request' && env.QA_CORPUS_KEY != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dast
+          name: security-scan
           path: .qa/dast-sealed/
           retention-days: 30
           if-no-files-found: ignore
@@ -194,6 +197,7 @@ jobs:
 
   # Release gate (R11, FR-027): soft blocking until docker-publish waits for it (D1).
   gate:
+    name: Release gate
     needs: [dast]
     if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.gate))
     runs-on: ubuntu-latest
@@ -235,6 +239,7 @@ jobs:
           include-hidden-files: true
 
   sum:
+    name: Summary
     needs: [cov-py, cov-web, dast, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
