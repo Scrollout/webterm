@@ -211,3 +211,45 @@ Semgrep 1.189.0, sqlglot 30.40.0, ruff 0.17.7.
 - `confgate.py --self-test`: outside, alias and undoc → exit 1; clean → exit 0. The install-script text is not reported.
 - First PR against `main` (`GITHUB_BASE_REF=main`): every new fixture falls back to the PR copy with a warning; all gates pass.
 
+
+## T081: scope guard and design rules (2026-12-15)
+
+Base: `aa9db21` (main before PR #9). Head: `1f4d98a` (main after PR #12), plus the Polish files.
+
+- **Scope guard (SC-009), quickstart §0:** empty output. No product path changed in PR #9 to #12.
+- **Changed files that are not new, outside `specs/`:** 2 Spec Kit governance files only.
+  - `.specify/memory/constitution.md`: amendment v1.1.0, a prerequisite in the quickstart.
+  - `.specify/extensions/git/git-config.yml`: the auto-commit hook setting.
+- **FR-003:** built the image from this tree. No path under `scripts/quality/`, `tests/prop/`, `tests/formal/` or `tests/fixtures/quality/`, and no `Taskfile.yml`, is in it. `pip list` in the image shows none of semgrep, sqlglot, ruff, hypothesis, cosmic-ray, schemathesis or coverage. `.dockerignore` already drops `tests` and `docs`.
+- **FR-030:** `scripts/check-doc-counts.sh` passes (180 suites in `CONTRIBUTING.md`, 234 e2e checks in `README.md`). The count comes from `CI_TESTS` in `scripts/run-tests.sh`, which this feature does not change. The `tests/prop/` suites run through `prop.sh`.
+- **FR-041:** outbound hosts in `.github/workflows/qa*.yml` and `scripts/quality/`: `github.com`, `api.github.com`, the ZAP image on `ghcr.io` (by digest), and `http://app` on the internal `qa-dast` network. `example.com`, `ci.invalid` and `evil.invalid` appear only as planted test data in self-tests. Package downloads go to PyPI and npm through pinned, hashed requirements.
+
+
+## T082: local run and PR timing (2026-12-15)
+
+- **Local `task qa`:** 3 suite failures, all environment-only (no live host, no Java for TLC on this machine). No gate failed on product code.
+- **CI timing:** `qa` median 33.5 min after this feature, against 32 min before. Within the budgets (`cov-py` ≤ 40 min, PR `dast` ≤ 15 min).
+
+## T083: manual runs on `main` (2026-12-15), partial
+
+Manual `qa` (run 49568853256, `depth=active`, `gate=true`):
+
+| Job | Result | Time |
+|---|---|---|
+| Backend coverage | pass | 24 min |
+| Frontend coverage, property tests, formal, SQL and config | pass | ≤ 1.2 min each |
+| Live app security scan (active) | **fail** | 42 min |
+| Release gate | **fail** (follows DAST) | 7 s |
+
+- DAST counts: 1 high, 18 medium, 3 low alerts. 1 new API contract failure that returns a server error (500). Authorization probes: 260, 0 high. Route coverage 95.5 %, WebSocket 100 %.
+- 2 API contract baseline entries no longer fail: remove them from `api-contract-baseline.json`.
+- Detail is sealed (`security-scan` artifact). Unseal with `QA_CORPUS_KEY` to name the alert and route.
+- The gate failed as designed: SC for the release gate holds (a high DAST finding blocks a release).
+
+Manual `qa-weekly` (run 49568845880):
+
+- Formal deep: pass. Fuzz triage audit: pass.
+- Dependency scan: fail. 6 advisories in `mcp` and `wcmatch`, both pinned by Semgrep. Triage and reviewed suppression: spec 002 T032 (PR #13).
+- Fuzzing and mutation: still running at the time of writing (budgets 240 and 340 min).
+
+T083 stays open until the weekly run ends and the high DAST alert is triaged.
