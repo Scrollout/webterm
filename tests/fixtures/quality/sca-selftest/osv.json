@@ -1,0 +1,5 @@
+{"PYSEC-2099-1": {"id": "PYSEC-2099-1", "aliases": ["CVE-2099-0001", "GHSA-2222-3333-4444"], "summary": "Synthetic HTTP flaw"},
+ "GHSA-2222-3333-4444": {"id": "GHSA-2222-3333-4444", "summary": "Synthetic HTTP flaw", "database_specific": {"severity": "HIGH"}},
+ "PYSEC-2099-2": {"id": "PYSEC-2099-2", "aliases": ["GHSA-2345-6789-cfgh"], "summary": "Synthetic template flaw"},
+ "GHSA-2345-6789-cfgh": {"id": "GHSA-2345-6789-cfgh", "summary": "Synthetic template flaw", "database_specific": {"severity": "HIGH"}},
+ "CVE-2099-0003": {"id": "CVE-2099-0003", "summary": "Synthetic markup flaw", "database_specific": {"severity": "CRITICAL"}}}

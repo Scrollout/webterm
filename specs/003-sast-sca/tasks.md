@@ -22,7 +22,7 @@ description: "Tasks for SAST and SCA testing methods"
 ## Phase 2: Foundational
 
 - [X] T003 Add methods `sast` and `sca` to `METHODS` in `scripts/quality/result.py`, labels "Source code security (SAST)" and "Dependency vulnerabilities, product (SCA)" to `LABELS` in `scripts/quality/sum.py`, and both to the method enum in `specs/001-testing-methods-upgrade/contracts/qa-result.schema.json` and in `$defs.method` of `specs/002-qa-report/contracts/report-data.schema.json`. Place `sast` and `sca` before `formal` in `METHODS`, so the 15-line summary shows them before it folds rows. Run `scripts/quality/sum_check.py` and `scripts/quality/report.py --self-test`: exit 0.
-- [X] T004 [P] In `scripts/quality/gate.py`, add fail reasons "sast fail" and "sca fail" when either result is `fail` (missing = no reason, as for `sql`); update the docstring. In `.github/workflows/qa.yml`, change the `gate` job to `needs: [dast, sast, sca]` (FR-018). *Done for `sast` (`needs: [dast, sast]`); T020 adds `sca` when its job exists.*
+- [X] T004 [P] In `scripts/quality/gate.py`, add fail reasons "sast fail" and "sca fail" when either result is `fail` (missing = no reason, as for `sql`); update the docstring. In `.github/workflows/qa.yml`, change the `gate` job to `needs: [dast, sast, sca]` (FR-018). *Done: `needs: [dast, sast, sca]`.*
 
 **Checkpoint**: results for the new methods are accepted by `result.py`, `sum.py` and the gate.
 
@@ -62,16 +62,16 @@ description: "Tasks for SAST and SCA testing methods"
 
 ### Tests
 
-- [ ] T015 [P] [US2] Create `tests/fixtures/quality/sca-selftest/` with synthetic pip-audit, npm audit and Trivy JSON: a high pip advisory with a fix, a medium npm advisory, a critical image advisory without a fix, a suppressed one, an expired suppression; add `expected.json`.
-- [ ] T016 [US2] Add `--self-test` to `scripts/quality/scagate.py` using T015 fixtures and an offline OSV stub; check FR-011 statuses, FR-012 suppressions and FR-013 "not measured".
+- [X] T015 [P] [US2] Create `tests/fixtures/quality/sca-selftest/` with synthetic pip-audit, npm audit and Trivy JSON: a high pip advisory with a fix, a medium npm advisory, a critical image advisory without a fix, a suppressed one, an expired suppression; add `expected.json`.
+- [X] T016 [US2] Add `--self-test` to `scripts/quality/scagate.py` using T015 fixtures and an offline OSV stub; check FR-011 statuses, FR-012 suppressions and FR-013 "not measured".
 
 ### Implementation
 
-- [ ] T017 [P] [US2] Create `tests/fixtures/quality/sca-suppressions.json` (`[]`). Refactor `deps_report.suppressions()` so the allowed ecosystems and id patterns are parameters (spec 002 behaviour unchanged); SCA calls it with ecosystems `pip`, `npm`, `image` and ids CVE, GHSA, PYSEC plus distribution ids (`DSA-`, `DLA-`, `USN-`, `ALAS-`, `RHSA-`).
-- [ ] T018 [US2] Write `scripts/quality/scagate.py`: parse the three scan outputs into data-model.md `SCA finding`; fetch severity from OSV for pip ids (research R5, cache per run, fail-safe `unknown`); apply suppressions through `basefile.py`; write result `sca` with data-model.md Results metrics; write `.qa/sca/report.json` per `contracts/sca-report.schema.json` and `.qa/sca/sca-report.html` (plain).
-- [ ] T019 [US2] Write `scripts/quality/sca.sh`: `pip-audit --no-deps -r gateway/requirements.lock --format json`; `npm audit --omit=dev --json` in `frontend/`; if `QA_SCA_IMAGE=1`, build the product image from this checkout (`docker build`, same command as `dast.sh`) and scan it with Trivy (digest from `qa-weekly.yml`, `--scanners vuln --format json`); mark each scan ok/not_measured/not_run; run `scagate.py` once over all outputs, so image findings are in the one `sca` result (FR-009, FR-011).
-- [ ] T020 [US2] Add job `sca` to `.github/workflows/qa.yml`: on PR and main, no secrets, timeout 15; set `QA_SCA_IMAGE=1` on `main` and `v*` tags only (FR-015); upload `qa-result-sca` and a separate artifact `sca-report` (`.qa/sca/report.json`, `.qa/sca/sca-report.html`; 30 days). Do not reuse the name `security-scan`: the `dast` job uploads it.
-- [ ] T021 [US2] Add job `sca` to `.github/workflows/qa-weekly.yml` with `QA_SCA_IMAGE=1` (same steps as T020); switch the weekly pip-audit install to the hashed QA pins. The `dast` job does not scan the image.
+- [X] T017 [P] [US2] Create `tests/fixtures/quality/sca-suppressions.json` (`[]`). Refactor `deps_report.suppressions()` so the allowed ecosystems and id patterns are parameters (spec 002 behaviour unchanged); SCA calls it with ecosystems `pip`, `npm`, `image` and ids CVE, GHSA, PYSEC plus distribution ids (`DSA-`, `DLA-`, `USN-`, `ALAS-`, `RHSA-`).
+- [X] T018 [US2] Write `scripts/quality/scagate.py`: parse the three scan outputs into data-model.md `SCA finding`; fetch severity from OSV for pip ids (research R5, cache per run, fail-safe `unknown`); apply suppressions through `basefile.py`; write result `sca` with data-model.md Results metrics; write `.qa/sca/report.json` per `contracts/sca-report.schema.json` and `.qa/sca/sca-report.html` (plain).
+- [X] T019 [US2] Write `scripts/quality/sca.sh`: `pip-audit --no-deps -r gateway/requirements.lock --format json`; `npm audit --omit=dev --json` in `frontend/`; if `QA_SCA_IMAGE=1`, build the product image from this checkout (`docker build`, same command as `dast.sh`) and scan it with Trivy (digest from `qa-weekly.yml`, `--scanners vuln --format json`); mark each scan ok/not_measured/not_run; run `scagate.py` once over all outputs, so image findings are in the one `sca` result (FR-009, FR-011).
+- [X] T020 [US2] Add job `sca` to `.github/workflows/qa.yml`: on PR and main, no secrets, timeout 15; set `QA_SCA_IMAGE=1` on `main` and `v*` tags only (FR-015); upload `qa-result-sca` and a separate artifact `sca-report` (`.qa/sca/report.json`, `.qa/sca/sca-report.html`; 30 days). Do not reuse the name `security-scan`: the `dast` job uploads it.
+- [X] T021 [US2] Add job `sca` to `.github/workflows/qa-weekly.yml` with `QA_SCA_IMAGE=1` (same steps as T020); switch the weekly pip-audit install to the hashed QA pins. The `dast` job does not scan the image.
 
 **Checkpoint**: `task qa:sca` lists advisories; planted cases give the right status.
 
@@ -83,7 +83,7 @@ description: "Tasks for SAST and SCA testing methods"
 
 **Independent test**: quickstart §5.
 
-- [ ] T022 [US3] Add `sec_sast` (table "Findings by rule and file": rule, class, severity, file, new, baselined) and `sec_sca` (table "Vulnerable packages": severity, ecosystem, package, version, advisory, fixed in, suppressed) to `scripts/quality/report.py`; in `.github/workflows/qa.yml`, add `sast` and `sca` to `needs` of the `report` and `sum` jobs, and download `sast` and `sca-report` into `.qa/sast/` and `.qa/sca/` in the `report` job. *`sast` is already in `needs` of `report` and `sum` (T014); T022 adds `sca` and the downloads.*
+- [ ] T022 [US3] Add `sec_sast` (table "Findings by rule and file": rule, class, severity, file, new, baselined) and `sec_sca` (table "Vulnerable packages": severity, ecosystem, package, version, advisory, fixed in, suppressed) to `scripts/quality/report.py`; in `.github/workflows/qa.yml`, add `sast` and `sca` to `needs` of the `report` and `sum` jobs, and download `sast` and `sca-report` into `.qa/sast/` and `.qa/sca/` in the `report` job. *`sast` and `sca` are already in `needs` of `report` and `sum` (T014, T020); T022 adds the downloads.*
 - [ ] T023 [US3] Add findings rows from both methods to `build_findings` in `scripts/quality/report.py` per data-model.md "Findings report rows" (`C-nn`, `S-nn`), after the reviewed fixture rows. Widen the ID rule in `build_findings` from `^[FGD]-\d{2}$` to `^[FGDCS]-\d{2}$`, and number generated rows in a stable order (severity, then rule, then file).
 - [ ] T024 [US3] Extend `tests/fixtures/quality/report-selftest/` and `report_check.py` with `sast` and `sca` detail files and leak plants; run `report.py --self-test` and `report_check.py`: exit 0.
 

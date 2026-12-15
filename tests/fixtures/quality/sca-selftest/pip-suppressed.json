@@ -1,0 +1,1 @@
+{"dependencies": [{"name": "demo-template", "version": "3.0.0", "vulns": [{"id": "PYSEC-2099-2", "fix_versions": ["3.0.1"], "aliases": ["GHSA-2345-6789-cfgh"], "description": "Synthetic advisory."}]}], "fixes": []}
