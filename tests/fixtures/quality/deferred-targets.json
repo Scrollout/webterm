@@ -2,16 +2,16 @@
   {
     "method": "dast",
     "target": "active scan high alert",
-    "reason": "The active scan on main (run 49568853256) reported 1 high alert and 1 new server error. The detail is sealed in the security-scan artifact; a maintainer must unseal it to name the route.",
+    "reason": "The active scan on main (run 49568853256) reported 1 high alert and 1 new server error. That run sealed its detail; the next full scan writes it to security-report.html.",
     "issue": null,
     "kind": "product bug",
     "priority": "high",
     "id": "F-01",
     "title": "High-risk alert from the full security scan",
     "problem": "The full (active) security scan found 1 high-risk alert, and one API route answered with a server error (500).",
-    "where": "Sealed in the security-scan artifact of run 49568853256",
+    "where": "Next full scan: security-report.html in the security-scan artifact",
     "impact": "Unknown until read; high alerts are usually injection or path traversal.",
-    "fix": "Unseal the artifact with QA_CORPUS_KEY, name the route, open a private security advisory and fix it."
+    "fix": "Read the alert and route in security-report.html, open a private security advisory and fix it."
   },
   {
     "method": "dast",

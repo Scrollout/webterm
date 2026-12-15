@@ -12,7 +12,6 @@
 # All tool output goes to .qa/dast/; the log shows counts only (FR-043).
 #
 # Environment:
-#   QA_CORPUS_KEY     seals .qa/dast with the qa-dast key; required on main and tags
 #   QA_DAST_DEADLINE  epoch seconds when the job's time limit ends (active pass loop)
 #   QA_DAST_IMAGE     reuse a built image instead of building one (local runs)
 #   QA_PASS_MINUTES   active scan time box per account and pass (default: from the deadline)
@@ -207,16 +206,10 @@ fi
 
 helper sh /repo/scripts/quality/apicontract.sh "$depth"
 
-sealed=""
-[ -n "${QA_CORPUS_KEY:-}" ] && sealed=--sealed
-"$py" scripts/quality/dastgate.py --depth "$depth" $sealed
+"$py" scripts/quality/dastgate.py --depth "$depth"
 rc=$?
 
-if [ -n "${QA_CORPUS_KEY:-}" ]; then
-    mkdir -p .qa/dast-sealed
-    rm -f "$out/seed.json"
-    tar -C .qa -cf - --exclude='dast/zapwrk' dast \
-        | "$py" scripts/quality/seal.py seal --label qa-dast - .qa/dast-sealed/dast.tar.qaseal || exit 2
-    echo "dast: detail sealed (qa-dast key)"
-fi
+# plain HTML report for maintainers (not sealed): uploaded as the security-scan artifact
+rm -f "$out/seed.json"
+"$py" scripts/quality/dast_html.py --dir "$out" || echo "dast: HTML report failed" >&2
 exit $rc

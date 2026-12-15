@@ -2,7 +2,7 @@ name: Quality checks
 
 # Per-change quality checks (spec 001-testing-methods-upgrade).
 # Each job writes one public-safe result (.qa/qa-result-<method>.json); `sum` turns
-# them into one short table. Detail stays in artifacts; DAST detail is sealed.
+# them into one short table. Detail stays in artifacts; DAST detail is a plain HTML report (security-scan).
 #
 # Pipeline security (FR-032 to FR-048, OWASP CI/CD Top 10):
 # - `pull_request` only: no `pull_request_target`, no `workflow_run` (FR-035);
@@ -308,7 +308,7 @@ jobs:
 
   # US2: DAST against a disposable instance built from this commit (R7).
   # PRs: passive, report only, no secrets, no artifact (FR-046).
-  # main, v* tags, manual depth=active: active and authenticated, sealed artifact (FR-039).
+  # main, v* tags, manual depth=active: active and authenticated. Every run uploads security-report.html.
   # Permissions: contents: read only (research R9).
   dast:
     name: Live app security scan
@@ -316,8 +316,6 @@ jobs:
     timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
     env:
       DEPTH: ${{ github.event_name == 'pull_request' && 'passive' || (github.event_name == 'workflow_dispatch' && inputs.depth || 'active') }}
-      # no secret ever reaches a PR job, even one from this repository
-      QA_CORPUS_KEY: ${{ github.event_name != 'pull_request' && secrets.QA_CORPUS_KEY || '' }}
       QA_PY: python3
     steps:
       - name: Manual runs only on main
@@ -344,12 +342,16 @@ jobs:
         run: echo "QA_DAST_DEADLINE=$(( $(date +%s) + LIMIT_MIN * 60 - 120 ))" >> "$GITHUB_ENV"
       - name: DAST
         run: sh scripts/quality/dast.sh "$DEPTH"
-      - name: Upload sealed detail
-        if: always() && github.event_name != 'pull_request' && env.QA_CORPUS_KEY != ''
+      - name: Upload security report (plain HTML, not sealed)
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-scan
-          path: .qa/dast-sealed/
+          path: |
+            .qa/dast/security-report.html
+            .qa/dast/zap-*.json
+            .qa/dast/contract/failures.jsonl
+            .qa/dast/authz.jsonl
           retention-days: 30
           if-no-files-found: ignore
           include-hidden-files: true
@@ -539,10 +541,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          # GitHub users who also get the report by email: a mention in the comment notifies them
+          QA_REPORT_CC: sm26449
         run: |
           set -eu
           body=.qa/report/comment.md
           head -n 1 "$body" | grep -qx '<!-- qa-report -->' || { echo "comment: marker missing"; exit 1; }
+          cc=""
+          for u in $QA_REPORT_CC; do
+            printf '%s' "$u" | grep -Eqx '[A-Za-z0-9-]{1,39}' && cc="$cc @$u"
+          done
+          [ -z "$cc" ] || printf '\ncc%s\n' "$cc" >> "$body"
           size=$(wc -c < "$body")
           [ "$size" -le 65536 ] || { echo "comment: body too long ($size bytes)"; exit 1; }
           id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \

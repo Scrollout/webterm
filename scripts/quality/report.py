@@ -803,7 +803,7 @@ def _md_section(s):
     return out
 
 
-FOOTER = "Public-safe report: counts, paths, lines and names only. Sealed detail stays in sealed artifacts."
+FOOTER = "Public-safe report: counts, paths, lines and names only. Security scan detail: security-report.html in the security-scan artifact."
 
 
 def _age(v):
