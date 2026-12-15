@@ -224,7 +224,6 @@ rules:
               def $F(..., $P: str, ...): ...
           - focus-metavariable: $P
     pattern-sanitizers:
-      - pattern: os.path.basename(...)
       - pattern: secure_filename(...)
       - pattern: int(...)
     pattern-sinks:

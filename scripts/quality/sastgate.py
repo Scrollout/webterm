@@ -446,6 +446,9 @@ def self_test() -> int:
     try:
         root = tmp / "root"
         shutil.copytree(PLANTS, root, ignore=shutil.ignore_patterns("expected.json", "README.md"))
+        # stored as *.plant so code scanners (CodeQL) skip test code that is vulnerable on purpose
+        for f in list(root.rglob("*.plant")):
+            f.rename(f.with_suffix(""))
         findings, errors = scan(root, cfg)
         if errors:
             bad.append(f"{errors} scanner parse error(s) on the plants")

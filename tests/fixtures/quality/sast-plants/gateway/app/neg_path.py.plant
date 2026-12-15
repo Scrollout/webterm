@@ -1,0 +1,11 @@
+"""SAST plant, negative: the request value only selects from a fixed map. Never imported."""
+from fastapi import APIRouter
+from fastapi.responses import FileResponse
+
+router = APIRouter()
+FILES = {"readme": "/srv/files/readme.txt", "licence": "/srv/files/licence.txt"}
+
+
+@router.get("/files/{name}")
+async def get_file(name: str):
+    return FileResponse(FILES.get("readme" if name == "readme" else "licence"))
