@@ -52,8 +52,9 @@ if [ "$part" != web ]; then
     fi
     rm -f .qa/cov/.coverage .qa/cov/.coverage.* .qa/cov/gateway.json .qa/cov/agent.json
     echo "cov: running scripts/run-tests.sh ci under coverage"
-    PY=scripts/quality/pycov sh scripts/run-tests.sh ci
-    rc_ci=$?
+    # tee the log: the gate reads the RUN-TESTS-SUMMARY line (coverage-incompatible suites)
+    { PY=scripts/quality/pycov sh scripts/run-tests.sh ci; echo $? > .qa/cov/rc_ci; } 2>&1 | tee .qa/cov/run-tests.log
+    rc_ci=$(cat .qa/cov/rc_ci)
     # run-tests.sh exits 2 for a missing interpreter or dependency: that is the environment.
     [ "$rc_ci" = 2 ] && exit 2
     rc_local=0
@@ -67,7 +68,7 @@ if [ "$part" != web ]; then
     "$py" -m coverage combine --rcfile="$rcf" -q || { echo "cov: no coverage data was written" >&2; exit 1; }
     "$py" -m coverage json --rcfile="$rcf" -q --include='gateway/app/*' -o .qa/cov/gateway.json || exit 1
     "$py" -m coverage json --rcfile="$rcf" -q --include='agent/*' -o .qa/cov/agent.json || exit 1
-    gate_args="$gate_args --tests-rc $rc_ci --local-included $with_local"
+    gate_args="$gate_args --tests-rc $rc_ci --tests-log .qa/cov/run-tests.log --local-included $with_local"
 fi
 
 if [ "$part" != py ]; then

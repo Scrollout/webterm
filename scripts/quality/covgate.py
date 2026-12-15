@@ -14,7 +14,7 @@ requests, through basefile.py). Then:
 - reports the agent figure, never gated (FR-004a), with `local_included`;
 - writes the results `cov-py` and `cov-web` through result.py.
 
-usage: covgate.py [--part py|web|all] [--tests-rc N] [--web-rc N]
+usage: covgate.py [--part py|web|all] [--tests-rc N] [--tests-log FILE] [--web-rc N]
                   [--local-included 0|1] [--allow-missing-baseline]
                   [--write-baseline FILE]
 Exit: 0 pass · 1 gate or tests failed · 2 reports missing.
@@ -127,6 +127,45 @@ def _bootstrap_pr() -> bool:
         cwd=ROOT, capture_output=True).returncode == 0
 
 
+INCOMPATIBLE = "tests/fixtures/quality/coverage-incompatible.json"
+
+
+def failed_suites(log_path):
+    """Suite names from run-tests.sh's RUN-TESTS-SUMMARY line, or None if absent."""
+    try:
+        text = Path(log_path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    m = None
+    for m in re.finditer(r"^RUN-TESTS-SUMMARY suite=\S+ ran=\d+ failed=(\d+):(.*)$", text, re.M):
+        pass
+    if not m:
+        return None
+    names = m.group(2).split()
+    return names if len(names) == int(m.group(1)) else None
+
+
+def incompatible_suites():
+    """Suites known to fail only under coverage, read from the base branch (FR-034).
+
+    This list relaxes the gate, so a PR can never add to it for its own run: off the
+    first PR, a file missing on the base branch means an empty list, never the PR copy.
+    """
+    boot = _bootstrap_pr()
+    try:
+        items = json.loads(basefile.read(INCOMPATIBLE, allow_missing=boot))
+    except basefile.BaseFileError as e:
+        if e.code == 1:
+            return set()
+        raise
+    ok = set()
+    for it in items if isinstance(items, list) else []:
+        if (isinstance(it, dict) and re.match(r"^[a-z0-9_]{1,64}$", str(it.get("suite", "")))
+                and len(str(it.get("reason", ""))) >= 20 and it.get("reviewer")):
+            ok.add(it["suite"])
+    return ok
+
+
 def _row(label, f, cur, base=None, tag=""):
     b = "" if base is None else f"  (baseline {base:.2f}, {cur - base:+.2f})"
     return f"  {cur:6.2f}%  {f}{b}{tag}"
@@ -167,6 +206,7 @@ def main(argv=None) -> int:
     ap.add_argument("--part", default="all", choices=("py", "web", "all"))
     ap.add_argument("--tests-rc", type=int, default=0)
     ap.add_argument("--web-rc", type=int, default=0)
+    ap.add_argument("--tests-log", help="run-tests.sh output, for the coverage-incompatible list")
     ap.add_argument("--local-included", type=int, default=0, choices=(0, 1))
     ap.add_argument("--allow-missing-baseline", action="store_true")
     ap.add_argument("--write-baseline", metavar="FILE",
@@ -198,7 +238,17 @@ def main(argv=None) -> int:
         new["files"].update(g_files)
         base = (baseline or {}).get("gateway") or {}
         status, fails = gate("gateway", (g_line, g_branch), base, tol)
-        if a.tests_rc != 0:
+        known = []
+        if a.tests_rc == 1 and a.tests_log:
+            names = failed_suites(a.tests_log)
+            allow_list = incompatible_suites()
+            if names and set(names) <= allow_list:
+                known = names
+        if known:
+            # failures that happen only under coverage: shown, not blocking
+            print(f"cov: WARN: {len(known)} suite(s) fail only under coverage "
+                  f"({INCOMPATIBLE}): {' '.join(known)}")
+        elif a.tests_rc != 0:
             status = "fail"
             fails.append(f"scripts/run-tests.sh ci exited {a.tests_rc}")
         scope = "CI + local" if a.local_included else "CI only"
@@ -209,11 +259,11 @@ def main(argv=None) -> int:
             print(line)
         for f in fails:
             print(f"cov: FAIL: {f}")
-        if baseline is None and status == "pass":
+        if (baseline is None or known) and status == "pass":
             status = "warn"
         metrics = {"line": g_line, "branch": g_branch, "agent_line": a_line,
                    "agent_branch": a_branch, "local_included": a.local_included,
-                   "tests_rc": a.tests_rc}
+                   "tests_rc": a.tests_rc, "cov_incompatible": len(known)}
         if base:
             metrics["delta"] = round(g_line - base["line"], 2)
         result.write_result("cov-py", status, f"{g_line:.2f}% line · {g_branch:.2f}% branch",

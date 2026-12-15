@@ -1,0 +1,9 @@
+[
+  {
+    "suite": "cert_renew_script",
+    "check": "(sanity) a plain `python3 -` from that cwd imports the planted json.py",
+    "reason": "coverage's subprocess hook imports the real json module at interpreter start, so the planted json.py can never load; the suite passes without coverage",
+    "added": "2026-12-15",
+    "reviewer": "mariusgologan"
+  }
+]

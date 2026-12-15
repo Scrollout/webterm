@@ -92,6 +92,10 @@ Fails if a figure drops more than the tolerance (0.5 points).
 Prints the top 10 files by drop and the 10 least-covered security-relevant modules. Reports the agent figure, never gated.
 Writes the results `cov-py` and `cov-web`.
 A missing baseline fails, except on the pull request that adds the QA tooling itself (the base branch has no `covgate.py` yet). Locally, `QA_ALLOW_MISSING_BASELINE=1` reports without a baseline.
+
+**`tests/fixtures/quality/coverage-incompatible.json`**: suites that fail only under coverage, each with a reason (20+ characters) and a reviewer.
+If every failed suite is on this list, `cov-py` is `warn`, not `fail`. Any other failure still fails.
+The gate reads the list from the base branch, so a PR cannot add to it for its own run. The existing test pipeline still runs these suites without coverage.
 `--write-baseline FILE` writes a new baseline from a green run (maintainers only, T018).
 
 The scripts for the later stories (`prop.sh`, `formal.sh`, `dast.sh`, `sql.sh`, `config.sh`, `fuzz.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
