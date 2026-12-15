@@ -18,3 +18,8 @@ command -v "$py" >/dev/null 2>&1 || { echo "report: python3 is missing" >&2; exi
 qa=${QA_DIR:-.qa}
 "$py" "$here/report.py" --dir "$qa" "$@" || exit $?
 "$py" "$here/report_check.py" || { echo "report: leak check failed" >&2; exit 1; }
+case " $* " in *" --self-test "*|*" --cross-check "*) exit 0 ;; esac
+out=$qa/report
+echo
+echo "FINDINGS REPORT: $root/$out/findings.html  (Markdown: $out/findings.md)"
+sed -n '/^## 1. Summary/,/^## 2. /p' "$out/findings.md" | sed '$d'
