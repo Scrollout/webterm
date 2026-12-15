@@ -50,7 +50,10 @@ jobs:
           mkdir -p .qa/deps
           # why: pip-audit is the audit tool security-scan.yml already uses; pinned to one version here.
           python3 -m pip install --quiet pip-audit==2.10.1
-          pip-audit --strict -r scripts/quality/requirements.txt --format json --output .qa/deps/pip.json
+          # spec 002 FR-020: reviewed suppressions from the base branch; expired entries are not applied
+          ignore=$(python3 scripts/quality/deps_report.py --pip-ignore-args)
+          # shellcheck disable=SC2086 # one word per --ignore-vuln argument
+          pip-audit --strict -r scripts/quality/requirements.txt $ignore --format json --output .qa/deps/pip.json
       - name: CVEs in the pinned @vitest/coverage-v8 (npm audit)
         if: always()
         run: |

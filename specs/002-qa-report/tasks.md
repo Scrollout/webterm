@@ -86,6 +86,8 @@
 - [X] T023 [US2] Add the job `report` to `.github/workflows/qa-weekly.yml`, as T016 (same permissions, including `issues: read` for the fuzz section; counts-only logs) with `--workflow qa-weekly`, `needs:` deps, fuzz, triage-audit, mut, formal-deep. No comment job.
 - [X] T024 [US2] Add the "Latest weekly run" block to `scripts/quality/report.py` and `report_fetch.sh` (spec FR-008): in `qa` only, download the latest successful `qa-weekly` `qa-report` on `main`, fill `data-model.md` Report data.weekly from its `report.json` overview, set `data-model.md` Report data.weekly.stale when older than 8 days, and show "No weekly report available" when none.
 
+- [X] T032 [US2] Add reviewed dependency-scan suppressions (spec FR-020): create `tests/fixtures/quality/deps-suppressions.json` (ecosystem, package, id, aliases, reason, reviewer, added, review_by); add `--pip-ignore-args` to `scripts/quality/deps_report.py` (reads the fixture through `basefile.py`, refuses malformed entries, skips expired ones); pass its output to pip-audit in `.github/workflows/qa-weekly.yml`; record applied entries as `data-model.md` Detail files `suppressed[]` and metric `suppressed`; add a "Suppressed advisories" table to the `deps` section and the fixture to the debt files in `scripts/quality/report.py`.
+
 **Checkpoint**: the weekly run uploads `qa-report`; the next PR report shows the weekly block.
 
 ---

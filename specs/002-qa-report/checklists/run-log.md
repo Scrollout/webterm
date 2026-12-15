@@ -30,3 +30,16 @@ Local and CI runs for spec 002. Figures only; no finding detail.
 | Weekly sections, real local results | mutation: 4 modules, 42 survivors (30 shown for one file); fuzz: "open triage issues not fetched" locally (CI fetches them) |
 | Leak check | 10 plants × 5 modes (adds fixture text), 90 builds, 0 leaks. It found one gap first: `weekly.date` and `run.started` had no pattern; fixed in the schema. |
 | Self-test | sections, cuts, weekly block (stale, sections never copied), comparison, debt ages, cross-check: ok |
+
+## T032 — dependency scan triage and reviewed suppressions (2026-12-15)
+
+Weekly run 49568845880 on `main`: "Dependency vulnerabilities" failed at pip-audit (npm audit and Trivy did not run).
+
+| Package | Advisories | Fixed in | Why not upgraded |
+|---|---|---|---|
+| `mcp` 1.29.0 | 5 (1 high, 4 moderate): OAuth, HTTP transport and server auth | 1.30.0 | Semgrep 1.189.0 (latest) pins `mcp` to exactly 1.29.0 |
+| `wcmatch` 8.5.2 | 1 moderate: ReDoS on multi-star patterns | 11.2 | Semgrep 1.189.0 requires `wcmatch` 8.x |
+
+- Exposure: an import trace of a real offline `semgrep scan` loads `mcp` modules but runs no MCP client, server, transport or OAuth flow; it does not load `wcmatch`. QA pins never enter the image.
+- Decision (maintainer, 2026-12-15): reviewed suppression, review by 2027-03-15 (`deps-suppressions.json`, FR-020).
+- Local check with pip-audit 2.10.1: "No known vulnerabilities found, 6 ignored", exit 0. With one entry removed: exit 1. An entry past its review date is not applied; malformed entries exit 2.

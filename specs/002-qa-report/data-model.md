@@ -22,7 +22,7 @@ Change: the `method` enum gains `deps` (weekly dependency scan).
 | `sql-owners` | `.qa/sql/owners.json` (`sql`) | `table, module, op, file, line, kind` |
 | `config` | `.qa/sql/config.json` (`sql`) | `new_reads[], stale[], undocumented[], unused_exempt[]` |
 | `gate` | none | result metrics only |
-| `deps` | `.qa/deps/report.json` (`deps`) **new** | `findings[]: {ecosystem, package, version, severity, fixed_in}` |
+| `deps` | `.qa/deps/report.json` (`deps`) **new** | `findings[]: {ecosystem, package, version, severity, fixed_in}`, `suppressed[]: {ecosystem, package, id, review_by}` (entries of `deps-suppressions.json` applied in this run, FR-020) |
 
 **Never read**: per-suite prop files (shrunk inputs), `crashes.json`, `*.jsonl` mutation files (diffs), TLC logs (traces), `semgrep.json` (source lines), anything sealed.
 

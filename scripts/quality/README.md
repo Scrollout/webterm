@@ -241,6 +241,7 @@ The `qa` report job fetches both: `qa.yml` for the comparison, `qa-weekly.yml` f
 Needs `GH_TOKEN` with `actions: read`. Without it, or without a report, it writes a short reason and exits 0.
 
 **`deps_report.py`**: reads the JSON of the three weekly dependency scans (pip-audit, npm audit, Trivy) in `.qa/deps/`. Writes `.qa/deps/report.json` (package, version, severity, fixed version) and result `deps`: `fail` on a critical or high finding. pip-audit rates nothing, so its findings are `unknown`.
+`--pip-ignore-args` prints `--ignore-vuln` arguments for the reviewed entries of `tests/fixtures/quality/deps-suppressions.json` (read from the base branch, FR-020). Each entry needs ecosystem `pip`, package, advisory id, a reason (20+ characters), a reviewer, `added` and `review_by`. A malformed file exits 2. An entry past `review_by` is not applied, so the scan fails again until someone reviews it.
 
 The CI job `report` ("Quality report") runs in `qa` and `qa-weekly` after every method job, also when they fail. It uploads `qa-report` (14 days) and is not a required check. The weekly job also writes the open `qa:fuzz-triage` issue numbers to `.qa/fuzz/triage.json`.
 The job `report-comment` posts or updates one comment, marked `<!-- qa-report -->`, on PRs from this repository. It has `pull-requests: write` only and checks out no code.

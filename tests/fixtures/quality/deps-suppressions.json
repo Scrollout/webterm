@@ -1,0 +1,74 @@
+[
+  {
+    "ecosystem": "pip",
+    "package": "mcp",
+    "id": "CVE-2026-115563",
+    "aliases": [
+      "GHSA-qx49-fqc8-xw99"
+    ],
+    "reason": "semgrep 1.189.0 (latest) pins mcp to exactly 1.29.0; the fix (1.30.0) cannot be installed beside it. QA runs only offline semgrep scans with local rules: mcp modules load, but no MCP client, server, HTTP transport or OAuth flow runs (import trace 2026-12-15). QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  },
+  {
+    "ecosystem": "pip",
+    "package": "mcp",
+    "id": "CVE-2026-116684",
+    "aliases": [
+      "GHSA-w4fh-qvv9-3v23"
+    ],
+    "reason": "semgrep 1.189.0 (latest) pins mcp to exactly 1.29.0; the fix (1.30.0) cannot be installed beside it. QA runs only offline semgrep scans with local rules: mcp modules load, but no MCP client, server, HTTP transport or OAuth flow runs (import trace 2026-12-15). QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  },
+  {
+    "ecosystem": "pip",
+    "package": "mcp",
+    "id": "CVE-2026-116685",
+    "aliases": [
+      "GHSA-5h93-6whr-6q8j"
+    ],
+    "reason": "semgrep 1.189.0 (latest) pins mcp to exactly 1.29.0; the fix (1.30.0) cannot be installed beside it. QA runs only offline semgrep scans with local rules: mcp modules load, but no MCP client, server, HTTP transport or OAuth flow runs (import trace 2026-12-15). QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  },
+  {
+    "ecosystem": "pip",
+    "package": "mcp",
+    "id": "CVE-2026-116686",
+    "aliases": [
+      "GHSA-rwrf-2pqf-9j8j"
+    ],
+    "reason": "semgrep 1.189.0 (latest) pins mcp to exactly 1.29.0; the fix (1.30.0) cannot be installed beside it. QA runs only offline semgrep scans with local rules: mcp modules load, but no MCP client, server, HTTP transport or OAuth flow runs (import trace 2026-12-15). QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  },
+  {
+    "ecosystem": "pip",
+    "package": "mcp",
+    "id": "CVE-2026-59951",
+    "aliases": [
+      "GHSA-84m7-p3x7-pcfv"
+    ],
+    "reason": "semgrep 1.189.0 (latest) pins mcp to exactly 1.29.0; the fix (1.30.0) cannot be installed beside it. QA runs only offline semgrep scans with local rules: mcp modules load, but no MCP client, server, HTTP transport or OAuth flow runs (import trace 2026-12-15). QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  },
+  {
+    "ecosystem": "pip",
+    "package": "wcmatch",
+    "id": "CVE-2026-132276",
+    "aliases": [
+      "GHSA-53pm-wgxf-c6qf"
+    ],
+    "reason": "semgrep 1.189.0 (latest) requires wcmatch 8.x; the fix (11.2) is outside that range. A QA scan does not load wcmatch (import trace 2026-12-15): the compiled scanner selects files. Worst case is a slow QA job, not product impact. QA pins never enter the image.",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-03-15"
+  }
+]

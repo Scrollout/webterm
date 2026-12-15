@@ -10,7 +10,9 @@
   "low": 0,
   "unknown": 1,
   "total": 3,
-  "scans_missing": 0
+  "scans_missing": 0,
+  "suppressed": 1,
+  "suppressions_expired": 0
  },
  "baseline": null,
  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

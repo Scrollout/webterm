@@ -290,7 +290,10 @@ def sec_deps(res, qa):
     rows = [[_str(f.get("severity")), _str(f.get("ecosystem")), _str(f.get("package")), _str(f.get("version")),
              _str(f.get("fixed_in"))] for f in _items(d, "findings")]
     rows.sort(key=lambda r: (order.index(r[0]) if r[0] in order else 9, r[1] or "", r[2] or ""))
-    return [table("Vulnerable packages", ("Severity", "Ecosystem", "Package", "Version", "Fixed in"), rows, 20, "deps")]
+    supp = sorted([_str(x.get("ecosystem")), _str(x.get("package")), _str(x.get("id")), _str(x.get("review_by"))]
+                  for x in _items(d, "suppressed"))
+    return [table("Vulnerable packages", ("Severity", "Ecosystem", "Package", "Version", "Fixed in"), rows, 20, "deps"),
+            table("Suppressed advisories (reviewed)", ("Ecosystem", "Package", "Advisory", "Review by"), supp)]
 
 
 SECTIONS = {"cov-py": sec_cov_py, "cov-web": sec_cov_web, "prop": sec_prop, "formal": _formal,
@@ -311,6 +314,7 @@ DEBT_FILES = {
     "dast-suppressions.json": lambda e: e.get("rule"),
     "api-contract-baseline.json": lambda e: f"{e.get('operation')} {e.get('check')} {e.get('account')}",
     "coverage-incompatible.json": lambda e: e.get("suite"),
+    "deps-suppressions.json": lambda e: f"{e.get('package')} {e.get('id')}",
 }
 NOT_SHOWN = "text not shown (see the fixture)"
 
@@ -417,7 +421,8 @@ def _stale_counts(rows, qa: Path):
     return {"sql-baseline.json": m("sql").get("stale"),
             "config-baseline.json": len(cfg["stale"]) if isinstance(cfg, dict) and isinstance(cfg.get("stale"), list) else None,
             "prop-findings.json": m("prop").get("stale"),
-            "api-contract-baseline.json": None, "dast-suppressions.json": None}
+            "api-contract-baseline.json": None, "dast-suppressions.json": None,
+            "deps-suppressions.json": m("deps").get("suppressions_expired")}
 
 
 # ---------------------------------------------------------------- build

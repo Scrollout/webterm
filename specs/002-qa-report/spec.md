@@ -152,6 +152,12 @@ The report lists the open deferred targets by method, and the baseline entries p
 - **FR-018**: The report job MUST finish within 3 minutes and MUST NOT add to the per-change CI time budget (spec 001, FR-028), because it runs after the slowest method job and is not required.
 - **FR-019**: The report builder MUST use only the standard library and the QA tools already pinned by spec 001. A new dependency needs a `# why:` line and a hash pin (constitution IV).
 
+**Dependency scan suppressions**
+
+- **FR-020**: The weekly dependency scan MAY skip an advisory only when `deps-suppressions.json` on the base branch lists it with ecosystem, package, advisory id, a reason of at least 20 characters, a reviewer, the date added and a review date.
+  An entry whose review date has passed MUST NOT be applied, so the scan fails again until someone reviews it.
+  The report MUST count suppressed advisories, list them in the dependency section, and show entries past their review date as "review overdue" in the debt section (FR-014).
+
 ### Key Entities
 
 - **Method result**: the existing `qa-result-<method>.json` of spec 001: method, status, headline, metrics, baseline, artifact, sealed flag.

@@ -21,5 +21,13 @@
    "severity": "medium",
    "fixed_in": "2.2"
   }
+ ],
+ "suppressed": [
+  {
+   "ecosystem": "pip",
+   "package": "delta-lib",
+   "id": "CVE-2026-0001",
+   "review_by": "2027-01-01"
+  }
  ]
 }
