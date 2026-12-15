@@ -1,0 +1,56 @@
+[
+  {
+    "method": "dast",
+    "target": "response schemas",
+    "reason": "0 of 272 routes declare a response model; adding them changes product code",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "session object",
+    "reason": "Creating a session needs a live agent or sshd on the host; the DAST instance has neither. Session routes are probed with a random unknown id, which must return 404.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "share object",
+    "reason": "A share is created on a live session (POST /api/sessions/{sid}/share), so it needs the session object above. Share routes are probed with an unknown token.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "websocket frames",
+    "reason": "Oversized and malformed frame probes need an accepted WebSocket, i.e. a live session or share. Until then every upgrade is refused before frames, which is the safe outcome.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "integer overflow",
+    "reason": "Integers beyond SQLite's 64-bit range in a path, query or body parameter reach the database and raise an overflow error (500). The fix changes product code, so it is a separate change.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "erasure volume",
+    "reason": "The CI app volume does not support secure erasure, so the recording quarantine and continuity routes answer 503 by design. Testing them needs a volume with erasure support.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "negative data",
+    "reason": "Some routes accept input that their OpenAPI schema marks invalid: the schema is looser than the handler, or the handler checks later. Tightening the schemas changes product code.",
+    "issue": null
+  },
+  {
+    "method": "prop",
+    "target": "csv port digits",
+    "reason": "str.isdigit() accepts non-ASCII digits (e.g. superscript two) that int() refuses, so the CSV port check raises ValueError and the import route answers 500. Fixing it changes product code.",
+    "issue": null
+  },
+  {
+    "method": "prop",
+    "target": "guard rewrite reach",
+    "reason": "The default guardrail rules match the literal command text. Shell rewrites of the same command (quotes, a backslash, line continuation, ${IFS}, long rm flags) are not flagged. The guard is documented as a safety net, not access control.",
+    "issue": null
+  }
+]

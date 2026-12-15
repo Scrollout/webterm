@@ -1,0 +1,19 @@
+#!/bin/sh
+# PY wrapper for scripts/run-tests.sh (spec 001, research R1).
+# Usage: PY=scripts/quality/pycov scripts/run-tests.sh ci
+# The runner is unchanged: it calls "$PY" - (stdin preflight) and "$PY" tests/<t>_test.py.
+# - a script file → run it under coverage (parallel data file in .qa/cov/);
+# - "-" or anything that is not a file → plain Python, so the preflight still works.
+# Python: $QA_PY, else ./.venv/bin/python, else python3.
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+if [ -n "${QA_PY:-}" ]; then py=$QA_PY
+elif [ -x "$root/.venv/bin/python" ]; then py=$root/.venv/bin/python
+else py=python3
+fi
+if [ "$#" -eq 0 ] || [ "$1" = "-" ] || [ ! -f "$1" ]; then
+    exec "$py" "$@"
+fi
+QA_ROOT=$root
+export QA_ROOT
+exec "$py" -m coverage run --rcfile="$here/coveragerc" "$@"

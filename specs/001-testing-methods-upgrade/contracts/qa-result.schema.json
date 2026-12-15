@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://evershell.dev/schemas/qa-result.v1.json",
+  "title": "QA job result v1",
+  "description": "One file per qa/qa-weekly job (qa-result-<method>.json). Input of scripts/quality/sum.py. Public-safe: no finding detail, input, URL or stack trace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "method", "status", "headline", "commit", "run"],
+  "properties": {
+    "v": { "const": 1 },
+    "method": { "enum": ["cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep", "dast", "sql", "sql-owners", "config", "gate"] },
+    "status": { "enum": ["pass", "fail", "warn", "skip"], "description": "fail = blocks; warn = reported, not blocking (e.g. passive DAST, mutation drop)" },
+    "headline": { "type": "string", "maxLength": 60, "description": "Key figure, e.g. '84.21% line (−0.12)', '0 high · 3 med', '5/5 models'" },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": { "type": "number" },
+      "description": "Method-specific numbers only (FR-043), e.g. line, branch, delta, routes_pct, ws_pct, killed, survived, score, states, high, medium, sites, in_home, outside_home, formatted, baselined, stale, tables, owned, unowned, foreign_writes, unparsed, operations, contract_failures, contract_baselined, empty_response_schema, env_reads, env_new, env_baselined, vars, undocumented"
+    },
+    "baseline": { "type": ["number", "null"] },
+    "artifact": { "type": ["string", "null"], "description": "Artifact name holding full detail; sealed for dast/fuzz" },
+    "sealed": { "type": "boolean", "default": false },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "run": { "type": "string", "format": "uri" },
+    "seconds": { "type": "number", "minimum": 0 }
+  }
+}

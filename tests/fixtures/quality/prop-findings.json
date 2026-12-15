@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "hosts_csv_prop",
+  "property": "prop_known_csv_port_non_ascii_digit",
+  "reason": "Non-ASCII digit in the CSV port passes isdigit() and then fails int(); the import route answers 500.",
+  "deferred": "csv port digits",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "hosts_csv_prop",
+  "property": "prop_known_import_non_ascii_port",
+  "reason": "Non-ASCII digit in the CSV port passes isdigit() and then fails int(); the import route answers 500.",
+  "deferred": "csv port digits",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "cmdguard_prop",
+  "property": "prop_quoted_word_still_flagged",
+  "reason": "Default guard rules match literal text; this shell rewrite of a flagged command is not flagged. Rewrite: quoted word.",
+  "deferred": "guard rewrite reach",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "cmdguard_prop",
+  "property": "prop_backslash_in_word_still_flagged",
+  "reason": "Default guard rules match literal text; this shell rewrite of a flagged command is not flagged. Rewrite: backslash in a word.",
+  "deferred": "guard rewrite reach",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "cmdguard_prop",
+  "property": "prop_line_continuation_still_flagged",
+  "reason": "Default guard rules match literal text; this shell rewrite of a flagged command is not flagged. Rewrite: line continuation.",
+  "deferred": "guard rewrite reach",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "cmdguard_prop",
+  "property": "prop_ifs_expansion_still_flagged",
+  "reason": "Default guard rules match literal text; this shell rewrite of a flagged command is not flagged. Rewrite: ${IFS} for spaces.",
+  "deferred": "guard rewrite reach",
+  "review_by": "2027-03-15"
+ },
+ {
+  "suite": "cmdguard_prop",
+  "property": "prop_rm_flag_spellings_still_flagged",
+  "reason": "Default guard rules match literal text; this shell rewrite of a flagged command is not flagged. Rewrite: long rm flag spellings.",
+  "deferred": "guard rewrite reach",
+  "review_by": "2027-03-15"
+ }
+]

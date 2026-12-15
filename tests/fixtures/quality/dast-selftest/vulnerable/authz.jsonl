@@ -1,0 +1,1 @@
+{"kind": "bola", "route": "/api/hosts/{host_id}", "method": "GET", "account": "viewer", "expected": 404, "got": 200, "severity": "high"}

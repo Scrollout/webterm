@@ -33,9 +33,11 @@ Rules that contributors have broken before live in `docs/design/INVARIANTS.md` a
 ### III. Every Change Is Tested; Releases Are Gated
 
 - One change = one coherent PR with tests that fail without the change.
-- `make test` and CI run the same list from `scripts/run-tests.sh`; a new Python test file MUST
-  be registered in exactly one group there (`ci`, `local`, `stack`, `root`). The `ci` group MUST
-  stay hermetic: no real agent, tmux, sshd, browser or network.
+- `make test` and CI run the same list from `scripts/run-tests.sh`. A new Python test file MUST
+  be registered in exactly one runner list: a group there (`ci`, `local`, `stack`, `root`), or,
+  for property and fuzz suites in `tests/prop/`, `scripts/quality/prop.sh`. The `ci` group and
+  the per-change `prop` profile MUST stay hermetic and deterministic: no real agent, tmux, sshd,
+  browser or network, and a fixed seed.
 - Behaviour visible in the browser MUST be covered by a Playwright flow in `scripts/e2e-*.mjs` or
   the smoke test; frontend logic MUST be covered by Vitest.
 - A red gate MUST NOT be bypassed, skipped or retried into green without a written cause; flaky
@@ -48,7 +50,8 @@ Rules that contributors have broken before live in `docs/design/INVARIANTS.md` a
 - Base images and third-party images MUST be pinned by digest; GitHub Actions by commit SHA.
 - A new dependency MUST be justified in a comment beside its pin (what it replaces, why the
   standard library is not enough). Prefer the standard library.
-- Known-vulnerable shipped dependencies block a release (pip-audit, npm audit, Trivy).
+- Known-vulnerable shipped dependencies MUST be fixed, or carry a written exception, before a
+  release. The maintainer runs pip-audit and npm audit before tagging; no CI job enforces it.
 
 ### V. The Agent Is a Separate, Signed Product
 
@@ -137,8 +140,11 @@ the deviation is stated here and is the only one allowed.
     secrets. The audit log is product data in the database, not a log stream.
 12. **Admin processes.** One-off tasks (backup, restore, cert renewal, re-locking dependencies,
     signing the agent) are scripts in `scripts/` or root-level kit scripts, exposed as `Makefile`
-    targets, versioned with the code and run against the same release. Schema migrations run
-    automatically at start-up, never by hand.
+    targets, versioned with the code and run against the same release. Developer quality tasks
+    (`qa:*`: coverage, property tests, fuzzing, mutation, formal models, DAST) are exposed in
+    `Taskfile.yml` instead; operator and admin tasks MUST stay `Makefile` targets. The scripts in
+    `scripts/` stay canonical: CI calls them directly and MUST NOT depend on the task runner.
+    Schema migrations run automatically at start-up, never by hand.
 
 ## A Home for Everything
 
@@ -159,11 +165,15 @@ artifact with no home listed here MUST get one by amendment before the first suc
 | Database schema and migrations | `gateway/app/db.py` (`SCHEMA`, `MIGRATIONS`) | Append-only migrations, no ORM. |
 | SQL queries | The module that owns the data | Parameterised (`?`) only. Never format values into SQL. Connection-type SQL lives only in `gateway/app/conntypes.py`. |
 | Backend tests | `tests/<topic>_test.py` | Registered in a `scripts/run-tests.sh` group. Shared helpers are `tests/<name>.py` without `_test`. |
-| Test fixtures and vectors | `tests/fixtures/<area>/` | Contract fixtures are versioned (`mqtt-v1`, `db-schema/vX.Y.Z.json`). |
+| Property and fuzz suites | `tests/prop/<topic>_prop.py` | Registered in `scripts/quality/prop.sh`. Reach targets only through existing interfaces. Minimal failing inputs stay as `@example` regression cases. |
+| Formal models | `tests/formal/<protocol>/` | `<Protocol>.tla`, `MC.cfg` (must hold) and `Broken.cfg` (must be caught). The header names the design document, the `INV-NN` and the bounds. |
+| Test fixtures and vectors | `tests/fixtures/<area>/` | Contract fixtures are versioned (`mqtt-v1`, `db-schema/vX.Y.Z.json`). Quality baselines, DAST suppressions and mutation equivalents live in `tests/fixtures/quality/` and change only by review. |
 | Frontend tests | Next to the source as `*.test.ts(x)` | Run by Vitest. |
 | Browser and end-to-end tests | `scripts/e2e-*.mjs`, `scripts/smoke-boot.mjs`, `scripts/mobile-audit.mjs`, `tests/ui_review.mjs` | Run by CI against the built image. |
 | Tools and one-off scripts | `scripts/` | Entry points are `Makefile` targets. Root-level `install.sh`, `upgrade.sh`, `rollback.sh`, `remove.sh`, `deploy.sh`, `setup.sh` are the operator kit. |
-| CI pipelines | `.github/workflows/` | Gates mirror `scripts/run-tests.sh`. |
+| Quality tooling | `scripts/quality/` | Coverage, property, fuzz, mutation, formal, DAST and summary scripts, with their pinned `requirements.txt` (hashes). Never shipped in the image. |
+| Developer task entry point | `Taskfile.yml` | `qa:*` tasks only; each task calls one `scripts/quality/` script. |
+| CI pipelines | `.github/workflows/` | Workflows that run tests call `scripts/run-tests.sh` groups. Quality gates live in `qa.yml` (per change) and `qa-weekly.yml` (scheduled), named with short job ids. |
 | Product and operator docs | `docs/` | One topic per file. |
 | Design records and invariants | `docs/design/` | `INVARIANTS.md`, `DESIGN-SYSTEM.md`, `ARCHITECTURE.md`, feature designs. |
 | Brand | `docs/brand/cursor/` | Logos, icons, `colors.css`. |
@@ -176,10 +186,13 @@ artifact with no home listed here MUST get one by amendment before the first suc
 - Work happens on a branch; `main` receives reviewed PRs only.
 - Before a PR is opened, these MUST pass locally: `make test`, `npm run lint`, `npm test` and
   `npm run build` in `frontend/`.
-- CI gates, all blocking for a release: secret scan; version, pin and documentation-count
-  checks; lock sync; ruff (bug classes) and ESLint; Vitest; pip-audit; the Python `ci` suite;
-  agent version and signature; the image smoke test; Playwright flows; accessibility; mobile
-  audit. Weekly scans (CodeQL, npm audit, Trivy on the released image) open work, not exceptions.
+- Quality gates (`qa` workflow): `cov-py` and `cov-web` (no drop over 0.5 points below the
+  reviewed baseline), `prop`, `formal`, `sql` (SQL and configuration homes) and passive `dast`
+  run on every PR; all but `dast` are required checks. The active `dast` scan runs on `main` and `v*` tags. A red `qa / gate` (open
+  high or critical DAST finding, or an untriaged fuzz crash) blocks a release. Weekly `qa-weekly`
+  results (fuzzing, mutation, deep model checks) open work; mutation drops do not block.
+- Fuzz crashes and DAST finding details are security-sensitive: they go to private advisories or
+  sealed artifacts, never to public logs, issues or plain artifacts.
 - Every plan produced by `/speckit-plan` MUST pass a Constitution Check against this document;
   any deviation is recorded with its justification in the plan's Complexity Tracking table.
 
@@ -197,4 +210,4 @@ artifact with no home listed here MUST get one by amendment before the first suc
   outside its home is a blocking review comment.
 - The constitution is reviewed at least once per MAJOR gateway release.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 2.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14

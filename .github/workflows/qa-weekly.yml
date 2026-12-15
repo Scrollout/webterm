@@ -1,0 +1,200 @@
+name: Quality checks (weekly)
+
+# Scheduled quality checks (spec 001-testing-methods-upgrade): fuzzing, mutation,
+# deep formal runs and the QA dependency scans. Same pinning, runner, permissions
+# and main-ref guard as qa.yml. Job time limits follow the plan's weekly budgets
+# (GitHub-hosted jobs stop at 360 min).
+# Every action is pinned by full commit SHA; the `# vN` comment is the readable version.
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  QA_DIR: .qa
+
+jobs:
+  # FR-040: the QA-only pins are audited weekly, apart from the shipped ones.
+  deps:
+    name: Dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: CVEs in the QA Python pins (pip-audit)
+        run: |
+          # why: pip-audit is the audit tool security-scan.yml already uses; pinned to one version here.
+          python3 -m pip install --quiet pip-audit==2.10.1
+          pip-audit --strict -r scripts/quality/requirements.txt
+      - name: CVEs in the pinned @vitest/coverage-v8 (npm audit)
+        run: |
+          tmp=$(mktemp -d)
+          python3 - "$tmp" <<'EOF'
+          import json, sys
+          pins = json.load(open("scripts/quality/npm-pins.json"))
+          deps = {name: p["version"] for name, p in pins.items()}
+          json.dump({"name": "qa-npm-pins", "private": True, "dependencies": deps},
+                    open(sys.argv[1] + "/package.json", "w"))
+          EOF
+          cd "$tmp"
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          npm audit --audit-level=high
+      - name: CVEs in the pinned ZAP image (Trivy)
+        run: |
+          # the ZAP digest pinned in scripts/quality/dast.sh, read from there (one source of truth)
+          zap=$(sed -n 's/^ZAP_IMAGE=//p' scripts/quality/dast.sh)
+          # why: the existing image-cve scanner, reused; nothing new to trust
+          docker run --rm \
+            aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
+            image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --exit-code 1 "$zap"
+
+  # US3: weekly fuzz campaign over the property suites (R5): 30 min per suite (SC-005).
+  # Run steps get QA_CORPUS_KEY only. Only the final report step gets QA_ADVISORY_TOKEN.
+  # Nothing about a crash is printed: `crash found, triage pending` (FR-017, FR-045).
+  fuzz:
+    name: Fuzz testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Gateway, test and QA dependencies (Python 3.12)
+        run: |
+          python3 -m pip install --quiet -r gateway/requirements.txt -r gateway/requirements-dev.txt
+          python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
+      - name: Corpus key id (a rotated key starts a fresh corpus)
+        id: keyid
+        env:
+          QA_CORPUS_KEY: ${{ secrets.QA_CORPUS_KEY }}
+        run: |
+          if [ -z "$QA_CORPUS_KEY" ]; then
+            echo "::error::QA_CORPUS_KEY is not set; the corpus is never kept in plaintext (FR-039)."
+            exit 2
+          fi
+          echo "id=$(printf %s "$QA_CORPUS_KEY" | sha256sum | cut -c1-8)" >> "$GITHUB_OUTPUT"
+      # why: the sealed fuzz corpus must survive between weekly runs; artifacts are public and expire.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .qa/fuzz/db.sealed
+          key: qa-fuzz-${{ steps.keyid.outputs.id }}-${{ github.run_id }}
+          restore-keys: qa-fuzz-${{ steps.keyid.outputs.id }}-
+      - name: Fuzz (30 min per suite)
+        id: fuzz
+        env:
+          QA_PY: python3
+          QA_CORPUS_KEY: ${{ secrets.QA_CORPUS_KEY }}
+        run: sh scripts/quality/fuzz.sh --minutes 30
+      - name: Report crashes privately
+        if: always() && hashFiles('.qa/fuzz/crashes.json') != ''
+        env:
+          QA_ADVISORY_TOKEN: ${{ secrets.QA_ADVISORY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 -c "import json,sys;sys.exit(0 if json.load(open('.qa/fuzz/crashes.json')) else 1)"; then
+            python3 scripts/quality/advisory.py
+          fi
+          rm -f .qa/fuzz/crashes.json
+      - name: Upload sealed corpus
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-corpus
+          path: .qa/fuzz/db.sealed
+          retention-days: 30
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-fuzz
+          path: .qa/qa-result-fuzz.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+  # US3: closing a triage issue needs a reason and the advisory id (FR-044).
+  triage-audit:
+    name: Fuzz triage audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reopen issues closed without a reason or advisory id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/quality/advisory.py --audit-closed --days 8
+
+  sum:
+    name: Summary
+    needs: [deps, fuzz, triage-audit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always()
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # why: `sum` must read the other jobs' result files; there is no other in-workflow channel between jobs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: qa-result-*
+          path: .qa
+          merge-multiple: true
+      - name: Summary leak check
+        run: python3 scripts/quality/sum_check.py
+      - name: Summary
+        run: python3 scripts/quality/sum.py --title qa-weekly

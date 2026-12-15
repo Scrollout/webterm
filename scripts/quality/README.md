@@ -1,0 +1,147 @@
+# scripts/quality
+
+QA tooling for spec 001 (testing methods upgrade).
+These scripts measure the product. They never change it.
+Task names, inputs and exit codes are in [contracts/taskfile.md](../../specs/001-testing-methods-upgrade/contracts/taskfile.md).
+
+## Shared rules
+
+- Exit codes: `0` ok, `1` gate failed, `2` environment missing (the script prints the fix).
+- Output goes to `.qa/` at the repository root:
+  - `.qa/qa-result-<method>.json`: one public-safe result per method ([qa-result.schema.json](../../specs/001-testing-methods-upgrade/contracts/qa-result.schema.json));
+  - `.qa/<method>/`: full detail.
+- `.gitignore` is frozen by the spec. Exclude `.qa/` once per clone:
+
+  ```bash
+  echo .qa/ >> .git/info/exclude
+  ```
+
+- Install the Python tools with hashes only:
+
+  ```bash
+  ./.venv/bin/pip install --require-hashes -r scripts/quality/requirements.txt
+  ```
+
+## Install go-task (optional)
+
+`Taskfile.yml` is the local entry point.
+Every task is one script call, so the scripts also work without go-task.
+
+`# why:` go-task: declarative task runner with dependencies; make stays operator-only (Factor 12).
+
+Pinned release: **v3.55.0**.
+
+| Platform | Archive | SHA-256 |
+|----------|---------|---------|
+| `linux_amd64` | `task_linux_amd64.tar.gz` | `82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03` |
+| `linux_arm64` | `task_linux_arm64.tar.gz` | `6dadcfe592c04b1ac4cbb3175cf4388a61e01359ce699164a2ddf441a50d36db` |
+| `darwin_arm64` | `task_darwin_arm64.tar.gz` | `d6629cdfda5a490e4290e8cba9641c12fe50c7a821689462fc76a1b83ade4c82` |
+
+e.g. on `linux_amd64`:
+
+```bash
+curl -fsSLO https://github.com/go-task/task/releases/download/v3.55.0/task_linux_amd64.tar.gz
+echo "82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03  task_linux_amd64.tar.gz" | sha256sum -c
+tar -xzf task_linux_amd64.tar.gz task && install -m 0755 task ~/.local/bin/task
+```
+
+If `sha256sum -c` fails: stop. Do not install the binary.
+
+## Files
+
+**`requirements.txt`**: exact pins with hashes for coverage, Hypothesis, Cosmic Ray, Semgrep, sqlglot, Schemathesis and ruff, plus their dependencies.
+A `# why:` line sits above each top-level pin.
+It never enters the image.
+
+**`npm-pins.json`**: version, `sha512` integrity and `reason` for `@vitest/coverage-v8`.
+The version must equal `vitest` in `frontend/package-lock.json`.
+`cov.sh` refuses an entry with an empty `reason`.
+
+**`result.py`**: library and CLI.
+`write_result(...)` validates one result against the schema and writes `.qa/qa-result-<method>.json`.
+Non-number metrics, unknown fields and long headlines are refused.
+Inputs: method, status, headline, metrics. Output: the JSON file. Raises `ValueError` on a bad result.
+
+**`sum.py`**: reads `.qa/qa-result-*.json` and prints the summary table (at most 15 lines) per [summary.md](../../specs/001-testing-methods-upgrade/contracts/summary.md).
+Writes to `$GITHUB_STEP_SUMMARY` when set, else to stdout. Options: `--dir`, `--title`. Always exits 0.
+
+**`sum_check.py`**: the summary leak check.
+Plants secret-like strings in results, then checks that `result.py` refuses them and `sum.py` never prints them.
+Exit 1 on any leak.
+
+**`seal.py`**: `seal` and `unseal` for private detail (DAST reports, fuzz corpus).
+HKDF-SHA256 from `QA_CORPUS_KEY` (base64, 32 bytes) with label `qa-corpus` or `qa-dast`, then AES-GCM.
+Header: `QASEAL1`, key id, nonce. Exit 2 without a key: no plaintext fallback. `--self-test` checks round trip and tamper detection.
+
+**`basefile.py <path>`**: prints a baseline file from the base branch on pull requests (`origin/$GITHUB_BASE_REF`), else from the working tree.
+A PR can't loosen its own gate. `--allow-missing` accepts a file that the base branch does not have yet.
+Exit 1 if missing, 2 if the base ref can't be read.
+
+**`coveragerc`**: coverage.py configuration. Branch coverage, parallel data files, `patch = subprocess`, sources `gateway/app` and `agent`.
+
+**`pycov`**: the `PY` wrapper for `scripts/run-tests.sh`.
+Runs a test file under `coverage run`. Passes stdin (`-`) and non-file arguments to plain Python.
+The interpreter comes from `QA_PY`, else `./.venv/bin/python`, else `python3`.
+
+**`cov.sh [--part py|web|all] [--with-local]`**: `qa:cov`. CI runs `--part py` (job "Backend test coverage", id `cov-py`) and `--part web` (job "Frontend test coverage", id `cov-web`). Runs `run-tests.sh ci` under `pycov`, combines the data, writes the gateway and agent reports, then runs Vitest with v8 coverage, then `covgate.py`.
+`--with-local` also runs the `local` group (needs tmux and the real agent). It adds to the agent figure only and never gates.
+Exit 0, 1 (tests or gate failed) or 2 (no venv, no `node_modules`, integrity mismatch).
+
+**`covgate.py`**: compares the gateway and frontend figures with `tests/fixtures/quality/coverage-baseline.json` (read through `basefile.py`).
+Fails if a figure drops more than the tolerance (0.5 points).
+Prints the top 10 files by drop and the 10 least-covered security-relevant modules. Reports the agent figure, never gated.
+Writes the results `cov-py` and `cov-web`.
+A missing baseline fails, except on the pull request that adds the QA tooling itself (the base branch has no `covgate.py` yet). Locally, `QA_ALLOW_MISSING_BASELINE=1` reports without a baseline.
+
+**`tests/fixtures/quality/coverage-incompatible.json`**: suites that fail only under coverage, each with a reason (20+ characters) and a reviewer.
+If every failed suite is on this list, `cov-py` is `warn`, not `fail`. Any other failure still fails.
+The gate reads the list from the base branch, so a PR cannot add to it for its own run. The existing test pipeline still runs these suites without coverage.
+`--write-baseline FILE` writes a new baseline from a green run (maintainers only, T018).
+
+### Property tests and fuzzing (User Story 3)
+
+These suites test the product; they never change it. A failing property is a **finding**, recorded in a structured report.
+
+**`tests/prop/*_prop.py`**: 7 suites (paths, network names, agent frames, MQTT, CSV hosts, command guard, OSC 133). Plain scripts on Hypothesis; `_profiles.py` is the shared harness.
+Each finding goes to `.qa/prop/<suite>.json` with the property, the exception type and the shrunk input. The console shows the input only locally (`QA_SHOW_INPUT=1`), never in CI.
+A known finding gets its own `prop_known_*` regression property with the failing input as `@example`. The generated property then skips only that input class, so it can still find other defects.
+
+**`prop.sh`**: `qa:prop`. Runs every suite with the deterministic `ci` profile (500 examples, same cases every run), a 420 s timeout and a fresh data directory each. A suite that does not run fails the check.
+
+**`propgate.py`**: compares findings with `tests/fixtures/quality/prop-findings.json` (base branch). New finding → `fail`. Known finding → `warn`. Writes result `prop` and `.qa/prop/report.json`.
+Each baseline entry names a deferred target (method `prop`) and a `review_by` date. Expired entries are ignored; entries that no longer fail are reported as stale.
+
+**`fuzz.sh [--minutes N]`**: `qa:fuzz`. Runs the same suites with the `fuzz` profile (random seed per run, recorded) until each suite's time box ends (default 30 min).
+The corpus is the Hypothesis example database in `.qa/fuzz/db`, sealed with the `qa-corpus` key between runs. New findings go to `.qa/fuzz/crashes.json`. The console never names a suite.
+
+**`advisory.py`**: reports each new fuzz crash as a private security advisory draft (`QA_ADVISORY_TOKEN`) plus a generic public issue labelled `qa:fuzz-triage`.
+`--audit-closed` reopens triage issues closed without a `Reason:` line and a `GHSA-` id. `--dry-run` and `--self-test` work offline.
+
+### DAST (User Story 2)
+
+**`dast.sh passive|active [--target URL]`**: `qa:dast` and `qa:dast:active`. Builds the image from the checkout and boots it as `app` on a `docker network create --internal` network (no route out).
+Then it runs, in order: `openapi.py`, `dast_seed.py`, `dast_authz.py`, `dast_ws.py`, the ZAP plan, `apicontract.sh` and `dastgate.py`.
+Any `--target` other than the built-in app container exits 2 (FR-012). On `main` and tags it needs `QA_CORPUS_KEY` and seals `.qa/dast/` (FR-039).
+Active depth runs one pass per account (anon, Owner, Viewer), time-boxed from `QA_DAST_DEADLINE`, with a fresh step-up window per pass.
+Local reuse of a built image: `QA_DAST_IMAGE=<tag>`. The helper container uses the product's Python base image. Rootless Docker is detected.
+
+**`openapi.py`**: writes `app.openapi()` and the route inventory (`routes.json`, the SC-003 denominator, plus the built-in role permissions) without starting a server.
+
+**`dast_seed.py <url> [--renew]`**: creates the Owner (setup token, TOTP) and a Viewer bound to folder `qa-viewer` (TOTP), two hosts (one visible to the Viewer, one not), a snippet and a token, and opens step-up windows.
+Writes `.qa/dast/seed.json` (mode 0600, removed at the end of the run). `--renew` reopens the step-up windows. Standard library only.
+
+**`dast_authz.py <url>`**: BOLA (the Owner's hidden host must answer like a missing host), BFLA (missing permissions refused), list routes (no Owner data in the Viewer's view), mass assignment and secret-field exposure. Any 2xx where a refusal is expected is high.
+
+**`dast_ws.py <url>`**: unauthenticated, cross-origin and foreign-object upgrades, plus oversized and malformed frames, on every WebSocket route. Raw socket, standard library only.
+
+**`apicontract.sh passive|active`**: Schemathesis per account, inside the helper container. Passive: GET and HEAD, 1 minute per account. Active: every method, deterministic, seed recorded.
+
+**`dastgate.py --depth passive|active`**: applies the suppressions and the contract baseline (base branch), counts findings, computes route and WebSocket coverage, and writes result `dast`.
+Active depth fails on any open high, an authorization high or an unbaselined server error. `--self-test` must fail the planted vulnerable fixture.
+Baseline entries (`tests/fixtures/quality/api-contract-baseline.json`) each name a deferred target and a `review_by` date. An expired entry is ignored, so its failure counts again. A bad entry fails the run. Entries that no longer fail are reported as stale: remove them.
+
+**`zap/passive.yaml`, `zap/active.yaml`**: ZAP Automation Framework plans. Image pinned by digest in `dast.sh`.
+
+**`gate.py`**: the release gate on `v*` tags. Fails on a failed or missing `dast` result, a failed `sql` result, or any open `qa:fuzz-triage` issue.
+
+The scripts for the later stories (`formal.sh`, `sql.sh`, `config.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
