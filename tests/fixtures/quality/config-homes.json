@@ -1,0 +1,116 @@
+{
+ "v": 1,
+ "readers": [
+  "gateway/app/config.py"
+ ],
+ "doc_exempt": [
+  {
+   "var": "WEBTERM_AGENT_ALLOW_AVERAGE",
+   "reason": "agent rate-limit tuning with safe defaults; missing from CONFIGURATION.md, tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_AGENT_ALLOW_BURST",
+   "reason": "agent rate-limit tuning with safe defaults; missing from CONFIGURATION.md, tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_AGENT_ALLOW_TTL",
+   "reason": "agent rate-limit tuning with safe defaults; missing from CONFIGURATION.md, tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_AGENT_OUTDATED_DAYS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_AGENT_RL_IP_DEPTH",
+   "reason": "agent rate-limit tuning with safe defaults; missing from CONFIGURATION.md, tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_AGENT_RL_METRICS_URL",
+   "reason": "agent rate-limit tuning with safe defaults; missing from CONFIGURATION.md, tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_ALERT_WEBHOOK",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_ARCHIVE_DAYS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_AUDIT_DAYS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_AUTHENTIK_DOMAIN",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_CERT_CHECK",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_CERT_CHECK_FORWARD",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_CERT_CHECK_TARGET",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_CLOSED_ARCHIVE_DAYS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_COMPOSE_PROFILES",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_DATA_DIR",
+   "reason": "set by the Dockerfile (ENV WEBTERM_DATA_DIR=/data), not by operators; docs gap tracked as deferred target 'config docs'"
+  },
+  {
+   "var": "WEBTERM_DISK_CRIT_PCT",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_DISK_WARN_PCT",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_HEARTBEAT_MINUTES",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_HEARTBEAT_URL",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_IDLE_LOCK_SECS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_INSTALL_DIR",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_SESSION_IDLE_HOURS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_SESSION_TTL_DAYS",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_TRANSCRIPT_KEEP_BYTES",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_TRANSCRIPT_MAX_BYTES",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  },
+  {
+   "var": "WEBTERM_UPDATE_REPO",
+   "reason": "optional setting with a safe default, documented in CONFIGURATION.md; the example files list only common settings"
+  }
+ ]
+}

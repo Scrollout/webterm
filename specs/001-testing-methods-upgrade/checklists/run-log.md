@@ -172,3 +172,42 @@ TLC 1.7.4 (`tla2tools.jar` SHA-256 verified), Temurin 21.0.13.1 JRE (Adoptium ch
 5. g2 boots on the new file. Two gateways serve one volume.
 
 The boot-time owner and mode check does not cover a change after boot. Entry: `deferred-targets.json`, target "fencing: lock name trusted after boot".
+
+## T078: US6 SQL placement and configuration home, quickstart §5a (2026-12-15)
+
+Semgrep 1.189.0, sqlglot 30.40.0, ruff 0.17.7.
+
+**`task qa:sql`: exit 0, 20 s (SC-011: ≤ 2 min).**
+
+| Count | Value |
+|---|---|
+| Sites | 2473 |
+| In home | 2362 |
+| Outside home | 0 new · 24 baselined |
+| Formatted | 0 new · 87 baselined |
+| Stale | 0 |
+| Cross-check differences | 0 (1043 calls, grep = Semgrep in every file) |
+
+- The 24 outside-home sites read or write `connection_type` outside `conntypes.py` (21), plus `remove.sh` and `upgrade.sh` (3).
+- The 87 formatted sites were reviewed one by one. Each builds SQL text from fixed parts only: `?` placeholder lists, module constants, fixed column maps or schema names. All values are bound with `?`.
+- Defects (a value reaches SQL text): 0.
+- The R15 trial expected 15 formatted sites. The final rule also catches `%` and `+` joins, so the count is 87.
+- `scripts/backup.sh` uses the SQLite backup API through ctypes. It holds no SQL text, so it needs no entry.
+
+**Ownership report (same task): `warn`, exit 0.**
+- 44 tables, 44 owned, 0 unowned, 189 foreign writes.
+- 35 of 1048 SQL texts unparsed (96.7% parsed; SC-012: ≥ 95%). Each is a fragment joined with `+`.
+- Most foreign writes: `hosts` 28, `sessions` 23, `users` 22, `app_settings` 16, `role_bindings` 15.
+- Deferred target: "ownership gate".
+- **To a maintainer:** 23 owners are marked "proposed, needs review": agent_events, api_tokens, app_settings, command_history, connections, deleted_accounts, email_challenges, enroll_groups, hosts, mqtt_broker, mqtt_handoff, oidc_group_roles, pending_ssh_keys, push_subscriptions, recovery_codes, seen_logins, sessions, snippets, split_views, tx_quarantine, tx_state, users, web_sessions.
+
+**`task qa:config`: exit 0, 0.2 s (SC-014: ≤ 30 s).**
+- 13 environment reads outside `config.py`, in 8 files. All are baselined, each with a Deferred target.
+- 49 variables. 27 lack documentation: 21 are missing only from the example files, 5 only from `docs/CONFIGURATION.md`, and `WEBTERM_DATA_DIR` from both. Each has an exemption with a reason.
+- Deferred targets: "config docs" (6 variables missing from `CONFIGURATION.md`) and "constitution exception list" (`api.py` is not a reader; 6 readers are not named).
+
+**Negative checks:**
+- `sqlgate.py --self-test`: outside → exit 1 (3 violations), formatted → exit 1, clean → exit 0. No `sql-text` site in the decoy file.
+- `confgate.py --self-test`: outside, alias and undoc → exit 1; clean → exit 0. The install-script text is not reported.
+- First PR against `main` (`GITHUB_BASE_REF=main`): every new fixture falls back to the PR copy with a warning; all gates pass.
+

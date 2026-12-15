@@ -156,6 +156,7 @@ The model fails unless `mc = pass` and `broken = caught`.
 | `defect` | bool | Required. `true` → a matching Deferred target entry with Deferred target.method `sql` must exist. |
 
 - An entry that matches no site is reported as stale (warn), so the baseline shrinks when code is fixed.
+- If `defect` is `true`: the Deferred target.target is `"{file}:{rule}:{line_sha[:12]}:{occurrence}"`, e.g. `gateway/app/x.py:sql-formatted:0a1b2c3d4e5f:0`.
 
 ## Table-owner map: `sql-owners.json`
 

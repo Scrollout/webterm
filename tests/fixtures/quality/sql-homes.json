@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "homes": [
+    {"id": "schema", "kind": "schema", "globs": ["gateway/app/db.py"], "patterns": []},
+    {"id": "owner-modules", "kind": "queries", "globs": ["gateway/app/*.py"], "patterns": []},
+    {"id": "conntypes", "kind": "exclusive", "globs": ["gateway/app/conntypes.py"],
+     "patterns": ["(?i)\\bconnection_type\\b"]}
+  ],
+  "excluded": [
+    {"glob": "scripts/e2e-*", "reason": "end-to-end test harness: seeds and inspects a throwaway instance, never shipped"},
+    {"glob": "scripts/*-test.*", "reason": "manual test scripts for file and forwarding features, never shipped"},
+    {"glob": "scripts/load-test.mjs", "reason": "load-test harness run against a throwaway instance, never shipped"},
+    {"glob": "scripts/smoke-boot.mjs", "reason": "boot smoke test harness used by CI, never shipped"},
+    {"glob": "scripts/ftps-fixture.py", "reason": "FTPS test fixture server for the file tests, never shipped"},
+    {"glob": "scripts/run-tests.sh", "reason": "test runner for the existing suites, never shipped"}
+  ],
+  "crosscheck_known": []
+}
