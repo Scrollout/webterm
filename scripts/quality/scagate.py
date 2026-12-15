@@ -9,6 +9,8 @@ Reads the raw outputs that sca.sh writes to a scan folder:
     npm-lock.json frontend/package-lock.json          (installed versions for npm findings)
     trivy.json    trivy image --scanners vuln --format json   (product image; main/tags/weekly)
     image.skip    present when the image scan was not requested (scan state "not_run")
+    image.upstream  present when trivy.json is the published upstream image, not this commit
+                  (scan state "upstream", FR-009b): its advisories are counted but never block
 
 A missing or unreadable output is "not measured": a warning, never a pass (FR-013).
 pip-audit gives no severity: it comes from OSV (database_specific.severity, also via a GHSA
@@ -241,7 +243,7 @@ def evaluate(scan_dir: Path, osv: Osv, applied, expired):
     else:
         img = _load(scan_dir / "trivy.json")
         if isinstance(img, dict) and "Results" in img or (isinstance(img, dict) and img.get("SchemaVersion")):
-            scans["image"] = "ok"
+            scans["image"] = "upstream" if (scan_dir / "image.upstream").exists() else "ok"
             findings += trivy_findings(img)
         else:
             scans["image"] = "not_measured"
@@ -261,8 +263,12 @@ def evaluate(scan_dir: Path, osv: Osv, applied, expired):
     m.update(build_tools=len(dev), build_tools_high=sum(f["severity"] in ("critical", "high") for f in dev),
              suppressed=sum(f["suppressed"] for f in findings), expired=len(expired),
              not_measured=sum(v == "not_measured" for v in scans.values()),
-             image_scanned=1 if scans["image"] == "ok" else 0)
-    blocking = [f for f in shipped if f["fixed_in"] and f["severity"] in ("critical", "high", "unknown")]
+             image_scanned=1 if scans["image"] == "ok" else 0,
+             image_upstream=1 if scans["image"] == "upstream" else 0,
+             image_open=sum(f["ecosystem"] == "image" for f in shipped))
+    # the upstream image is not this commit (FR-009b): it never blocks
+    blocking = [f for f in shipped if f["fixed_in"] and f["severity"] in ("critical", "high", "unknown")
+                and not (f["ecosystem"] == "image" and scans["image"] == "upstream")]
     if blocking:
         status = "fail"
     elif open_ or m["not_measured"] or expired:
@@ -276,13 +282,19 @@ def headline(r) -> str:
     m = r["metrics"]
     total = sum(m[s] for s in SEVERITIES)
     h = f"{m['critical']} critical · {m['high']} high · {total} open"
-    if m["build_tools"]:
-        h += f" · {m['build_tools']} build tool"
+    extra = []
     if m["not_measured"]:
-        h += f" · {m['not_measured']} not measured"
+        extra.append(f"{m['not_measured']} not measured")
     elif r["scans"]["image"] == "not_run":
-        h += " · image not scanned"
-    return h[:60]
+        extra.append("no image")
+    elif r["scans"]["image"] == "upstream":
+        extra.append("upstream image")
+    if m["build_tools"]:
+        extra.append(f"{m['build_tools']} build tools")
+    for x in extra:  # whole parts only: never cut a word (result.py limit 60)
+        if len(h) + 3 + len(x) <= 60:
+            h += " · " + x
+    return h
 
 
 def report_doc(r) -> dict:
@@ -299,7 +311,8 @@ SCAN_NAME = {"pip": "Backend packages (gateway/requirements.lock)", "npm": "Fron
              "npm_dev": "Frontend build tools (dev only; warn, never block)",
              "image": "Product image (OS and language packages)"}
 SCAN_STATE = {"ok": "scanned", "not_measured": "NOT MEASURED (scan failed or no data)",
-              "not_run": "not scanned in this run (main, tags and weekly only)"}
+              "not_run": "not scanned in this run (main, tags and weekly only)",
+              "upstream": "published upstream image scanned (not this commit: warns, never blocks)"}
 VERDICT = {"pass": "No open vulnerable dependency.",
            "warn": "Nothing that blocks a release; some items need a look.",
            "fail": "A critical or high advisory has a fix: upgrade the package, or add a reviewed suppression."}
@@ -416,6 +429,8 @@ def self_test() -> int:
             shutil.copy(SELFTEST / "npm-lock.json", d / "npm-lock.json")
             if c.get("image"):
                 shutil.copy(SELFTEST / c["image"], d / "trivy.json")
+                if c.get("image_upstream"):
+                    (d / "image.upstream").write_text("ghcr.io/example/app:latest\n", encoding="utf-8")
             else:
                 (d / "image.skip").write_text("", encoding="utf-8")
             text = supp

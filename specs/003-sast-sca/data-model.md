@@ -52,7 +52,7 @@ Same fields and checks as `deps-suppressions.json` (spec 002 FR-020), with ecosy
 | Method | Status rule | Metrics |
 |---|---|---|
 | `sast` | fail: new high/medium; warn: new low, stale or overdue entries; pass otherwise | `new_high`, `new_medium`, `new_low`, `baselined`, `stale`, `overdue`, `files`, `rules` |
-| `sca` | fail: shipped critical/high with fix, not suppressed; warn: others, build tools or not measured | `critical`, `high`, `medium`, `low`, `unknown` (shipped only), `build_tools`, `build_tools_high`, `suppressed`, `expired`, `not_measured`, `image_scanned` |
+| `sca` | fail: shipped critical/high with fix, not suppressed; warn: others, build tools or not measured | `critical`, `high`, `medium`, `low`, `unknown` (shipped only), `build_tools`, `build_tools_high`, `suppressed`, `expired`, `not_measured`, `image_scanned`, `image_upstream`, `image_open` |
 
 ## Detail files read by `report.py`
 

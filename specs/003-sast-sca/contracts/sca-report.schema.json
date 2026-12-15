@@ -31,7 +31,8 @@
           "enum": [
             "ok",
             "not_measured",
-            "not_run"
+            "not_run",
+            "upstream"
           ]
         },
         "npm_dev": {

@@ -10,6 +10,8 @@
 # 2b. npm audit (dev included) in frontend/: build tools, listed apart and warn-only (FR-009a).
 # 3. QA_SCA_IMAGE=1: docker build of this checkout (as dast.sh), then Trivy (pinned digest) on
 #    a saved copy of the image: OS and language packages.
+# 3b. Otherwise: Trivy on the published upstream image (QA_SCA_UPSTREAM_IMAGE, default
+#    ghcr.io/sm26449/webterm:latest), warn only (FR-009b). QA_SCA_UPSTREAM=0 skips it.
 # 4. scagate.py once over all outputs: result `sca`, .qa/sca/report.json and sca-report.html.
 # A scan that fails or gets no data is "not measured" (warn), never a pass (FR-013).
 # The product is tested, never changed.
@@ -69,6 +71,18 @@ if [ "${QA_SCA_IMAGE:-0}" = "1" ]; then
         echo "sca: image build failed (see .qa/sca/scan/build.log): image not measured" >&2
     fi
     docker image rm -f "$image" > /dev/null 2>&1 || true
+elif [ "${QA_SCA_UPSTREAM:-1}" = "1" ] && command -v docker >/dev/null 2>&1; then
+    # 3b. no build here (PRs, plain local runs): scan the published upstream image instead
+    # (FR-009b). It is not this commit, so its advisories warn and never block.
+    ref=${QA_SCA_UPSTREAM_IMAGE:-ghcr.io/sm26449/webterm:latest}
+    echo "sca: no image built: scanning the published upstream image $ref"
+    if docker run --rm -v "$raw:/scan" "$TRIVY_IMAGE" image --scanners vuln --no-progress --skip-version-check \
+        --format json --output /scan/trivy.json "$ref" > "$raw/trivy.log" 2>&1; then
+        echo "$ref" > "$raw/image.upstream"
+    else
+        echo "sca: trivy could not scan $ref: image not measured" >&2
+        rm -f "$raw/trivy.json"
+    fi
 else
     : > "$raw/image.skip"
 fi

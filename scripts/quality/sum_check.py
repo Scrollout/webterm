@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import result  # noqa: E402
 import sum as summary  # noqa: E402
+import glance  # noqa: E402
 
 SHA = "a" * 40
 RUN = "urn:qa:local"
@@ -93,12 +94,23 @@ def main() -> int:
              "metrics": {"line": 84.21, "agent_line": 58.1}, "baseline": 84.33,
              "artifact": "cov-py", "commit": SHA, "run": RUN}), encoding="utf-8")
         out = summary.render(d)
+        # 3. glance.py (spec 003 FR-021a) on the same results and a report with planted cells
+        rows = [["high", "product bug", plant, plant, plant, f"F-{i:02d}", plant, plant, plant]
+                for i, plant in enumerate(PLANTS, 1)] + [[plant, "x", "", "", "", plant, "", "", ""]
+                                                         for plant in PLANTS]
+        (d / "report.json").write_text(json.dumps({"findings": {"columns": [
+            "Priority", "Kind", "Problem", "Fix", "Found by", "ID", "Title", "Where", "Impact"], "rows": rows}}),
+            encoding="utf-8")
+        glanced = glance.render(d, d / "report.json")
     for plant in PLANTS:
         for piece in {plant, plant.split("PLANTED")[1][:12] if "PLANTED" in plant else plant}:
-            if "PLANTED" in out or piece in out:
+            if "PLANTED" in out + glanced or piece in out + glanced:
                 leaks += 1
                 print("sum_check: LEAK: a planted string reached the summary", file=sys.stderr)
                 break
+    if "Quality at a glance" not in glanced or "| Open problems |" not in glanced.replace("**", ""):
+        leaks += 1
+        print("sum_check: the glance block did not render", file=sys.stderr)
     if "cov-py" not in out or "❌" not in out:
         leaks += 1
         print("sum_check: summary did not render the valid row and the refusal row", file=sys.stderr)

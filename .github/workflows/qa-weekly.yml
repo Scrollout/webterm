@@ -447,6 +447,9 @@ jobs:
         run: sh scripts/quality/report_fetch.sh qa-weekly.yml report-main
       - name: Build the report and run the leak check
         run: sh scripts/quality/report.sh --workflow qa-weekly
+      - name: Quality at a glance (spec 003 FR-021a)
+        if: always()
+        run: python3 scripts/quality/glance.py --dir .qa
       - name: Report figures match the results (SC-003)
         run: python3 scripts/quality/report.py --cross-check .qa
       - name: Upload report

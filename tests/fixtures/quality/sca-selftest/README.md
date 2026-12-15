@@ -10,5 +10,7 @@ Synthetic scanner outputs for `scagate.py --self-test`. All ids and versions are
 - `npm-all-dev-critical.json`: the full audit (dev included): the same moderate advisory plus a
   critical build-tool advisory with a fix (`demo-bundler`, dev only). It warns, never fails (FR-009a).
 - `trivy-critical-nofix.json`: a critical image advisory without a fix (warns).
+- `trivy-high-fix.json`: a high image advisory with a fix. It fails for an image built from this
+  commit and warns for the published upstream image (`image.upstream` marker, FR-009b).
 - `osv.json`: the offline OSV stub (advisory id → OSV record).
 - `expected.json`: the cases and the status each must give.

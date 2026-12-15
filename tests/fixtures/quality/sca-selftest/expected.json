@@ -70,6 +70,23 @@
    "medium": 1,
    "build_tools": 1,
    "build_tools_high": 1
+  },
+  {
+   "name": "high image advisory with a fix fails when the image is this commit (FR-011)",
+   "pip": "empty",
+   "npm": "empty",
+   "image": "trivy-high-fix.json",
+   "status": "fail",
+   "high": 1
+  },
+  {
+   "name": "the same advisory in the upstream image warns, never fails (FR-009b)",
+   "pip": "empty",
+   "npm": "empty",
+   "image": "trivy-high-fix.json",
+   "image_upstream": true,
+   "status": "warn",
+   "high": 1
   }
  ]
 }

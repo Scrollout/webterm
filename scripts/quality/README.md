@@ -265,6 +265,8 @@ Writes result `sast` and `.qa/sast/report.json` (counts per rule and file). Loca
 
 **`semgrep/security.yml`**: the 12 project rules. Each has `metadata.class`, `metadata.severity` and `metadata.fix`. `metadata.only_under` limits a rule to a folder (the gate applies it).
 
-**`sca.sh`**: `qa:sca`. pip-audit (`--no-deps`) on `gateway/requirements.lock`, `npm audit --omit=dev` and a full `npm audit` (build tools, ecosystem `npm-dev`, warn only) in `frontend/`, and with `QA_SCA_IMAGE=1` a `docker build` of the checkout scanned by the pinned Trivy (from a saved image file). Raw outputs go to `.qa/sca/scan/`.
+**`sca.sh`**: `qa:sca`. pip-audit (`--no-deps`) on `gateway/requirements.lock`, `npm audit --omit=dev` and a full `npm audit` (build tools, ecosystem `npm-dev`, warn only) in `frontend/`, and with `QA_SCA_IMAGE=1` a `docker build` of the checkout scanned by the pinned Trivy (from a saved image file). Without `QA_SCA_IMAGE=1` it scans the published upstream image (`QA_SCA_UPSTREAM_IMAGE`, default `ghcr.io/sm26449/webterm:latest`; `QA_SCA_UPSTREAM=0` skips it), warn only. Raw outputs go to `.qa/sca/scan/`.
 
 **`scagate.py --scan-dir DIR | --self-test`**: parses the three outputs, looks up pip severities in OSV (one query per id; unreachable means `unknown`, counted as high when a fix exists), applies `sca-suppressions.json` from the base branch (the `deps_report.suppressions()` checks, with ecosystems `pip`, `npm`, `npm-dev`, `image`), and writes result `sca`, `.qa/sca/report.json` and `.qa/sca/sca-report.html`.
+
+**`glance.py [--dir .qa] [--report .qa/report/report.json]`**: the "Quality at a glance" block for the CI run summary: checks by status, test coverage, test strength and open problems by source and priority. Numbers, fixed labels and check names only (`sum_check.py` plants secrets to prove it). Appends to `$GITHUB_STEP_SUMMARY`; always exits 0.

@@ -101,6 +101,11 @@ description: "Tasks for SAST and SCA testing methods"
 - [X] T029 [US2] In `scripts/quality/sca.sh`, also run `npm audit --json` (dev included) into `npm-all.json`; in `scripts/quality/scagate.py`, report advisories only found there as ecosystem `npm-dev` (data-model.md `SCA finding.ecosystem`), warn-only, counted in `build_tools`/`build_tools_high`; add a self-test case; accept `npm-dev` suppressions.
 - [X] T030 [US3] Label `npm-dev` rows "build tool" in `scripts/quality/report.py` (section and `S-nn` rows, one priority level lower) and document the scan in `docs/QUALITY.md` and `scripts/quality/README.md`.
 
+## Phase 8: Upstream image and summary (clarification 2026-12-15, FR-009b, FR-021a)
+
+- [X] T031 [US2] In `scripts/quality/sca.sh`, scan the published upstream image with Trivy when no image is built; in `scripts/quality/scagate.py`, set scan state `upstream`, metric `image_upstream`, never block on it; self-test cases for both image sources.
+- [X] T032 [US3] Add `scripts/quality/glance.py` (aggregate block in the run summary) to the `report` jobs of `qa.yml` and `qa-weekly.yml`; cover it in `scripts/quality/sum_check.py`.
+
 **Note (analyze D1)**: `security-scan.yml` and the release pip-audit in `docker-publish.yml` repeat part of SCA. They stay (spec Assumptions). After SCA has run green on `main`, retiring `security-scan.yml` saves runner time; that is a separate change.
 
 ---

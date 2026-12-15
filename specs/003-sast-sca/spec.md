@@ -25,6 +25,8 @@ This feature adds two methods that work like DAST: one command, one gate, one re
 - Q: Where should the SAST security rules come from? → A: A pinned Python security scanner (Bandit) for the gateway and agent, plus about 10 project-written rules on the already pinned Semgrep for frontend XSS sinks and EverShell-specific patterns.
 - Q: When SAST first runs on the existing code and finds many old issues, how should those be handled? → A: Baseline every existing finding at once, marked "pre-existing, not yet triaged", with a 90-day review date; only new findings fail; every baseline entry stays listed in the findings report.
 - Q: Dependabot lists 31 alerts but SCA shows none on a PR. Should SCA cover the frontend build tools? → A: Yes, as a separate warn-only "build tool" scan (FR-009a); shipped packages keep the fail rule. The 6 QA-tool alerts stay with the weekly `deps` check.
+- Q: PRs scan no image. Can SCA use the published upstream image when this repository has none? → A: Yes (FR-009b): Trivy scans `ghcr.io/sm26449/webterm:latest` when no image is built; warn only, since it is not this commit.
+- Q: Should CI show one aggregate summary with test coverage? → A: Yes (FR-021a): a "Quality at a glance" block in the run summary with check counts, coverage, test strength and open problems by source and priority; numbers and fixed labels only.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,6 +113,7 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 - **FR-009**: SCA MUST check the backend lock file, the frontend lock file (shipped packages only) and, on `main`, tags and the weekly run, the built product image including its operating-system packages.
 - **FR-009a**: SCA MUST also check the frontend build tools (packages that only the frontend lock file's development scope holds) and list them apart, as "build tool". They MUST NOT fail the check: an open build-tool advisory warns.
 - **FR-010**: Each SCA finding MUST carry ecosystem, package, installed version, advisory id, severity and the fixed version (or "no fix").
+- **FR-009b**: When a run does not build the product image (PRs, plain local runs), SCA MUST scan the published upstream image (`ghcr.io/sm26449/webterm:latest` by default) instead and say so. Its advisories MUST warn and never fail the check: that image is not the commit under test.
 - **FR-011**: A critical or high advisory with a fixed version in a shipped package MUST fail the check. Other advisories, and every build-tool advisory (FR-009a), MUST warn.
 - **FR-012**: Suppressions MUST work as for the QA tool scan (spec 002 FR-020): a reviewed file on the base branch, with reason, reviewer, date added and review date. An entry past its review date MUST NOT be applied.
 - **FR-013**: If the vulnerability data cannot be fetched, the check MUST report "not measured" as a warning, never a pass.
@@ -119,6 +122,7 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 
 - **FR-014**: Each method MUST write one result through the shared result format, so the run summary and the release gate include it.
 - **FR-015**: SAST and the lock-file SCA MUST run on every pull request and on `main`. The image scan MUST run on `main`, tags and the weekly run.
+- **FR-021a**: CI MUST add one aggregate block to the run summary: checks by status, test coverage (backend, frontend, host agent), test strength, and open problems by source and priority. It MUST hold only numbers, fixed labels and check names.
 - **FR-016**: SCA MUST produce a plain HTML report with every finding, uploaded as a run artifact; it MUST NOT be sealed.
   SAST MUST write its full HTML report (file, line, rule, explanation, fix) on the machine that runs it only. In CI, SAST MUST NOT upload or log a line number or a code snippet; the public report shows counts per rule and per file only.
 - **FR-017**: The QA report MUST have a section per method. The findings report MUST list every open SCA finding in "Findings to fix", with priority, where, impact and fix. For SAST it MUST list open findings per rule and file, with the count, the fix and the local command that shows the lines.

@@ -50,3 +50,11 @@ On a temp copy of the product tree (`QA_SAST_ROOT`):
 - `scagate.py --self-test`: **ok**, 9 cases. A critical build-tool advisory with a fix warns. With the gate changed to block on it, the case fails, as it must.
 - `report.py --self-test`: **ok**. `report_check.py`: **leaks=0**.
 
+
+## Upstream image and summary (T031–T032, FR-009b, FR-021a)
+
+- Upstream image `ghcr.io/sm26449/webterm:latest` (digest `sha256:f732fe76…93fc`) scanned by the pinned Trivy in 29 s: 196 advisories (47 high), none with a fix. Same figures as a local build of this checkout.
+- `task qa:sca` without `QA_SCA_IMAGE`: **warn**, scan state `image upstream`, never blocks.
+- `scagate.py --self-test`: **ok**, 11 cases. A high image advisory with a fix fails for a built image and warns for the upstream image; with the exception removed, the upstream case fails.
+- SCA headline: optional parts are dropped whole, not cut ("image not sca" before).
+- `glance.py` on local results: checks, coverage (backend, frontend, agent), test strength and open problems by source. `sum_check.py`: **leaks=0**; a version that printed a finding cell gave leaks=6.
