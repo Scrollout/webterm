@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "_doc": "Mutation targets (spec 001, T050, research R6). suites: existing tests/<name>_test.py, fastest first so a killed mutant stops early. props: tests/prop/<topic>_prop.py added to the command (T055). minutes: time budget per module in the weekly job (330 min in all). slices: the module's mutants are split into N stable slices by a hash of (operator, source line, occurrence); week W runs slice W mod N, so a large module is fully covered every N weeks. Measured 2026-12-15: authz 2212 mutants, stepup 284, signing 152, shares 330; suites 0.2 to 7.9 s each.",
+  "modules": {
+    "gateway/app/authz.py": {
+      "suites": ["route_auth", "rbac_filter", "rbac_escalation", "rbac_matrix"],
+      "props": [],
+      "minutes": 210,
+      "slices": 2
+    },
+    "gateway/app/stepup.py": {
+      "suites": ["stepup", "sec_stepup_hardening", "sec_stepup_factor", "sec_stepup_cap"],
+      "props": [],
+      "minutes": 45,
+      "slices": 1
+    },
+    "gateway/app/signing.py": {
+      "suites": ["signing", "agent_update_signing", "signing_api"],
+      "props": [],
+      "minutes": 15,
+      "slices": 1
+    },
+    "gateway/app/shares.py": {
+      "suites": ["share_scope", "share_ratelimit", "share_presence"],
+      "props": [],
+      "minutes": 45,
+      "slices": 1
+    }
+  }
+}

@@ -115,3 +115,31 @@ Interpreter: `.venv` Python 3.12, Hypothesis 6.173.3 (the QA pin).
 - Test bugs (not product findings): `ApiError.status_code`, and a same-type field value counted as "broken" in the MQTT property.
 
 **Pending (needs `main` and secrets):** the manual `qa-weekly` run with a planted crash, one private advisory draft and one generic issue, then their deletion.
+
+## US4: mutation testing, local runs (2026-12-15)
+
+Cosmic Ray 8.9.0, `.venv` Python 3.12, HEAD fa4b842. All mutation in temporary worktrees; `git status` clean after every run.
+
+| Module | Mutants (slice) | Run | Killed | Survived | Not reached | Score |
+|---|---|---|---|---|---|---|
+| `signing.py` | 152 | full, 4 sessions, 35 s | 136 | 16 | 0 | **89.47%** |
+| `stepup.py` | 284 | full, 4 sessions | 152 | 132 | 0 | **53.52%** |
+| `shares.py` | 330 | full, 4 sessions | 132 | 198 | 0 | **40.00%** |
+| `authz.py` | 1082 (slice 2 of 2) | sample, 8 sessions, 20 min, 120 s timeout | 92 | 105 | 885 | 46.7% (sample) |
+
+stepup, shares and signing together took 50 min with 4 sessions.
+
+**Survivors by function (findings, not fixed):**
+- `shares.py`: `revoke_all_shares` 120, `delete_replay_links` 48, `revoke_replay_links` 13.
+- `stepup.py`: `consume_factor` 33, `background_stepup_at` 28, `require_account_reauth` 23, `reauth_for_access_change` 14.
+- `signing.py`: `import_key` 5, `generate` 4, `is_encrypted` 3, `substitute_pubkey` 3.
+
+**Checks:**
+- A sequential run and a 4-shard run of `signing.py` give identical survivors (16) and score.
+- 4 shards of the `authz.py` slice: 274 + 261 + 296 + 251 = 1082, no overlap.
+- Stop signal during a 4-session run: exit 143 in 1 s; no Cosmic Ray process, worktree or temp directory left.
+- Synthetic gate data: an equivalent is dropped; a deferred survivor leaves the SC-006 denominator (80.0% raw → 88.89%); a drop opens one `qa:mutation` issue with file, line and operator only, no diff.
+
+**Timing:** `authz.py` at 120 s: 50 of 198 test runs hung until the timeout. At 30 s: no hang, throughput up 40% (13.8 runs per minute with 8 sessions). Projected full slice: about 80 min locally (8 sessions), about 110 min on CI (4 sessions), within the 210-min budget.
+
+**Pending:** T055, the baseline and triage, after the first weekly run on `main`.

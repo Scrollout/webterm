@@ -357,20 +357,20 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §4. `task qa:mut -- gateway/app/authz.py` gives a score and survivors, and `git status` is clean afterwards.
 
-- [ ] T050 [P] [US4] Create `scripts/quality/mut-modules.json`, mapping each module to its existing suites (research R6):
+- [X] T050 [P] [US4] Create `scripts/quality/mut-modules.json`, mapping each module to its existing suites (research R6):
   - `gateway/app/authz.py` → `route_auth`, `rbac_matrix`, `rbac_escalation`, `rbac_filter`;
   - `gateway/app/stepup.py` → `stepup`, `sec_stepup_hardening`, `sec_stepup_cap`, `sec_stepup_factor`;
   - `gateway/app/signing.py` → `signing`, `agent_update_signing`, `signing_api`;
   - `gateway/app/shares.py` → `share_scope`, `share_ratelimit`, `share_presence`;
   - plus a per-module time budget.
-- [ ] T051 [P] [US4] Create `tests/fixtures/quality/mutation-equivalents.json` as `[]`, with the entry shape in `data-model.md` Equivalent mutant.file, Equivalent mutant.operator, Equivalent mutant.line_sha (SHA-256 of the stripped source line), Equivalent mutant.occurrence and Equivalent mutant.reason (≥ 20 chars) (FR-022).
-- [ ] T052 [US4] Create `scripts/quality/mut.sh [module]`:
+- [X] T051 [P] [US4] Create `tests/fixtures/quality/mutation-equivalents.json` as `[]`, with the entry shape in `data-model.md` Equivalent mutant.file, Equivalent mutant.operator, Equivalent mutant.line_sha (SHA-256 of the stripped source line), Equivalent mutant.occurrence and Equivalent mutant.reason (≥ 20 chars) (FR-022).
+- [X] T052 [US4] Create `scripts/quality/mut.sh [module]`:
   - `git worktree add "$RUNNER_TEMP or mktemp"/mut HEAD`, with a `trap` that runs `git worktree remove --force` on every exit (FR-021, FR-047);
   - inside it, a fresh `WEBTERM_DATA_DIR`;
   - per module, write a Cosmic Ray config whose `test-command` runs the mapped suites (`python3 tests/<t>_test.py`, and any `tests/prop/<topic>_prop.py` listed for the module in `mut-modules.json`) with a timeout;
   - run `cosmic-ray init`, `exec` and `dump`, and write `.qa/mut/<module>.jsonl`;
   - never touch the main checkout.
-- [ ] T053 [US4] Create `scripts/quality/mutgate.py`:
+- [X] T053 [US4] Create `scripts/quality/mutgate.py`:
   - drop equivalents matched on `data-model.md` Equivalent mutant.file, .operator, .line_sha and .occurrence;
   - compute `data-model.md` Mutation result.score = killed / (killed + survived) per module;
   - also compute the SC-006 score with survivors listed in `deferred-targets.json` (method `mut`) left out of the denominator, and report both figures;
@@ -378,7 +378,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - list each module in `mut-modules.json` with no Cosmic Ray results as "not run" (e.g. the job hit its 330-min limit); this is `warn`, not `fail`;
   - write result `mut` (`warn` on a drop, never `fail`, FR-027);
   - with `GH_TOKEN` present and a drop, open or update one public issue per module with label `qa:mutation`. It lists `{file, line, operator}` only and no diff (FR-020). The diff stays in the 14-day artifact.
-- [ ] T054 [US4] Add the job `mut` to `.github/workflows/qa-weekly.yml`: install, `mut.sh` for all modules, `mutgate.py`, `permissions: issues: write`, no secrets, artifact `mut` with `retention-days: 14`.
+- [X] T054 [US4] Add the job `mut` to `.github/workflows/qa-weekly.yml`: install, `mut.sh` for all modules, `mutgate.py`, `permissions: issues: write`, no secrets, artifact `mut` with `retention-days: 14`.
 - [ ] T055 [US4] After the first weekly run, create `tests/fixtures/quality/mutation-baseline.json` with `data-model.md` Mutation baseline.score and Mutation baseline.commit per module. Triage every survivor, within two runs, into one of three outcomes (FR-022, SC-006):
   - **killed** by a new property suite in `tests/prop/`, added to the module's test command in `scripts/quality/mut-modules.json`. This is allowed because it is a new file;
   - **equivalent**: an entry in `mutation-equivalents.json` with a reason;
@@ -628,3 +628,9 @@ Task: "T061 tests/formal/shares/"
 - Every task creates new files only. If a task seems to need an edit to an existing file, stop and record it in `deferred-targets.json` (FR-001).
 - Findings in product code are never fixed here (FR-031). They are recorded for a separate change.
 - `/speckit-implement` reads `checklists/security.md` and `checklists/requirements.md` as gates. Both are currently fully checked.
+
+## Phase 10: Convergence
+
+- [X] T084 Add a shard filter to `scripts/quality/mutgate.py prep` (`--shard i/N`, disjoint by a stable hash of operator, source line and occurrence, inside the week's slice), and make `dump` write only the mutants its session ran or marked equivalent, so shard outputs concatenate per research R6 parallel shards (missing)
+- [X] T085 Run `QA_MUT_WORKERS` (default CPU count, at most 4) independent Cosmic Ray sessions in `scripts/quality/mut.sh`, each in its own worktree with the `local` distributor, never the `http` distributor, per plan: US4 notes (missing)
+- [X] T086 Stop each session's whole process tree on INT or TERM in `scripts/quality/mut.sh`, then remove every worktree and exit 143, with no Cosmic Ray process left, per FR-021, FR-047 (partial)

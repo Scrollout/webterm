@@ -298,3 +298,10 @@ Deviations from the tasks text, found while building and running US2. None break
 - **Fuzz reports only new crashes**: findings already in `prop-findings.json` open no advisory.
 - **First findings** (7 properties, 2 deferred targets): a non-ASCII digit in the CSV port gives a 500 on import; the default guard rules miss 5 shell rewrite classes of a flagged command.
 
+## Implementation notes (US4, 2026-12-15)
+
+- **Findings, not fixes**: survivors are recorded in `.qa/mut/report.json` and triaged (T055). Product code is not changed.
+- **Parallel shards** (research R6): measured about 40 s per `authz.py` mutant. `mut.sh` runs up to 4 local sessions, each in its own worktree, on disjoint shards. The HTTP worker is rejected: it is unauthenticated and binds every interface.
+- **Slices**: a module larger than its weekly budget is split into stable slices; week W runs slice W mod N.
+- **Stop signal**: `mut.sh` stops each session's whole process tree, then removes the worktrees. A stopped run exits 143.
+- **Suite timeout 30 s**, not 120 s: in a 20-min `authz.py` sample, 50 of 198 test runs hung until 120 s. With 30 s: no hang over 45 s per mutant and 40% more throughput. The slowest suite takes 7.9 s unmutated.
