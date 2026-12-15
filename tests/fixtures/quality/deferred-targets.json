@@ -1,13 +1,31 @@
 [
   {
     "method": "dast",
+    "target": "active scan high alert",
+    "reason": "The active scan on main (run 49568853256) reported 1 high alert and 1 new server error. The detail is sealed in the security-scan artifact; a maintainer must unseal it to name the route.",
+    "issue": null,
+    "kind": "product bug",
+    "priority": "high",
+    "id": "F-01",
+    "title": "High-risk alert from the full security scan",
+    "problem": "The full (active) security scan found 1 high-risk alert, and one API route answered with a server error (500).",
+    "where": "Sealed in the security-scan artifact of run 49568853256",
+    "impact": "Unknown until read; high alerts are usually injection or path traversal.",
+    "fix": "Unseal the artifact with QA_CORPUS_KEY, name the route, open a private security advisory and fix it."
+  },
+  {
+    "method": "dast",
     "target": "response schemas",
     "reason": "0 of 272 routes declare a response model; adding them changes product code",
     "issue": null,
     "kind": "design debt",
     "priority": "low",
     "problem": "No API route describes its response, so tests cannot check what the server sends back.",
-    "fix": "Add response models to the API routes, starting with the most used ones."
+    "fix": "Add response models to the API routes, starting with the most used ones.",
+    "id": "D-01",
+    "title": "No API route declares its response format",
+    "where": "All 272 API routes",
+    "impact": "Tests cannot check what the server sends back."
   },
   {
     "method": "dast",
@@ -17,7 +35,11 @@
     "kind": "test gap",
     "priority": "low",
     "problem": "Session routes are only tested with an unknown session, because the test app has no live host.",
-    "fix": "Give the security scan a test host (agent or sshd) so it can open real sessions."
+    "fix": "Give the security scan a test host (agent or sshd) so it can open real sessions.",
+    "id": "G-01",
+    "title": "Session routes not tested with real sessions",
+    "where": "CI security scan",
+    "impact": "Session bugs are not found by CI."
   },
   {
     "method": "dast",
@@ -27,7 +49,11 @@
     "kind": "test gap",
     "priority": "low",
     "problem": "Share routes are only tested with an unknown token, because shares need a live session.",
-    "fix": "Give the security scan a test host (agent or sshd); shares need a real session."
+    "fix": "Give the security scan a test host (agent or sshd); shares need a real session.",
+    "id": "G-02",
+    "title": "Shares not tested",
+    "where": "CI security scan",
+    "impact": "Share bugs are not found by CI."
   },
   {
     "method": "dast",
@@ -37,7 +63,11 @@
     "kind": "test gap",
     "priority": "low",
     "problem": "Oversized or malformed terminal messages are never tested, because no live connection exists in the test app.",
-    "fix": "Give the security scan a test host (agent or sshd) so it can open real terminal connections."
+    "fix": "Give the security scan a test host (agent or sshd) so it can open real terminal connections.",
+    "id": "G-03",
+    "title": "Terminal (WebSocket) messages not tested",
+    "where": "CI security scan",
+    "impact": "Malformed terminal messages are not tested."
   },
   {
     "method": "dast",
@@ -47,7 +77,11 @@
     "kind": "product bug",
     "priority": "medium",
     "problem": "Very large numbers in a request crash the database call and the server answers with an error 500.",
-    "fix": "Check number ranges before they reach the database."
+    "fix": "Check number ranges before they reach the database.",
+    "id": "F-03",
+    "title": "Large numbers crash requests",
+    "where": "Several API routes (API contract test)",
+    "impact": "Server answers 500 instead of 400; noisy errors, no data loss."
   },
   {
     "method": "dast",
@@ -57,7 +91,11 @@
     "kind": "test gap",
     "priority": "low",
     "problem": "Recording quarantine and continuity routes are not tested, because the test disk does not support secure erasure.",
-    "fix": "Run the security scan on a disk volume with erasure support."
+    "fix": "Run the security scan on a disk volume with erasure support.",
+    "id": "G-04",
+    "title": "Recording quarantine routes not tested",
+    "where": "CI security scan",
+    "impact": "Quarantine and continuity bugs are not found by CI."
   },
   {
     "method": "dast",
@@ -67,7 +105,11 @@
     "kind": "product bug",
     "priority": "medium",
     "problem": "Some routes accept input that their own API description says is invalid.",
-    "fix": "Make the API schemas as strict as the code that handles the request."
+    "fix": "Make the API schemas as strict as the code that handles the request.",
+    "id": "F-05",
+    "title": "API accepts input its own schema rejects",
+    "where": "Several API routes (API contract test)",
+    "impact": "Clients and tests cannot trust the API description; validation happens late."
   },
   {
     "method": "prop",
@@ -77,7 +119,11 @@
     "kind": "product bug",
     "priority": "medium",
     "problem": "The host CSV import crashes (error 500) on a port written with non-ASCII digits, e.g. a superscript 2.",
-    "fix": "Accept only the digits 0-9 in the port field."
+    "fix": "Accept only the digits 0-9 in the port field.",
+    "id": "F-04",
+    "title": "Host CSV import crashes on non-ASCII digits",
+    "where": "gateway/app/api.py line 3017",
+    "impact": "The import route answers 500 for one malformed file."
   },
   {
     "method": "prop",
@@ -87,7 +133,11 @@
     "kind": "product bug",
     "priority": "low",
     "problem": "The command guard misses dangerous commands written in another form, e.g. with quotes or a backslash.",
-    "fix": "Normalise the command before matching, or keep the documented limit (safety net, not access control)."
+    "fix": "Normalise the command before matching, or keep the documented limit (safety net, not access control).",
+    "id": "F-08",
+    "title": "Command guard misses rewritten commands",
+    "where": "Guardrail default rules",
+    "impact": "Documented as a safety net, not access control. Decide: fix or accept."
   },
   {
     "method": "formal",
@@ -97,7 +147,11 @@
     "kind": "product bug",
     "priority": "high",
     "problem": "The gateway checks the owner of its lock file only at startup; if the data folder later becomes writable by others, a second gateway can run at the same time.",
-    "fix": "Recheck the lock file owner and permissions while the gateway runs, not only at startup."
+    "fix": "Recheck the lock file owner and permissions while the gateway runs, not only at startup.",
+    "id": "F-02",
+    "title": "Lock file trusted only at startup",
+    "where": "gateway/app/keys.py, acquire_lock()",
+    "impact": "Two gateways can run on the same data and overwrite each other."
   },
   {
     "method": "sql",
@@ -107,7 +161,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "Many database tables are written by modules that do not own them (189 writes in 35 tables).",
-    "fix": "Move each table's writes into its owner module, one table at a time."
+    "fix": "Move each table's writes into its owner module, one table at a time.",
+    "id": "D-02",
+    "title": "Database tables written by non-owner modules",
+    "where": "35 tables, e.g. hosts (4 modules), app_settings (13 modules)",
+    "impact": "Harder to change tables safely."
   },
   {
     "method": "config",
@@ -117,7 +175,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -127,7 +189,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -137,7 +203,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -147,7 +217,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -157,7 +231,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -167,7 +245,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -177,7 +259,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -187,7 +273,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
-    "fix": "Move each read into gateway/app/config.py."
+    "fix": "Move each read into gateway/app/config.py.",
+    "id": "D-03",
+    "title": "Settings read outside config.py",
+    "where": "8 gateway files (list in the Config usage section)",
+    "impact": "Settings are harder to find and validate."
   },
   {
     "method": "config",
@@ -197,7 +287,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "The project rules name the wrong files as allowed to read settings directly.",
-    "fix": "Update the exception list in the project rules."
+    "fix": "Update the exception list in the project rules.",
+    "id": "D-05",
+    "title": "Project rules list the wrong config-reader files",
+    "where": "Project constitution",
+    "impact": "The rule does not match the code."
   },
   {
     "method": "config",
@@ -207,7 +301,11 @@
     "kind": "design debt",
     "priority": "low",
     "problem": "6 settings are missing from the operator documentation.",
-    "fix": "Add the 6 settings to docs/CONFIGURATION.md."
+    "fix": "Add the 6 settings to docs/CONFIGURATION.md.",
+    "id": "D-04",
+    "title": "Settings missing from the docs",
+    "where": "docs/CONFIGURATION.md",
+    "impact": "Operators cannot find 6 settings."
   },
   {
     "method": "dast",
@@ -217,7 +315,11 @@
     "kind": "product bug",
     "priority": "medium",
     "problem": "The browser security policy allows inline styles, which weakens protection against injected content.",
-    "fix": "Move inline styles into CSS files, or allow them by hash or nonce."
+    "fix": "Move inline styles into CSS files, or allow them by hash or nonce.",
+    "id": "F-06",
+    "title": "Security policy allows inline styles",
+    "where": "gateway/app/main.py line 199 (xterm needs inline styles)",
+    "impact": "Weaker protection if HTML is injected; scripts stay blocked. Decide: fix or accept."
   },
   {
     "method": "dast",
@@ -227,6 +329,24 @@
     "kind": "product bug",
     "priority": "low",
     "problem": "One response shows an internal (private) IP address.",
-    "fix": "Remove internal addresses from that response."
+    "fix": "Remove internal addresses from that response.",
+    "id": "F-07",
+    "title": "Internal IP address in one response",
+    "where": "One API response (passive scan)",
+    "impact": "Small information leak about the internal network."
+  },
+  {
+    "method": "dast",
+    "target": "obsolete contract exceptions",
+    "reason": "dastgate reported that 2 API contract baseline entries no longer fail (run 49568853256).",
+    "issue": null,
+    "kind": "test gap",
+    "priority": "low",
+    "id": "G-05",
+    "title": "Two API test exceptions are obsolete",
+    "problem": "2 entries in the API contract exception list no longer fail, so those routes are not protected by the test.",
+    "where": "tests/fixtures/quality/api-contract-baseline.json",
+    "impact": "A future bug on those 2 routes would not fail CI.",
+    "fix": "Delete the 2 entries named by the scan."
   }
 ]

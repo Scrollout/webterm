@@ -435,14 +435,19 @@ def build_findings(read=None):
         problem, fix = _reviewed(e.get("problem")), _reviewed(e.get("fix"))
         if not problem or not fix:
             continue
-        rows.append([e["priority"], e["kind"], problem, fix, METHOD_NAME.get(e.get("method"), _str(e.get("method")))])
+        fid = e.get("id") if isinstance(e.get("id"), str) and re.match(r"^[FGD]-\d{2}$", e["id"]) else None
+        rows.append([e["priority"], e["kind"], problem, fix, METHOD_NAME.get(e.get("method"), _str(e.get("method"))),
+                     fid, _reviewed(e.get("title"), 80), _reviewed(e.get("where")), _reviewed(e.get("impact"))])
     # one row per distinct problem: same problem and fix from several targets are merged
     seen, out = set(), []
-    for r in sorted(rows, key=lambda r: (PRIORITY[r[0]], KIND_ORDER[r[1]], r[2])):
+    for r in sorted(rows, key=lambda r: (PRIORITY[r[0]], KIND_ORDER[r[1]], r[5] or "", r[2])):
         if (r[2], r[3]) not in seen:
             seen.add((r[2], r[3]))
             out.append(r)
-    return table("What needs fixing", ("Priority", "Kind", "Problem", "Fix", "Found by"), out)
+    return table("What needs fixing", FINDING_COLS, out)
+
+
+FINDING_COLS = ("Priority", "Kind", "Problem", "Fix", "Found by", "ID", "Title", "Where", "Impact")
 
 
 def _stale_counts(rows, qa: Path):
@@ -836,7 +841,7 @@ def verdict(data):
     first = (f"This run: {len(bad)} check(s) failed ({', '.join(bad)}). Fix these before merging."
              if bad else "This run: no new problems found. All checks passed or only show known problems.")
     known = (f"Known problems: {len(f['rows'])} ({n['high']} high, {n['medium']} medium, {n['low']} low); "
-             f"{bugs} are product bugs. The table below lists what to fix, most urgent first.")
+             f"{bugs} are product bugs. What to fix is listed below, most urgent first.")
     return [first, "", known]
 
 
@@ -847,7 +852,92 @@ def _md_findings(data):
     out = ["## Summary", ""] + verdict(data) + ["", "## What needs fixing", ""]
     if not f["rows"]:
         return out + ["No known problems.", ""]
-    return out + _md_table(f["columns"], f["rows"]) + [""]
+    rows = [[r[5] or "", r[0], r[1], r[6] or r[2], r[3]] for r in f["rows"]]
+    return out + _md_table(("ID", "Priority", "Kind", "Problem", "Fix"), rows) + [""]
+
+
+# ---------------------------------------------------------------- findings report (FR-021)
+
+WHAT = {"cov-py": "Share of backend code that the tests run", "cov-web": "Share of web UI code that the tests run",
+        "prop": "Random inputs checked against stated rules", "fuzz": "Long random-input runs",
+        "mut": "Do tests notice small deliberate code changes?", "formal": "Lock, lease and session logic proved with TLA+",
+        "formal-deep": "Same models, larger state space", "dast": "Attacks and API checks against the running app",
+        "sql": "SQL queries built safely", "sql-owners": "Which module writes which database table",
+        "config": "Settings read only through config.py", "deps": "Known vulnerabilities in packages",
+        "gate": "All release checks together"}
+VERDICT = {"pass": "OK", "warn": "Known issues, nothing new", "fail": "ACTION NEEDED", "skip": "Not run"}
+SEV = {"high": "High", "medium": "Medium", "low": "Low"}
+
+
+def findings_doc(data):
+    """The readable findings report as a list of blocks: (kind, payload). Rendered to md and html."""
+    f = data.get("findings") or {"rows": []}
+    rows = f["rows"]
+    fix = [r for r in rows if r[1] == "product bug"]
+    gaps = [r for r in rows if r[1] == "test gap"]
+    debt = [r for r in rows if r[1] == "design debt"]
+    b = [("h1", "Quality and security findings"),
+         ("p", " · ".join(_head(data))),
+         ("h2", "1. Summary")]
+    b += [("p", line) for line in verdict(data) if line]
+    count = lambda pr: sum(1 for x in fix if x[0] == pr)  # noqa: E731
+    b.append(("table", (("Group", "Count"),
+                        [["Product findings, high", count("high")], ["Product findings, medium", count("medium")],
+                         ["Product findings, low", count("low")], ["Test gaps", len(gaps)], ["Design debt", len(debt)]])))
+    b += [("h2", "2. What was tested"),
+          ("table", (("Test category", "What it checks", "Result", "Verdict"),
+                     [[o["label"], WHAT.get(o["method"], ""), o["headline"], VERDICT.get(o["status"], o["status"])]
+                      for o in data["overview"]]))]
+    b.append(("h2", "3. Findings to fix"))
+    if not fix:
+        b.append(("p", "No product findings."))
+    for x in fix:
+        b.append(("h3", f"{x[5] or '?'} · {SEV.get(x[0], x[0])} · {x[6] or x[2]}"))
+        b.append(("list", [("What", x[2]), ("Where", x[7] or "not recorded"), ("Impact", x[8] or "not recorded"),
+                           ("Fix", x[3]), ("Found by", x[4] or "")]))
+    for title, group in (("4. Test gaps", gaps), ("5. Design debt", debt)):
+        b.append(("h2", title))
+        b.append(("table", (("ID", "Item", "Where", "Fix"),
+                            [[x[5] or "", x[6] or x[2], x[7] or "", x[3]] for x in group])) if group
+                 else ("p", "None."))
+    b += [("h2", "6. Sources"),
+          ("p", "Known problems: tests/fixtures/quality/deferred-targets.json (reviewed). "
+                "Figures: the method results of this run. Full tables: report.html in the same folder."),
+          ("p", f"{FOOTER} {VERSION}.")]
+    return b
+
+
+def render_findings_md(data):
+    out = []
+    for kind, v in findings_doc(data):
+        if kind in ("h1", "h2", "h3"):
+            out += ["#" * int(kind[1]) + " " + v, ""]
+        elif kind == "p":
+            out += [v, ""]
+        elif kind == "list":
+            out += [f"- **{k}:** {t}" for k, t in v] + [""]
+        else:
+            out += _md_table(*v) + [""]
+    return "\n".join(out)
+
+
+def render_findings_html(data):
+    out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width,initial-scale=1">',
+           f"<title>Quality and security findings</title><style>{CSS}</style></head><body>"]
+    for kind, v in findings_doc(data):
+        if kind in ("h1", "h2", "h3"):
+            out.append(f"<{kind}>{html.escape(v)}</{kind}>")
+        elif kind == "p":
+            out.append(f"<p>{html.escape(v)}</p>")
+        elif kind == "list":
+            out.append("<ul>" + "".join(f"<li><strong>{html.escape(k)}:</strong> {html.escape(str(t))}</li>"
+                                        for k, t in v) + "</ul>")
+        else:
+            cols, rows = v
+            out.append(_html_table(cols[0], cols, [[_h(c) for c in row] for row in rows]))
+    out += ["</body></html>", ""]
+    return "\n".join(out)
 
 
 GLOSSARY = ["## Words used in this report", "",
@@ -964,7 +1054,8 @@ def render_html(data):
 def write(data, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     files = {"report.json": json.dumps(data, indent=1, ensure_ascii=False) + "\n", "report.md": render_md(data),
-             "report.html": render_html(data), "comment.md": render_comment(data)}
+             "report.html": render_html(data), "comment.md": render_comment(data),
+             "findings.md": render_findings_md(data), "findings.html": render_findings_html(data)}
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8")
     return {n: len(t.encode("utf-8")) for n, t in files.items()}
