@@ -15,14 +15,14 @@
     "reviewed": {"type": "string", "maxLength": 300, "pattern": "^[^<>`\\n]*$", "description": "Reason or target text from a base-branch fixture only."},
     "runurl": {"type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+$"},
     "delta": {"type": ["number", "null"]},
-    "cell": {"oneOf": [{"type": "number"}, {"type": "null"}, {"$ref": "#/$defs/status"}, {"$ref": "#/$defs/path"}, {"$ref": "#/$defs/ident"}, {"$ref": "#/$defs/label"}, {"$ref": "#/$defs/reviewed"}]},
+    "cell": {"anyOf": [{"type": "number"}, {"type": "null"}, {"$ref": "#/$defs/status"}, {"$ref": "#/$defs/path"}, {"$ref": "#/$defs/ident"}, {"$ref": "#/$defs/label"}, {"$ref": "#/$defs/reviewed"}]},
     "row": {
       "type": "object", "additionalProperties": false,
       "required": ["method", "label", "status", "headline"],
       "properties": {
         "method": {"$ref": "#/$defs/method"}, "label": {"$ref": "#/$defs/label"},
         "status": {"$ref": "#/$defs/status"}, "headline": {"$ref": "#/$defs/label"},
-        "delta_baseline": {"$ref": "#/$defs/delta"}, "delta_main": {"$ref": "#/$defs/delta"}
+        "value": {"$ref": "#/$defs/delta"}, "delta_baseline": {"$ref": "#/$defs/delta"}, "delta_main": {"$ref": "#/$defs/delta"}
       }
     },
     "table": {
@@ -32,7 +32,10 @@
         "title": {"$ref": "#/$defs/label"},
         "columns": {"type": "array", "items": {"$ref": "#/$defs/label"}, "maxItems": 10},
         "rows": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/cell"}}},
-        "total": {"type": "integer", "minimum": 0}, "shown": {"type": "integer", "minimum": 0}
+        "total": {"type": "integer", "minimum": 0}, "shown": {"type": "integer", "minimum": 0},
+        "artifact": {"type": ["string", "null"], "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
+        "vs_main": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["added", "removed"],
+                    "properties": {"added": {"type": "integer", "minimum": 0}, "removed": {"type": "integer", "minimum": 0}}}]}
       }
     },
     "debt": {
@@ -52,7 +55,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["id", "url", "trigger", "ref", "commit", "started"],
       "properties": {
-        "id": {"type": "integer"}, "url": {"$ref": "#/$defs/runurl"},
+        "id": {"type": "integer"}, "url": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/runurl"}]},
         "trigger": {"enum": ["pull_request", "push", "schedule", "workflow_dispatch", "local"]},
         "ref": {"$ref": "#/$defs/ident"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
         "started": {"type": "string", "format": "date-time"}

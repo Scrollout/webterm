@@ -29,7 +29,7 @@ QA_DIR = Path(os.environ.get("QA_DIR", ROOT / ".qa"))
 
 # Order matters: sum.py renders rows in this order (contracts/summary.md).
 METHODS = ("cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep",
-           "dast", "sql", "sql-owners", "config", "gate")
+           "dast", "sql", "sql-owners", "config", "deps", "gate")
 STATUSES = ("pass", "fail", "warn", "skip")
 FIELDS = {"v", "method", "status", "headline", "metrics", "baseline", "artifact",
           "sealed", "commit", "run", "seconds"}

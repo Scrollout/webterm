@@ -1,0 +1,259 @@
+{
+ "areas": [
+  {
+   "area": "gateway",
+   "line": 85.0,
+   "branch": 77.0,
+   "base_line": 85.2,
+   "base_branch": 77.0,
+   "gated": true
+  },
+  {
+   "area": "agent",
+   "line": 65.0,
+   "branch": 60.0,
+   "base_line": 65.0,
+   "base_branch": 60.0,
+   "gated": false
+  }
+ ],
+ "drops": [
+  {
+   "file": "gateway/app/mod01.py",
+   "line": 70.0,
+   "base_line": 70.5,
+   "delta": -0.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod02.py",
+   "line": 70.0,
+   "base_line": 71.0,
+   "delta": -1.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod03.py",
+   "line": 70.0,
+   "base_line": 71.5,
+   "delta": -1.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod04.py",
+   "line": 70.0,
+   "base_line": 72.0,
+   "delta": -2.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod05.py",
+   "line": 70.0,
+   "base_line": 72.5,
+   "delta": -2.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod06.py",
+   "line": 70.0,
+   "base_line": 73.0,
+   "delta": -3.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod07.py",
+   "line": 70.0,
+   "base_line": 73.5,
+   "delta": -3.5,
+   "in_ci": false
+  },
+  {
+   "file": "gateway/app/mod08.py",
+   "line": 70.0,
+   "base_line": 74.0,
+   "delta": -4.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod09.py",
+   "line": 70.0,
+   "base_line": 74.5,
+   "delta": -4.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod10.py",
+   "line": 70.0,
+   "base_line": 75.0,
+   "delta": -5.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod11.py",
+   "line": 70.0,
+   "base_line": 75.5,
+   "delta": -5.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod12.py",
+   "line": 70.0,
+   "base_line": 76.0,
+   "delta": -6.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod13.py",
+   "line": 70.0,
+   "base_line": 76.5,
+   "delta": -6.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod14.py",
+   "line": 70.0,
+   "base_line": 77.0,
+   "delta": -7.0,
+   "in_ci": false
+  },
+  {
+   "file": "gateway/app/mod15.py",
+   "line": 70.0,
+   "base_line": 77.5,
+   "delta": -7.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod16.py",
+   "line": 70.0,
+   "base_line": 78.0,
+   "delta": -8.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod17.py",
+   "line": 70.0,
+   "base_line": 78.5,
+   "delta": -8.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod18.py",
+   "line": 70.0,
+   "base_line": 79.0,
+   "delta": -9.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod19.py",
+   "line": 70.0,
+   "base_line": 79.5,
+   "delta": -9.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod20.py",
+   "line": 70.0,
+   "base_line": 80.0,
+   "delta": -10.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod21.py",
+   "line": 70.0,
+   "base_line": 80.5,
+   "delta": -10.5,
+   "in_ci": false
+  },
+  {
+   "file": "gateway/app/mod22.py",
+   "line": 70.0,
+   "base_line": 81.0,
+   "delta": -11.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod23.py",
+   "line": 70.0,
+   "base_line": 81.5,
+   "delta": -11.5,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod24.py",
+   "line": 70.0,
+   "base_line": 82.0,
+   "delta": -12.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/mod25.py",
+   "line": 70.0,
+   "base_line": 82.5,
+   "delta": -12.5,
+   "in_ci": true
+  }
+ ],
+ "least_covered_security": [
+  {
+   "file": "gateway/app/sec00.py",
+   "line": 50.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec01.py",
+   "line": 51.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec02.py",
+   "line": 52.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec03.py",
+   "line": 53.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec04.py",
+   "line": 54.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec05.py",
+   "line": 55.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec06.py",
+   "line": 56.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec07.py",
+   "line": 57.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec08.py",
+   "line": 58.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec09.py",
+   "line": 59.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec10.py",
+   "line": 60.0,
+   "in_ci": true
+  },
+  {
+   "file": "gateway/app/sec11.py",
+   "line": 61.0,
+   "in_ci": true
+  }
+ ]
+}

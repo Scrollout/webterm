@@ -1,0 +1,43 @@
+{
+ "gateway/app/alpha.py": {
+  "killed": 5,
+  "survived": 2,
+  "equivalent": 0,
+  "timeout": 0,
+  "not_run": 0,
+  "score": 71.43,
+  "score_sc6": 71.43,
+  "baseline": null,
+  "survivors": [
+   {
+    "file": "gateway/app/alpha.py",
+    "line": 10,
+    "operator": "core/NumberReplacer"
+   },
+   {
+    "file": "gateway/app/alpha.py",
+    "line": 12,
+    "operator": "core/AddNot"
+   }
+  ],
+  "status": "ok"
+ },
+ "gateway/app/beta.py": {
+  "killed": 3,
+  "survived": 1,
+  "equivalent": 0,
+  "timeout": 0,
+  "not_run": 0,
+  "score": 75.0,
+  "score_sc6": 75.0,
+  "baseline": null,
+  "survivors": [
+   {
+    "file": "gateway/app/beta.py",
+    "line": 7,
+    "operator": "core/ReplaceComparisonOperator_Eq_NotEq"
+   }
+  ],
+  "status": "ok"
+ }
+}

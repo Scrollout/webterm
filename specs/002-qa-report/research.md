@@ -9,7 +9,7 @@ Feature: [spec.md](spec.md). Builds on [spec 001](../001-testing-methods-upgrade
 
 | Method | Detail today | Public-safe? | Action |
 |---|---|---|---|
-| `cov-py`, `cov-web` | `coverage-backend` (`gateway.json`, `agent.json`, raw coverage.py), `coverage-frontend` (Istanbul) | yes, but raw and large | `covgate.py` also writes `.qa/cov/report.json`: top drops versus `coverage-baseline.json` and least-covered security modules, with the functions it already has (`report_files`, `security_modules`). |
+| `cov-py`, `cov-web` | `coverage-backend` (`gateway.json`, `agent.json`, raw coverage.py), `coverage-frontend` (Istanbul) | yes, but raw and large | `covgate.py` also writes `.qa/cov/report-py.json` (backend job) and `.qa/cov/web/report-web.json` (frontend job): top drops versus `coverage-baseline.json` and least-covered security modules, with the functions it already has (`report_files`, `security_modules`). |
 | `prop` | `.qa/prop/report.json` (suite, property, baselined), not uploaded | yes; per-suite files hold shrunk inputs and are not public-safe | Upload `report.json` only, as plain artifact `prop-report`. |
 | `fuzz` | `fuzz-corpus` (sealed), `crashes.json` (not uploaded) | counts only (spec 001, FR-045) | Report reads the result metrics only. |
 | `mut` | `mut` artifact: `report.json` (survivors: file, line, operator, key) and `<module>.jsonl` (with diffs) | `report.json` yes; `.jsonl` no (diffs) | Report reads `report.json` only. |

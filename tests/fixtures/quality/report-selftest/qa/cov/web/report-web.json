@@ -1,0 +1,35 @@
+{
+ "areas": [
+  {
+   "area": "frontend",
+   "line": 78.0,
+   "branch": 72.0,
+   "base_line": 78.0,
+   "base_branch": 72.0,
+   "gated": true
+  }
+ ],
+ "drops": [
+  {
+   "file": "frontend/src/view0.js",
+   "line": 60.0,
+   "base_line": 61.0,
+   "delta": -1.0,
+   "in_ci": true
+  },
+  {
+   "file": "frontend/src/view1.js",
+   "line": 60.0,
+   "base_line": 62.0,
+   "delta": -2.0,
+   "in_ci": true
+  },
+  {
+   "file": "frontend/src/view2.js",
+   "line": 60.0,
+   "base_line": 63.0,
+   "delta": -3.0,
+   "in_ci": true
+  }
+ ]
+}

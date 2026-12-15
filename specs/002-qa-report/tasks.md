@@ -18,8 +18,8 @@
 
 **Purpose**: entry point and synthetic inputs.
 
-- [ ] T001 Add the task `qa:report` to `Taskfile.yml`: `sh scripts/quality/report.sh {{.CLI_ARGS}}`, desc "Build the QA report from .qa/". Add it as the last step of `qa`, after `qa:sum`.
-- [ ] T002 [P] Create `tests/fixtures/quality/report-selftest/`, synthetic only: one `qa-result-<method>.json` per method of `qa` and `qa-weekly`, and one detail file per method in the formats of `data-model.md` Detail files (coverage report, prop report, mutation report with 3 survivors, formal report with one failing model, SQL sites, owners, config). Add `expected.json` with the section titles, row counts and "and N more" totals the self-test must find.
+- [X] T001 Add the task `qa:report` to `Taskfile.yml`: `sh scripts/quality/report.sh {{.CLI_ARGS}}`, desc "Build the QA report from .qa/". Add it as the last step of `qa`, after `qa:sum`.
+- [X] T002 [P] Create `tests/fixtures/quality/report-selftest/`, synthetic only: one `qa-result-<method>.json` per method of `qa` and `qa-weekly`, and one detail file per method in the formats of `data-model.md` Detail files (coverage report, prop report, mutation report with 3 survivors, formal report with one failing model, SQL sites, owners, config). Add `expected.json` with the section titles, row counts and "and N more" totals the self-test must find.
 
 ---
 
@@ -27,17 +27,17 @@
 
 **Purpose**: the builder core, its safety checks and the result method `deps`.
 
-- [ ] T003 Add the method `deps` to `METHODS` in `scripts/quality/result.py`, the label "Dependency vulnerabilities" to `LABELS` in `scripts/quality/sum.py`, and `deps` to the `method` enum in `specs/001-testing-methods-upgrade/contracts/qa-result.schema.json` (plan Complexity Tracking #1). Run `scripts/quality/sum_check.py`: exit 0.
-- [ ] T004 Create `scripts/quality/report.py` core (standard library only):
+- [X] T003 Add the method `deps` to `METHODS` in `scripts/quality/result.py`, the label "Dependency vulnerabilities" to `LABELS` in `scripts/quality/sum.py`, and `deps` to the `method` enum in `specs/001-testing-methods-upgrade/contracts/qa-result.schema.json` (plan Complexity Tracking #1). Run `scripts/quality/sum_check.py`: exit 0.
+- [X] T004 Create `scripts/quality/report.py` core (standard library only):
   - load every `.qa/qa-result-*.json` through `result.py` validation; an invalid result becomes an overview row with status `skip` and headline "invalid result";
   - build the report data object of `data-model.md` Report data: `Report data.v`, `Report data.workflow`, `Report data.run`, `Report data.status` (worst non-skip status), `Report data.overview` (in `result.METHODS` order, labels from `sum.LABELS`), `Report data.sections`, `Report data.compare`, `Report data.withheld`;
   - a section whose detail file is missing or malformed gets `available: false` and a `reason` (`data-model.md` Report data.sections);
   - options: `--dir .qa`, `--workflow qa|qa-weekly`, `--out .qa/report`.
-- [ ] T005 Add the allowlist validator to `scripts/quality/report.py` (research R3): check the data object against `contracts/report-data.schema.json` with a small standard-library checker for the keywords the schema uses (`type`, `enum`, `const`, `pattern`, `maxLength`, `required`, `additionalProperties`, `items`, `oneOf`, `$ref`); run the secret patterns of `result.py` on every string; replace a refused value with `[withheld]` and count it in `data-model.md` Report data.withheld. Exit 1 when the count is above 0, before writing any file.
-- [ ] T006 Add the renderers to `scripts/quality/report.py` per `contracts/report-layout.md`: `report.md`, `report.html` (one file, inline CSS, no script, link or image, `lang="en"`, `<caption>`, `<th scope="col">`, status as icon plus word), `report.json` (the validated data), and `comment.md` per `contracts/pr-comment.md` (marker first line, ≤ 65 000 characters, cut whole tables only). Tables apply `data-model.md` Report data.tables `total` and `shown` with the "Limits and order" table.
-- [ ] T007 [P] Create `scripts/quality/report_check.py`, the leak check (spec FR-016): copy `report-selftest/` to a temp folder; plant secret-like strings (the `sum_check.py` set), a URL with a query string, a diff hunk, a Python stack trace and a TLC trace into every string field of every input; build the report; exit 1 if any planted value appears in `report.md`, `report.html`, `report.json` or `comment.md`. Print counts only.
-- [ ] T008 Add `--self-test` to `scripts/quality/report.py`: build `report-selftest/` and compare section titles, row counts and totals with `expected.json`; exit 1 on a difference.
-- [ ] T009 Create `scripts/quality/report.sh`: run `report.py --dir .qa`, then `report_check.py`; exit 2 if Python is missing. Print the four output paths and sizes, and counts only (spec FR-017).
+- [X] T005 Add the allowlist validator to `scripts/quality/report.py` (research R3): check the data object against `contracts/report-data.schema.json` with a small standard-library checker for the keywords the schema uses (`type`, `enum`, `const`, `pattern`, `maxLength`, `required`, `additionalProperties`, `items`, `oneOf`, `$ref`); run the secret patterns of `result.py` on every string; replace a refused value with `[withheld]` and count it in `data-model.md` Report data.withheld. Exit 1 when the count is above 0, before writing any file.
+- [X] T006 Add the renderers to `scripts/quality/report.py` per `contracts/report-layout.md`: `report.md`, `report.html` (one file, inline CSS, no script, link or image, `lang="en"`, `<caption>`, `<th scope="col">`, status as icon plus word), `report.json` (the validated data), and `comment.md` per `contracts/pr-comment.md` (marker first line, ≤ 65 000 characters, cut whole tables only). Tables apply `data-model.md` Report data.tables `total` and `shown` with the "Limits and order" table.
+- [X] T007 [P] Create `scripts/quality/report_check.py`, the leak check (spec FR-016): copy `report-selftest/` to a temp folder; plant secret-like strings (the `sum_check.py` set), a URL with a query string, a diff hunk, a Python stack trace and a TLC trace into every string field of every input; build the report; exit 1 if any planted value appears in `report.md`, `report.html`, `report.json` or `comment.md`. Print counts only.
+- [X] T008 Add `--self-test` to `scripts/quality/report.py`: build `report-selftest/` and compare section titles, row counts and totals with `expected.json`; exit 1 on a difference.
+- [X] T009 Create `scripts/quality/report.sh`: run `report.py --dir .qa`, then `report_check.py`; exit 2 if Python is missing. Print the four output paths and sizes, and counts only (spec FR-017).
 
 **Checkpoint**: `task qa:report` builds a report with the overview only, from local results; the self-test and the leak check pass.
 
@@ -51,19 +51,19 @@
 
 ### Tests for User Story 1
 
-- [ ] T010 [P] [US1] Extend `tests/fixtures/quality/report-selftest/expected.json` with the US1 sections: coverage, property tests, formal, DAST, SQL, ownership, configuration, release gate.
-- [ ] T011 [US1] Add `--cross-check DIR` to `scripts/quality/report.py`: compare every overview figure and every section total with its `qa-result-*.json` and detail file; exit 1 on a difference (SC-003).
+- [X] T010 [P] [US1] Extend `tests/fixtures/quality/report-selftest/expected.json` with the US1 sections: coverage, property tests, formal, DAST, SQL, ownership, configuration, release gate.
+- [X] T011 [US1] Add `--cross-check DIR` to `scripts/quality/report.py`: compare every overview figure and every section total with its `qa-result-*.json` and detail file; exit 1 on a difference (SC-003).
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Extend `scripts/quality/covgate.py` to write `.qa/cov/report.json` in the shape of `data-model.md` Detail files (coverage row): areas with baseline, the 20 largest per-file drops versus `coverage-baseline.json`, the 10 least-covered security-relevant modules, using its existing `report_files` and `security_modules`. Add the file to the `coverage-backend` upload in `.github/workflows/qa.yml`.
-- [ ] T013 [P] [US1] In `.github/workflows/qa.yml`, job `prop`: upload `.qa/prop/report.json` only, as plain artifact `prop-report` (14 days, `include-hidden-files: true`). Never the per-suite files (research R1).
-- [ ] T014 [US1] Add the US1 section builders to `scripts/quality/report.py` per `data-model.md` Detail files and "Limits and order": coverage (both areas, agent "not gated"), property tests (suites, known findings with deferred target and review date, new findings by suite and property), formal (states, depth, invariants; a failing model shows invariant and trace length only), DAST (severity counts and coverage figures only, spec FR-013), SQL (per file), ownership (per table and module), configuration (reads and undocumented variables), release gate (each condition).
-- [ ] T015 [US1] Add the comparison to `scripts/quality/report.py` and create `scripts/quality/report_fetch.sh` (research R5): find the latest successful run of the same workflow on `main`, excluding the current run (`gh run list ... --status success`); download only its `qa-report` into `.qa/report-main/`; fill `data-model.md` Report data.overview `delta_main` and Comparison keyed `{added, removed}` counts; set `data-model.md` Report data.compare `reason` when none is found or it is expired or malformed.
-- [ ] T016 [US1] Add the job `report` to `.github/workflows/qa.yml` (research R4, R7): name "Quality report", `needs:` every method job and `gate` (skipped jobs, e.g. `gate` on PRs, are expected), `if: always()`, `permissions: contents: read, actions: read, issues: read`, `timeout-minutes: 5`, checkout with `persist-credentials: false`, setup-python 3.12, download every `qa-result-*` and detail artifact of this run into `.qa/`, `report_fetch.sh`, `report.sh`, `report.py --cross-check .qa`, upload `.qa/report/` as `qa-report` (14 days). Every step prints progress and counts only (spec FR-017). No secret. Not added to `sum` needs, not a required check.
-- [ ] T017 [US1] Add the job `report-comment` to `.github/workflows/qa.yml` per `contracts/pr-comment.md`: `needs: report`, `if:` pull request from this repository, `permissions: pull-requests: write` only, no checkout, one inline `gh api` step that updates the comment whose body starts with `<!-- qa-report -->` and whose author is `github-actions[bot]`, else creates one. Log "comment created|updated" and the size only.
-- [ ] T018 [US1] Add one line under the table in `scripts/quality/sum.py`: "Full report: artifact `qa-report`" (plus "and the PR comment" on same-repo PRs). Update `specs/001-testing-methods-upgrade/contracts/summary.md` ("at most 15 lines, plus this line"). Run `sum_check.py`.
-- [ ] T019 [US1] Run quickstart §1–§3 locally and record times and sizes in `specs/002-qa-report/checklists/run-log.md`.
+- [X] T012 [P] [US1] Extend `scripts/quality/covgate.py` to write `.qa/cov/report-py.json` and `.qa/cov/web/report-web.json` (one per job, so the artifacts do not collide) in the shape of `data-model.md` Detail files (coverage row): areas with baseline, the 20 largest per-file drops versus `coverage-baseline.json`, the 10 least-covered security-relevant modules, using its existing `report_files` and `security_modules`. Add the file to the `coverage-backend` upload in `.github/workflows/qa.yml`.
+- [X] T013 [P] [US1] In `.github/workflows/qa.yml`, job `prop`: upload `.qa/prop/report.json` only, as plain artifact `prop-report` (14 days, `include-hidden-files: true`). Never the per-suite files (research R1).
+- [X] T014 [US1] Add the US1 section builders to `scripts/quality/report.py` per `data-model.md` Detail files and "Limits and order": coverage (both areas, agent "not gated"), property tests (suites, known findings with deferred target and review date, new findings by suite and property), formal (states, depth, invariants; a failing model shows invariant and trace length only), DAST (severity counts and coverage figures only, spec FR-013), SQL (per file), ownership (per table and module), configuration (reads and undocumented variables), release gate (each condition).
+- [X] T015 [US1] Add the comparison to `scripts/quality/report.py` and create `scripts/quality/report_fetch.sh` (research R5): find the latest successful run of the same workflow on `main`, excluding the current run (`gh run list ... --status success`); download only its `qa-report` into `.qa/report-main/`; fill `data-model.md` Report data.overview `delta_main` and Comparison keyed `{added, removed}` counts; set `data-model.md` Report data.compare `reason` when none is found or it is expired or malformed.
+- [X] T016 [US1] Add the job `report` to `.github/workflows/qa.yml` (research R4, R7): name "Quality report", `needs:` every method job and `gate` (skipped jobs, e.g. `gate` on PRs, are expected), `if: always()`, `permissions: contents: read, actions: read, issues: read`, `timeout-minutes: 5`, checkout with `persist-credentials: false`, setup-python 3.12, download every `qa-result-*` and detail artifact of this run into `.qa/`, `report_fetch.sh`, `report.sh`, `report.py --cross-check .qa`, upload `.qa/report/` as `qa-report` (14 days). Every step prints progress and counts only (spec FR-017). No secret. Not added to `sum` needs, not a required check.
+- [X] T017 [US1] Add the job `report-comment` to `.github/workflows/qa.yml` per `contracts/pr-comment.md`: `needs: report`, `if:` pull request from this repository, `permissions: pull-requests: write` only, no checkout, one inline `gh api` step that updates the comment whose body starts with `<!-- qa-report -->` and whose author is `github-actions[bot]`, else creates one. Log "comment created|updated" and the size only.
+- [X] T018 [US1] Add one line under the table in `scripts/quality/sum.py`: "Full report: artifact `qa-report`" (plus "and the PR comment" on same-repo PRs). Update `specs/001-testing-methods-upgrade/contracts/summary.md` ("at most 15 lines, plus this line"). Run `sum_check.py`.
+- [X] T019 [US1] Run quickstart §1–§3 locally and record times and sizes in `specs/002-qa-report/checklists/run-log.md`.
 
 **Checkpoint**: a PR from this repository shows "Quality report" green, artifact `qa-report`, one comment; a second push updates it (SC-008).
 
@@ -143,7 +143,7 @@
 
 ```text
 T010 expected.json for US1 sections        (tests/fixtures/quality/report-selftest/)
-T012 covgate.py writes .qa/cov/report.json  (scripts/quality/covgate.py)
+T012 covgate.py writes .qa/cov/report-*.json (scripts/quality/covgate.py)
 T013 prop job uploads prop-report           (.github/workflows/qa.yml)
 ```
 

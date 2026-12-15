@@ -1,0 +1,20 @@
+{
+ "new_reads": [
+  {
+   "file": "gateway/app/q01.py",
+   "line": 4
+  }
+ ],
+ "stale": [],
+ "undocumented": [
+  {
+   "var": "WT_EXAMPLE_VAR",
+   "missing_from": [
+    "docs"
+   ]
+  }
+ ],
+ "unused_exempt": [
+  "WT_OLD_VAR"
+ ]
+}

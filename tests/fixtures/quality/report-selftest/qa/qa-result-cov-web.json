@@ -1,0 +1,17 @@
+{
+ "v": 1,
+ "method": "cov-web",
+ "status": "pass",
+ "headline": "78.00% line \u00b7 72.00% branch",
+ "metrics": {
+  "line": 78.0,
+  "branch": 72.0,
+  "delta": 0.0,
+  "tests_rc": 0
+ },
+ "baseline": 78.0,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "coverage-frontend"
+}

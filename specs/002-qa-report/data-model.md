@@ -11,8 +11,9 @@ Change: the `method` enum gains `deps` (weekly dependency scan).
 
 | Method | File (artifact) | Fields read by the report |
 |---|---|---|
-| `cov-py`, `cov-web` | `.qa/cov/report.json` (`coverage-backend`) **new** | `areas[]: {area, line, branch, base_line, base_branch, gated}`, `drops[]: {file, line, base_line, delta}`, `least_covered_security[]: {file, line, branch}` |
-| `prop` | `.qa/prop/report.json` (`prop-report`) **new upload** | `metrics`, `suites[]: {suite, cases, status}`, `findings[]: {suite, property, baselined}` |
+| `cov-py` | `.qa/cov/report-py.json` (`coverage-backend`) **new** | `areas[]: {area, line, branch, base_line, base_branch, gated}`, `drops[]: {file, line, base_line, delta, in_ci}`, `least_covered_security[]: {file, line, in_ci}` (per-file line % only) |
+| `cov-web` | `.qa/cov/web/report-web.json` (`coverage-frontend`) **new** | `areas[]`, `drops[]` as `cov-py` |
+| `prop` | `.qa/prop/report.json` (`prop-report`) **new upload** | `findings[]: {suite, property, baselined}`, `stale_baseline[]: {suite, property}`; `deferred` and `review_by` from `prop-findings.json` on the base branch |
 | `fuzz` | none | result metrics only |
 | `mut` | `.qa/mut/report.json` (`mut`) | per module: `killed, survived, equivalent, timeout, not_run, score, score_sc6, baseline`, `survivors[]: {file, line, operator}` |
 | `formal`, `formal-deep` | `.qa/formal/report.json` (`formal`, `formal-deep`) | per model: `protocol, distinct, depth, seconds, mc, mc_violated, broken, broken_invariant, broken_trace_steps` |
@@ -35,10 +36,10 @@ One object per run. Validated against the schema before rendering.
 | `workflow` | `qa` \| `qa-weekly` | Required. |
 | `run` | `{id, url, trigger, ref, commit, started}` | `url` is a `https://github.com/<repo>/actions/runs/<id>` link only. |
 | `status` | `pass` \| `warn` \| `fail` | Worst method status; `skip` does not count. |
-| `overview[]` | `{method, label, status, headline, delta_baseline, delta_main}` | One per result file, in `result.METHODS` order. |
+| `overview[]` | `{method, label, status, headline, value, delta_baseline, delta_main}` | One per result file, in `result.METHODS` order. `value` is the method's primary figure (`report.PRIMARY`), the base of `delta_main`. |
 | `weekly` | `{run, date, stale, rows[]}` \| `null` | `qa` only (spec FR-008). `rows[]` as `overview[]`. `stale` when older than 8 days. |
 | `sections[]` | `{method, available, reason, tables[]}` | One per method that ran. `available: false` + `reason` when the detail file is missing or invalid. |
-| `tables[]` | `{title, columns[], rows[][], total, shown}` | Cells are public-safe values. `total > shown` renders "and N more". |
+| `tables[]` | `{title, columns[], rows[][], total, shown, artifact, vs_main}` | Cells are public-safe values. `total > shown` renders "and N more (full list in artifact `artifact`)". `vs_main` is `{added, removed}` by first-column key, or `null`. |
 | `debt` | `{targets[], files[], overdue[]}` | See Debt entry. |
 | `compare` | `{main_run, main_date, reason}` | `reason` when no `main` report was found. |
 | `withheld` | int | Count of values replaced by `[withheld]`. Must be 0, or the job fails. |
@@ -70,7 +71,7 @@ Per file: `{source, entries, stale, oldest_days}`. `stale` comes from this run's
 ## Comparison
 
 - `delta_main` for a number: this run minus the `main` report value, signed. `null` → "—".
-- For keyed lists (files, tables, modules, survivors): `{added, removed}` counts against the same list in the `main` report.
+- For keyed lists (files, tables, modules, survivors): `{added, removed}` counts against the same list in the `main` report. Computed only when neither list was cut (`total == shown`); else `null`. Key: the first column, or suite and property for property findings (`report.KEY_COLUMNS`).
 - The `main` report is the latest successful run of the same workflow on `main`, excluding the current run. On `main` itself it is the previous one.
 
 ## State: report job

@@ -76,7 +76,7 @@ scripts/quality/
 ├── report_fetch.sh      # NEW: download the latest main / weekly report data for the comparison
 ├── report.sh            # NEW: qa:report entry point: build, then leak check
 ├── deps_report.py       # NEW: weekly dependency scan → result `deps` and .qa/deps/report.json
-├── covgate.py           # CHANGED: also writes .qa/cov/report.json (top drops, least-covered security modules)
+├── covgate.py           # CHANGED: also writes .qa/cov/report-py.json and .qa/cov/web/report-web.json (top drops, least-covered security modules)
 ├── result.py            # CHANGED: METHODS gains "deps"
 ├── sum.py               # CHANGED: one "Full report" line under the table; label for "deps"
 └── README.md            # CHANGED: report section

@@ -1,0 +1,21 @@
+{
+ "v": 1,
+ "method": "dast",
+ "status": "warn",
+ "headline": "quick scan \u00b7 0 high \u00b7 2 medium",
+ "metrics": {
+  "high": 0,
+  "medium": 2,
+  "low": 1,
+  "info": 0,
+  "suppressed": 1,
+  "authz_high": 0,
+  "operations": 40,
+  "ws_pct": 100.0
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "security-scan"
+}

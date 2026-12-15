@@ -102,7 +102,11 @@ def main() -> int:
     if "cov-py" not in out or "❌" not in out:
         leaks += 1
         print("sum_check: summary did not render the valid row and the refusal row", file=sys.stderr)
-    if len(out.rstrip("\n").splitlines()) > summary.MAX_LINES:
+    lines = out.rstrip("\n").splitlines()
+    if not lines or not lines[-1].startswith("Full report: artifact `qa-report`"):
+        leaks += 1
+        print("sum_check: the report link line is missing", file=sys.stderr)
+    elif len(lines) - 1 > summary.MAX_LINES:
         leaks += 1
         print("sum_check: summary is longer than 15 lines", file=sys.stderr)
 
