@@ -82,4 +82,11 @@ Image: `webterm-qa:local`, built from this checkout. Rootless Docker, 8 CPUs.
 - An incomplete scan now writes a `fail` result instead of leaving an older one.
 - The shadow-route metric now counts only out-of-inventory paths that answer (not 404, 405 or 401).
 
+**Triage (maintainer decision 2026-12-15):**
+- Suppressed: ZAP rule 6 on `/install/%2F…` and `/install/group/%2F…` only (false positive, reviewed by the maintainer).
+- Baselined: all 184 contract findings, each with a deferred target and `review_by` 2027-03-15.
+  - 157 integer overflow (product fix proposed as a separate change), 3 erasure volume (503 by design in CI), 15 negative data, 9 undeclared response content type.
+- Gate rerun on the same output: `warn`, 0 high, 6 suppressed, 184 baselined, 0 new.
+- Watch the first active run on `main`: extend the baseline only for the overflow pattern, never for a new error type.
+
 **Pending:** quickstart §2 through `workflow_dispatch` with `depth=active` needs `qa.yml` on `main` (after the merge).

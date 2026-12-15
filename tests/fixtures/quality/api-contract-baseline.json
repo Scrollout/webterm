@@ -1,1 +1,1474 @@
-[]
+[
+ {
+  "operation": "GET /api/recordings/quarantine",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "CI volume has no secure erasure, so this route answers 503 by design.",
+  "deferred": "erasure volume",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/recordings/continuity/conflict/resolve",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "CI volume has no secure erasure, so this route answers 503 by design.",
+  "deferred": "erasure volume",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/recordings/continuity/destinations/{dest_id}/retire",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "CI volume has no secure erasure, so this route answers 503 by design.",
+  "deferred": "erasure volume",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/account/sessions/{rid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/account/sessions/{rid}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/forwards/{fid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/connections/{conn_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/connections/{conn_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/deploy-key",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/deploy-key",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/fs/upload",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/hosts/{host_id}/fs/upload",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/replay-links/{link_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/snippets/{sid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/split-views/{sv_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "DELETE /api/split-views/{sv_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/alerts",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/alerts",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/authz/explain",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/forwards/{fid}/probe",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/history",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/history",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/agent-log",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/agent-log",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/connections",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/connections",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/deploy-key",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/deploy-key",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/diag-probe",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/diag-probe",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/docker",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/docker",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/docker/stats",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/docker/stats",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/events",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/events",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/forwards",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/forwards",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/archive",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/archive",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/cwd",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/cwd",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/download",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/download",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/preview",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/preview",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/upload/status",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/fs/upload/status",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/hostkey",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/hostkey",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/ports",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/ports",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/services",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/services",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/sessions",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/hosts/{host_id}/sessions",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/users/{uid}/bindings",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/forwards/{fid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/hosts/{host_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/hosts/{host_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/hosts/{host_id}/connections/{conn_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/hosts/{host_id}/connections/{conn_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/roles/{rid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/snippets/{sid}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/split-views/{sv_id}",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PATCH /api/split-views/{sv_id}",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/enroll-groups/{gid}/revoke",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/forwards/{fid}/telnet",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/fs/copy",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/history",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/autostart",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/autostart",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/connections",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/connections",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/crown-jewel",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/crown-jewel",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/deploy",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/deploy",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/deploy-batch",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/deploy-batch",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/generate",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/generate",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/revoke",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/revoke",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/rotate",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/rotate",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/ssh-config",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/ssh-config",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/test",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/test",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/verify",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/deploy-key/verify",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/diagnostics/refresh",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/diagnostics/refresh",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/docker/action",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/docker/action",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/enroll",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/enroll",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/forget-credentials",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/forget-credentials",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/forwards",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/forwards",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/delete",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/delete",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/mkdir",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/mkdir",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/rename",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/rename",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/root-move",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/root-move",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/root-move/{plan_id}/command",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/root-move/{plan_id}/command",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/upload",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/upload",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/upload/commit",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/fs/upload/commit",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/git",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/git",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/hostkey/accept",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/hostkey/accept",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/provision",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/provision",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/require-2fa",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/require-2fa",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/run",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/run",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/serial/discover",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/serial/discover",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/serial/open",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/serial/open",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/services/action",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/services/action",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/sessions",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/sessions",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/ssh-key/generate",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/ssh-key/generate",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/ssh-key/public",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/ssh-key/public",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/stepup",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/stepup",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/uninstall",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/uninstall",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/update",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/update",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/wake",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/{host_id}/wake",
+  "check": "not_a_server_error",
+  "account": "viewer",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/roles/{rid}/delete",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/oidc-roles/{mid}/delete",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/tokens",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/tokens/{tid}/revoke",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users/{uid}/bindings",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users/{uid}/bindings/{bid}/delete",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users/{uid}/bindings/{bid}/expiry",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users/{uid}/delete",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/users/{uid}/enable",
+  "check": "not_a_server_error",
+  "account": "owner",
+  "reason": "Oversized integer reaches SQLite and raises an overflow error (500); remove when the product fix lands.",
+  "deferred": "integer overflow",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/alerts/read",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/alerts/read",
+  "check": "negative_data_rejection",
+  "account": "viewer",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/backup/schedule",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/history",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/hosts/import",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/push/prefs",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/push/prefs",
+  "check": "negative_data_rejection",
+  "account": "viewer",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/alerts",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/command-guard",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/deploy-key-policy",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/idle-sessions",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/scim/enabled",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/settings/watermark",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "POST /api/version/check",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "PUT /api/certs/renew-host",
+  "check": "negative_data_rejection",
+  "account": "owner",
+  "reason": "Schema accepts less than the handler checks; the route takes input the schema marks invalid.",
+  "deferred": "negative data",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /__wtfwd/auth",
+  "check": "content_type_conformance",
+  "account": "anon",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /__wtfwd/auth",
+  "check": "content_type_conformance",
+  "account": "owner",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/backup/cloud/callback",
+  "check": "content_type_conformance",
+  "account": "owner",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/callback",
+  "check": "content_type_conformance",
+  "account": "anon",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/callback",
+  "check": "content_type_conformance",
+  "account": "owner",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/callback",
+  "check": "content_type_conformance",
+  "account": "viewer",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/login",
+  "check": "content_type_conformance",
+  "account": "anon",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/login",
+  "check": "content_type_conformance",
+  "account": "owner",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ },
+ {
+  "operation": "GET /api/oidc/login",
+  "check": "content_type_conformance",
+  "account": "viewer",
+  "reason": "Response content type is not declared in the OpenAPI document (redirect or HTML answer).",
+  "deferred": "response schemas",
+  "review_by": "2027-03-15"
+ }
+]

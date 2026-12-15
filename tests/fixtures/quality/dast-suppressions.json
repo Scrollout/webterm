@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "rule": "6",
+    "url": "^http://app:8000/install/(group/)?%2F[^/?]*$",
+    "reason": "False positive: an encoded slash makes /install/{token} miss its route, so the SPA fallback answers 200 with index.html. The token is only a SQL parameter; no file is read (checked 2026-12-15 with /install/%2Fetc%2Fpasswd).",
+    "reviewer": "mariusgologan",
+    "added": "2026-12-15",
+    "review_by": "2027-06-01"
+  }
+]

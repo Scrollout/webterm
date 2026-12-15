@@ -154,7 +154,51 @@ def coverage(d: Path, pattern: str = "zap-*.har"):
 
 
 # ── the decision ──────────────────────────────────────────────────────────────────────────
-def evaluate(d: Path, depth: str, sups_raw, contract_baseline=(), today=None):
+CHECKS = ("not_a_server_error", "negative_data_rejection", "content_type_conformance",
+          "response_schema_conformance")
+ACCOUNTS = ("anon", "owner", "viewer")
+DEFERRED = "tests/fixtures/quality/deferred-targets.json"
+
+
+def check_baseline(entries, deferred_targets, today=None):
+    """Return (active entries, expired count, errors) for the contract baseline.
+
+    Every entry needs operation, check, account, a reason of 20+ characters, a `deferred`
+    target that exists (method dast) and a `review_by` date. An expired entry is ignored,
+    so its failure counts again (the same rule as suppressions).
+    """
+    today = today or dt.date.today()
+    targets = {t.get("target") for t in deferred_targets or [] if isinstance(t, dict)
+               and t.get("method") == "dast"}
+    ok, expired, errors = [], 0, []
+    if not isinstance(entries, list):
+        return [], 0, ["the contract baseline is not a JSON array"]
+    for i, e in enumerate(entries):
+        if not isinstance(e, dict):
+            errors.append(f"baseline entry {i}: not an object")
+            continue
+        if not re.match(r"^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) /\S*$", str(e.get("operation", ""))):
+            errors.append(f"baseline entry {i}: bad operation")
+        elif e.get("check") not in CHECKS or e.get("account") not in ACCOUNTS:
+            errors.append(f"baseline entry {i}: bad check or account")
+        elif len(str(e.get("reason", "")).strip()) < 20:
+            errors.append(f"baseline entry {i}: reason shorter than 20 characters")
+        elif e.get("deferred") not in targets:
+            errors.append(f"baseline entry {i}: deferred target not in {DEFERRED}")
+        else:
+            try:
+                review_by = dt.date.fromisoformat(str(e.get("review_by")))
+            except ValueError:
+                errors.append(f"baseline entry {i}: bad review_by date")
+                continue
+            if review_by < today:
+                expired += 1
+            else:
+                ok.append(e)
+    return ok, expired, errors
+
+
+def evaluate(d: Path, depth: str, sups_raw, contract_baseline=(), today=None, deferred_targets=None):
     """Return (status, metrics, notes). Raises GateInputError for missing scan output."""
     notes = []
     sups, expired, errors = check_suppressions(sups_raw, today)
@@ -162,6 +206,12 @@ def evaluate(d: Path, depth: str, sups_raw, contract_baseline=(), today=None):
         return "fail", {"suppression_errors": len(errors)}, ["suppressions rejected: " + e for e in errors]
     if expired:
         notes.append(f"{len(expired)} expired suppression(s) ignored")
+    if deferred_targets is not None:
+        contract_baseline, b_expired, b_errors = check_baseline(contract_baseline, deferred_targets, today)
+        if b_errors:
+            return "fail", {"baseline_errors": len(b_errors)}, ["contract baseline rejected: " + e for e in b_errors]
+        if b_expired:
+            notes.append(f"{b_expired} expired contract baseline entr(y/ies) ignored")
     findings = zap_findings(d)
     if not findings and not list(d.glob("zap-*.json")):
         raise GateInputError("no ZAP report in " + str(d))
@@ -189,6 +239,12 @@ def evaluate(d: Path, depth: str, sups_raw, contract_baseline=(), today=None):
         else:
             new_other += 1
     counts["medium"] += new_other
+    if depth == "active":
+        failing = {(f.get("operation"), f.get("check"), f.get("account")) for f in fails}
+        stale = len(keys - failing)
+        if stale:
+            # the baseline should shrink once code is fixed (data-model: stale → warn)
+            notes.append(f"{stale} contract baseline entr(y/ies) no longer fail: remove them")
     routes_pct, unknown = coverage(d)
     ws = read_json(d / "ws-summary.json", {}) or {}
     metrics = {"high": counts["high"] + counts["critical"] + authz_high,
@@ -254,8 +310,20 @@ def self_test() -> int:
     # passive depth reports only
     st, _, _ = evaluate(v, "passive", [], today=today)
     ok &= st == "warn"
+    # contract baseline: a valid entry passes, a bad one is rejected, an expired one is ignored
+    dts = [{"method": "dast", "target": "integer overflow"}]
+    b = {"operation": "GET /api/x", "check": "not_a_server_error", "account": "owner",
+         "reason": "planted baseline entry for the self-test", "deferred": "integer overflow",
+         "review_by": "2027-03-15"}
+    good_b, n_exp, errs = check_baseline([b], dts, today)
+    ok &= len(good_b) == 1 and not n_exp and not errs
+    for bad in (dict(b, reason="short"), dict(b, deferred="unknown"), dict(b, check="x"),
+                dict(b, review_by="soon"), dict(b, operation="x")):
+        ok &= bool(check_baseline([bad], dts, today)[2])
+    ok &= check_baseline([dict(b, review_by="2026-12-01")], dts, today)[:2] == ([], 1)
     print(f"dastgate: self-test {'ok' if ok else 'FAILED'} (vulnerable fails, clean passes, "
-          f"6 bad suppression files rejected, expiry and rule match checked)")
+          f"6 bad suppression files rejected, expiry and rule match checked, "
+          f"5 bad baseline entries rejected, baseline expiry checked)")
     return 0 if ok else 1
 
 
@@ -277,7 +345,8 @@ def main(argv=None) -> int:
         else:
             sups = json.loads(basefile.read(SUPPRESSIONS, allow_missing=True))
         cbase = json.loads(basefile.read(CONTRACT_BASELINE, allow_missing=True))
-        status, metrics, notes = evaluate(Path(a.dir), a.depth, sups, cbase)
+        deferred = json.loads(basefile.read(DEFERRED, allow_missing=True))
+        status, metrics, notes = evaluate(Path(a.dir), a.depth, sups, cbase, deferred_targets=deferred)
     except basefile.BaseFileError as e:
         print(f"dastgate: {e}", file=sys.stderr)
         return 2

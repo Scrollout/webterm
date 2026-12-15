@@ -119,6 +119,7 @@ Writes `.qa/dast/seed.json` (mode 0600, removed at the end of the run). `--renew
 
 **`dastgate.py --depth passive|active`**: applies the suppressions and the contract baseline (base branch), counts findings, computes route and WebSocket coverage, and writes result `dast`.
 Active depth fails on any open high, an authorization high or an unbaselined server error. `--self-test` must fail the planted vulnerable fixture.
+Baseline entries (`tests/fixtures/quality/api-contract-baseline.json`) each name a deferred target and a `review_by` date. An expired entry is ignored, so its failure counts again. A bad entry fails the run. Entries that no longer fail are reported as stale: remove them.
 
 **`zap/passive.yaml`, `zap/active.yaml`**: ZAP Automation Framework plans. Image pinned by digest in `dast.sh`.
 

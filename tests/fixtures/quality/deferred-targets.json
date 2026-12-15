@@ -22,5 +22,23 @@
     "target": "websocket frames",
     "reason": "Oversized and malformed frame probes need an accepted WebSocket, i.e. a live session or share. Until then every upgrade is refused before frames, which is the safe outcome.",
     "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "integer overflow",
+    "reason": "Integers beyond SQLite's 64-bit range in a path, query or body parameter reach the database and raise an overflow error (500). The fix changes product code, so it is a separate change.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "erasure volume",
+    "reason": "The CI app volume does not support secure erasure, so the recording quarantine and continuity routes answer 503 by design. Testing them needs a volume with erasure support.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "negative data",
+    "reason": "Some routes accept input that their OpenAPI schema marks invalid: the schema is looser than the handler, or the handler checks later. Tightening the schemas changes product code.",
+    "issue": null
   }
 ]

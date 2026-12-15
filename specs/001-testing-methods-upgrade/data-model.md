@@ -207,9 +207,11 @@ The model fails unless `mc = pass` and `broken = caught`.
 | `account` | `anon` \| `owner` \| `viewer` | Required. |
 | `reason` | string ≥ 20 chars | Required (FR-060). |
 | `deferred` | string | Required: the `target` of the matching Deferred target entry. |
+| `review_by` | ISO date | Required. After this date the entry is ignored, so its failure counts again (added 2026-12-15, as for DAST suppressions). |
 
 - Loaded through `basefile.py` from the base branch (FR-034).
 - An entry that no longer fails is reported as stale (warn).
+- An entry that breaks a rule above fails the run.
 
 ## Deferred target: `deferred-targets.json` (array)
 
