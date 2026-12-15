@@ -14,7 +14,7 @@ Feature: [spec.md](spec.md). Builds on [spec 001](../001-testing-methods-upgrade
 | `fuzz` | `fuzz-corpus` (sealed), `crashes.json` (not uploaded) | counts only (spec 001, FR-045) | Report reads the result metrics only. |
 | `mut` | `mut` artifact: `report.json` (survivors: file, line, operator, key) and `<module>.jsonl` (with diffs) | `report.json` yes; `.jsonl` no (diffs) | Report reads `report.json` only. |
 | `formal`, `formal-deep` | `formal` artifact: `report.json` (protocol, states, depth, invariant, trace length) and TLC logs | `report.json` yes; logs no (traces) | Report reads `report.json` only. |
-| `dast` | result metrics (severity counts, coverage); `security-scan` sealed on `main` | metrics yes | Report reads the result metrics only (spec FR-014, clarification on DAST detail). |
+| `dast` | result metrics (severity counts, coverage); `security-scan` sealed on `main` | metrics yes | Report reads the result metrics only (spec FR-013, clarification on DAST detail). |
 | `sql`, `sql-owners`, `config` | `sql` artifact: `sites.json`, `owners.json`, `config.json` | yes | Read as is. |
 | `gate` | result metrics | yes | Read as is. |
 | deps (weekly) | log lines only; no result | — | The `deps` job writes a result `deps` and `.qa/deps/report.json` (count by severity, package, fixed version). Adds `deps` to the method list. |
@@ -44,7 +44,7 @@ Feature: [spec.md](spec.md). Builds on [spec 001](../001-testing-methods-upgrade
 ## R4 Where it runs and permissions
 
 - **Decision**: two new jobs per workflow.
-  - `report` (`needs:` every method job, `if: always()`): `contents: read`, `actions: read`. Downloads this run's results and detail artifacts, plus the comparison data (R5), builds, runs the leak check, uploads `qa-report` (14 days). Not a required check (spec FR-003).
+  - `report` (`needs:` every method job, `if: always()`): `contents: read`, `actions: read`, `issues: read` (open `qa:fuzz-triage` issue numbers for the fuzz section; a job-level `permissions` block sets every other scope to none). Skipped jobs (e.g. `gate` on PRs) are expected. Downloads this run's results and detail artifacts, plus the comparison data (R5), builds, runs the leak check, uploads `qa-report` (14 days). Not a required check (spec FR-003).
   - `report-comment` (`qa` only; `needs: report`; `if:` pull request and `github.event.pull_request.head.repo.full_name == github.repository`): `pull-requests: write` only. **No checkout**: it downloads `qa-report` and posts `report.md` with `gh api` from an inline step. It runs no PR code, so spec 001 FR-035 holds for it.
 - **Sticky comment**: the first line of the comment is the marker `<!-- qa-report -->`. The step lists the PR's comments, edits the one that starts with the marker and is authored by `github-actions[bot]`, else creates one. Body limit 65 536 characters: `report.py` writes `comment.md`, cut per spec edge case (header, overview, weekly block, debt counts, then "full report in artifact `qa-report`").
 - **Trust note**: on `pull_request`, the workflow file comes from the PR. A same-repo PR author already has write access, so the comment permission grants nothing new; fork PRs get a read-only token and no comment job (spec FR-006).
@@ -62,7 +62,7 @@ Feature: [spec.md](spec.md). Builds on [spec 001](../001-testing-methods-upgrade
 ## R6 Debt section and ages
 
 - **Decision**: entries come from the base branch through `basefile.py` (spec 001, FR-034): `deferred-targets.json`, every baseline, suppression and equivalents file under `tests/fixtures/quality/`.
-  - Age: days since the entry first appeared on the base branch. `report.py` runs `git log --reverse --format=%cs -S<entry key> -- <file>` per file once, through a single `git log -p` pass per file, matching entry keys; this needs history, so the `report` job checks out with `fetch-depth: 0`, `persist-credentials: false`.
+  - Age: days since the entry first appeared on the base branch. `report.py` runs one `git log -p --reverse --format=%cs -- <file>` pass per fixture file and records the first commit date where each entry key appears; this needs history, so the `report` job checks out with `fetch-depth: 0`, `persist-credentials: false`.
   - Entry key: `target` (deferred), `(file, rule, line_sha, occurrence)` (SQL), `(file, line_sha, occurrence)` (config), `key` (mutation equivalents), `(suite, property)` (prop findings), the rule id (DAST suppressions), the API operation (contract baseline).
   - `review_by` in the past → "review overdue".
 - **Cost**: the repository history is small (< 1 000 commits); a full fetch takes seconds.

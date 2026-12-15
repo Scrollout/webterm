@@ -93,14 +93,18 @@ The report lists the open deferred targets by method, and the baseline entries p
 **Scope**
 
 - **FR-001**: This feature MUST NOT change product code, the existing test pipeline or any gate threshold. Only new QA files, QA workflows and spec documents change (as spec 001, FR-001).
-- **FR-002**: The report MUST read only the result files and plain artifacts that the method jobs of the same run upload. It MUST NOT unseal sealed data, call a scanner, or rerun a method.
+- **FR-002**: The report MUST read only:
+  - the result files and plain artifacts that the method jobs of the same run upload;
+  - the report data file of earlier successful `main` runs (FR-007, FR-008);
+  - the QA fixtures and their git history on the base branch (FR-014).
+  It MUST NOT unseal sealed data, call a scanner, or rerun a method.
 
 **Report build**
 
 - **FR-003**: A report job MUST run in `qa` and in `qa-weekly` after every method job, also when method jobs fail. It MUST NOT be a required check, and its outcome MUST NOT change any other job's status.
 - **FR-004**: The report MUST be produced in two formats with the same content: one self-contained HTML file and one Markdown file.
   The HTML MUST load no external file, font, script or style, so it opens offline and sends no request.
-  The artifact MUST also hold the report's figures as one machine-readable data file, so a later run can compare with it (FR-007).
+  The artifact MUST also hold the report's figures as one machine-readable data file, so a later run can compare with it (FR-007), and the PR comment text (FR-006).
 - **FR-005**: The report MUST be uploaded as one plain artifact, named `qa-report`, kept 14 days (spec 001, FR-042).
 - **FR-006**: On a pull request from a branch of this repository, the report job MUST also post the Markdown report as one PR comment, and update that same comment on each later run.
   Only the report job MAY hold `pull-requests: write`, and only after the leak check (FR-016) passes. It MUST NOT run PR code; it reads only the uploaded results and artifacts.
@@ -185,6 +189,6 @@ The report lists the open deferred targets by method, and the baseline entries p
 - **Retention**: 14 days, as other plain artifacts. The PR comment stays with the PR. The report is not published to GitHub Pages or any other host.
 - **Age source**: the git history of the base branch. A shallow checkout fetches enough history to date each fixture entry, or ages are shown as "unknown".
 - **Method artifacts**: the report reads their current formats. If a method changes its format later, that change updates the report builder in the same PR.
-- **Per-list limits**: 20 entries for file lists, 10 for module lists. Full lists stay in each method's artifact.
+- **Per-list limits**: as in the "Limits and order" table of [data-model.md](data-model.md), e.g. 20 files, 10 modules. Full lists stay in each method's artifact.
 - **Language**: English, as the rest of the QA output.
 - **Dependencies**: spec 001 is merged on `main` (PRs #9 to #12). Its result schema, artifacts and fixtures are the inputs.

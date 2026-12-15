@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "qa-report-data/v1",
   "title": "QA report data (report.json)",
-  "description": "Allowlist schema: every string is one of the public-safe value types below. Unknown fields are refused (spec 002 FR-016).",
+  "description": "Allowlist schema: every string is one of the public-safe value types below. Unknown fields are refused (spec 002 FR-015).",
   "type": "object",
   "additionalProperties": false,
   "required": ["v", "workflow", "run", "status", "overview", "sections", "debt", "compare", "withheld"],

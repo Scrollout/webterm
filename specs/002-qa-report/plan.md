@@ -28,7 +28,7 @@ Method jobs that lack a public-safe detail file get one (coverage, property test
 
 **Performance Goals**: report job ≤ 3 min (spec FR-018); `timeout-minutes: 5`.
 
-**Constraints**: public-safe allowlist output (spec FR-016, FR-017); no network except GitHub; no new dependency; HTML self-contained; PR comment ≤ 65 536 characters.
+**Constraints**: public-safe allowlist output (spec FR-015, FR-016); no network except GitHub; no new dependency; HTML self-contained; PR comment ≤ 65 536 characters.
 
 **Scale/Scope**: 13 methods (12 of spec 001 plus `deps`), ~2 500 SQL sites, ~1 100 mutants per module slice, ~60 debt entries; report HTML ≤ 1 MB.
 
