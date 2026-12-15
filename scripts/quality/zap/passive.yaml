@@ -1,0 +1,49 @@
+# ZAP Automation Framework plan: passive DAST on every PR (spec 001, T027, R7, FR-009).
+# Anonymous spider of the built-in app container only, then the passive scan.
+# No attack traffic. Whole run ≤ 5 min (the job's budget is 15).
+# No AJAX spider: in ZAP 2.17.1 its headless browser keeps ZAP from exiting after the
+# plan ends (measured: > 10 min hang), and the SPA's API calls need a login anyway.
+# The active plan imports the full OpenAPI document instead.
+# Output goes to /zap/wrk (mounted .qa/dast/), never to the job log (FR-043).
+env:
+  contexts:
+    - name: qa
+      urls:
+        - http://app:8000/
+      # FR-012: the only host in scope is the app container on the internal network
+      includePaths:
+        - "^http://app:8000/.*"
+      # lockout safety (R7): login, step-up and passkey routes stay with the hermetic suites
+      excludePaths:
+        - "^http://app:8000/api/(login|stepup|webauthn|logout|setup).*"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: false
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 10
+  - type: spider
+    parameters:
+      context: qa
+      maxDuration: 2
+      maxDepth: 6
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+  - type: export
+    parameters:
+      context: qa
+      type: har
+      source: all
+      fileName: /zap/wrk/zap-passive.har
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-passive.json
+    risks: [info, low, medium, high]
+    confidences: [falsepositive, low, medium, high, confirmed]

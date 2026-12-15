@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "method": "dast",
+    "target": "response schemas",
+    "reason": "0 of 272 routes declare a response model; adding them changes product code",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "session object",
+    "reason": "Creating a session needs a live agent or sshd on the host; the DAST instance has neither. Session routes are probed with a random unknown id, which must return 404.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "share object",
+    "reason": "A share is created on a live session (POST /api/sessions/{sid}/share), so it needs the session object above. Share routes are probed with an unknown token.",
+    "issue": null
+  },
+  {
+    "method": "dast",
+    "target": "websocket frames",
+    "reason": "Oversized and malformed frame probes need an accepted WebSocket, i.e. a live session or share. Until then every upgrade is refused before frames, which is the safe outcome.",
+    "issue": null
+  }
+]

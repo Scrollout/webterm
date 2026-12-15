@@ -1,0 +1,28 @@
+{
+  "@programName": "ZAP",
+  "site": [
+    {
+      "@name": "http://app:8000",
+      "alerts": [
+        {
+          "pluginid": "40018",
+          "alert": "SQL Injection (planted self-test alert)",
+          "riskcode": "3",
+          "confidence": "2",
+          "instances": [
+            {"uri": "http://app:8000/api/hosts", "method": "GET", "param": "q", "evidence": "planted"}
+          ]
+        },
+        {
+          "pluginid": "10021",
+          "alert": "X-Content-Type-Options Header Missing (planted)",
+          "riskcode": "1",
+          "confidence": "2",
+          "instances": [
+            {"uri": "http://app:8000/", "method": "GET", "param": "", "evidence": ""}
+          ]
+        }
+      ]
+    }
+  ]
+}

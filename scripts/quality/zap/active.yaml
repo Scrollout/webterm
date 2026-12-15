@@ -1,0 +1,79 @@
+# ZAP Automation Framework plan: active, authenticated DAST (spec 001, T028, R7, SC-003).
+# Runs only on main, v* tags and manual runs, against the built-in app container.
+#
+# dast.sh runs this plan once per account and pass. It writes QA_ACCOUNT, QA_PASS,
+# QA_PASS_MINUTES and QA_OPENAPI into the plan (ZAP expands ${VAR} in strings only):
+#   QA_ACCOUNT  anon | owner | viewer   (names the report files)
+#   QA_COOKIE   the account's session cookie value (empty for anon), fed by the replacer
+#   QA_PASS     pass number; QA_OPENAPI is that pass's slice of the OpenAPI document
+#   QA_PASS_MINUTES  time box of the active scan per account (dast.sh sizes it from the deadline)
+# Each pass starts with a fresh step-up window (dast_seed.py --renew), so total route
+# coverage is not limited by one TTL.
+env:
+  contexts:
+    - name: qa-${QA_ACCOUNT}
+      urls:
+        - http://app:8000/
+      includePaths:
+        - "^http://app:8000/.*"
+      # lockout safety (R7) and session safety: logout would end the pass's cookie
+      excludePaths:
+        - "^http://app:8000/api/(login|stepup|webauthn|logout|setup).*"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: false
+
+jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: qa-session-cookie
+        url: "^http://app:8000/.*"
+        matchType: req_header
+        matchString: Cookie
+        matchRegex: false
+        replacementString: "wt_session=${QA_COOKIE}"
+      - description: qa-origin
+        url: "^http://app:8000/.*"
+        matchType: req_header
+        matchString: Origin
+        matchRegex: false
+        replacementString: "http://app:8000"
+  - type: passiveScan-config
+    parameters:
+      scanOnlyInScope: true
+      maxAlertsPerRule: 10
+  - type: openapi
+    parameters:
+      apiFile: ${QA_OPENAPI}
+      targetUrl: http://app:8000
+      context: qa-${QA_ACCOUNT}
+  - type: spider
+    parameters:
+      context: qa-${QA_ACCOUNT}
+      maxDuration: 2
+      maxDepth: 6
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: activeScan
+    parameters:
+      context: qa-${QA_ACCOUNT}
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: ${QA_PASS_MINUTES}
+      threadPerHost: 4
+  - type: export
+    parameters:
+      context: qa-${QA_ACCOUNT}
+      type: har
+      source: all
+      fileName: /zap/wrk/zap-active-${QA_ACCOUNT}-p${QA_PASS}.har
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap-active-${QA_ACCOUNT}-p${QA_PASS}.json
+    risks: [info, low, medium, high]
+    confidences: [falsepositive, low, medium, high, confirmed]

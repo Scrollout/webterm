@@ -184,11 +184,11 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §2. Counts by severity, HTTP route coverage ≥ 90%, WebSocket coverage 100%, 0 Viewer 2xx on routes its role does not permit, refusal of any other target, and counts only in the log.
 
-- [ ] T021 [P] [US2] Create `scripts/quality/openapi.py`:
+- [X] T021 [P] [US2] Create `scripts/quality/openapi.py`:
   - set a temporary `WEBTERM_DATA_DIR`, import `app.main` as `scripts/route-matrix.py` does, and write `app.openapi()` to `.qa/dast/openapi.json`;
   - also write `.qa/dast/routes.json`, the HTTP and WebSocket route list from `authz.route_perms`, which is the SC-003 denominator;
   - no server, no code change (research R7).
-- [ ] T022 [P] [US2] Create `scripts/quality/dast_seed.py <base-url>`:
+- [X] T022 [P] [US2] Create `scripts/quality/dast_seed.py <base-url>`:
   - with setup token `ci-e2e-token`, create the Owner account;
   - enrol TOTP with a fixed test secret;
   - create a Viewer account with TOTP;
@@ -200,14 +200,14 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - write `.qa/dast/seed.json` (cookies, grants, ids, step-up TTL read from the API or config) with mode 0600;
   - `--renew`: re-run step-up for both accounts and refresh only the grants in `seed.json`, so each active pass starts with a full TTL (SC-003);
   - print nothing secret (FR-009, FR-012).
-- [ ] T023 [P] [US2] Create `scripts/quality/dast_authz.py`:
+- [X] T023 [P] [US2] Create `scripts/quality/dast_authz.py`:
   - **BOLA and BFLA**: for every route in `routes.json` that the Viewer's role does not permit, replay it as the Viewer with the Owner's object ids, and expect 404 with no oracle;
   - **BOPLA, mass assignment**: `PATCH` and `POST` with `role`, `owner_id` and `is_admin` as both accounts, then re-read and expect no change;
   - **BOPLA, field exposure**: Viewer responses must not contain secret-class field names;
   - emit records shaped as `data-model.md` Authorization probe result.kind (enum `bola|bfla|bopla-assign|bopla-expose`), Authorization probe result.expected and Authorization probe result.got;
   - classify every 2xx-where-404 as high (FR-009, SC-003).
-- [ ] T024 [P] [US2] Create `tests/fixtures/quality/api-contract-baseline.json` as `[]`, with the entry shape in `data-model.md` Contract baseline.operation, Contract baseline.check, Contract baseline.account, Contract baseline.reason (≥ 20 chars) and Contract baseline.deferred (FR-060). Add one Deferred target with Deferred target.method `dast`, Deferred target.target `response schemas` and Deferred target.reason "0 of 272 routes declare a response model; adding them changes product code".
-- [ ] T025 [P] [US2] Create `scripts/quality/apicontract.sh <passive|active>`, run inside the DAST helper container (FR-057, FR-058, FR-059, research R17):
+- [X] T024 [P] [US2] Create `tests/fixtures/quality/api-contract-baseline.json` as `[]`, with the entry shape in `data-model.md` Contract baseline.operation, Contract baseline.check, Contract baseline.account, Contract baseline.reason (≥ 20 chars) and Contract baseline.deferred (FR-060). Add one Deferred target with Deferred target.method `dast`, Deferred target.target `response schemas` and Deferred target.reason "0 of 272 routes declare a response model; adding them changes product code".
+- [X] T025 [P] [US2] Create `scripts/quality/apicontract.sh <passive|active>`, run inside the DAST helper container (FR-057, FR-058, FR-059, research R17):
   - `schemathesis run .qa/dast/openapi.json --url http://app:<port>` once per account from `seed.json` (`anon`, `owner`, `viewer`), with that account's cookie header;
   - checks `not_a_server_error`, `negative_data_rejection`, `content_type_conformance`, `response_schema_conformance`; `status_code_conformance` off, with the reason in a comment;
   - exclude `/api/login.*`, `/api/stepup.*`, `/api/webauthn.*`, as ZAP does;
@@ -215,26 +215,26 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - telemetry off and no report upload; output to `.qa/dast/contract/`; counts only to the log (FR-041, FR-043);
   - count operations whose OpenAPI response schema is empty (`empty_response_schema`);
   - compare failures with `api-contract-baseline.json` (loaded through `basefile.py`) by Contract baseline.operation, Contract baseline.check and Contract baseline.account; write `.qa/dast/contract/summary.json` with `operations`, `contract_failures`, `contract_baselined`, `empty_response_schema`.
-- [ ] T026 [P] [US2] Create `scripts/quality/dast_ws.py` with the existing `websockets` dependency. Probe every WebSocket route in `routes.json`:
+- [X] T026 [P] [US2] Create `scripts/quality/dast_ws.py` with the existing `websockets` dependency. Probe every WebSocket route in `routes.json`:
   - unauthenticated upgrade;
   - wrong `Origin`;
   - Viewer attaching to an Owner session id;
   - an oversized frame and a malformed frame;
   - record per route, so that WebSocket coverage is 100% (SC-003; research R7).
-- [ ] T027 [P] [US2] Create `scripts/quality/zap/passive.yaml`, a ZAP Automation Framework plan:
+- [X] T027 [P] [US2] Create `scripts/quality/zap/passive.yaml`, a ZAP Automation Framework plan:
   - context include `^http://app:8000/.*` only;
   - spider and AJAX spider capped so the whole run is ≤ 5 min;
   - passive scan wait;
   - JSON report to `/zap/wrk/passive.json` (FR-009).
-- [ ] T028 [P] [US2] Create `scripts/quality/zap/active.yaml`:
+- [X] T028 [P] [US2] Create `scripts/quality/zap/active.yaml`:
   - one context per account (`anon`, `owner`, `viewer`), excluding `/api/login.*`, `/api/stepup.*` and `/api/webauthn.*`;
   - headers come from replacer rules fed by environment variables;
   - `openapi` import of `/zap/wrk/openapi.json`;
   - spider, then `activeScan` per context, with a time box below the step-up TTL from `seed.json`;
   - the route list is split into passes. Each pass gets a fresh step-up grant from `dast_seed.py --renew` and its own time box, so total route coverage is not limited by one TTL (SC-003);
   - JSON report to `/zap/wrk/active.json` (research R7).
-- [ ] T029 [P] [US2] Create `tests/fixtures/quality/dast-suppressions.json` as `[]`, with the entry shape in `data-model.md` DAST suppression.rule, DAST suppression.url (anchored, CI host only), DAST suppression.reason (≥ 20 chars), DAST suppression.reviewer, DAST suppression.added and DAST suppression.review_by (≤ added + 180 d) (FR-011).
-- [ ] T030 [US2] Create `scripts/quality/dastgate.py`:
+- [X] T029 [P] [US2] Create `tests/fixtures/quality/dast-suppressions.json` as `[]`, with the entry shape in `data-model.md` DAST suppression.rule, DAST suppression.url (anchored, CI host only), DAST suppression.reason (≥ 20 chars), DAST suppression.reviewer, DAST suppression.added and DAST suppression.review_by (≤ added + 180 d) (FR-011).
+- [X] T030 [US2] Create `scripts/quality/dastgate.py`:
   - load the suppressions through `basefile.py` (FR-034), and reject entries that break the `data-model.md` DAST suppression rules (empty or short reason, URL not anchored to the CI host, expired `review_by`);
   - map ZAP alerts to `data-model.md` DAST finding.severity and DAST finding.account;
   - apply a suppression only on an exact rule-id match;
@@ -243,12 +243,12 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - provide `--self-test`: feed the planted fixtures from T031 and assert exit 1 for the vulnerable fixture and exit 0 for the clean one (spec US2 Independent Test);
   - compute HTTP route coverage from the ZAP message history against `routes.json` (≥ 90%), WebSocket coverage from `dast_ws.py` (100%), and the "unknown inventory" count (warn) (SC-003);
   - write result `dast` with numeric metrics only, including `operations`, `contract_failures`, `contract_baselined` and `empty_response_schema`.
-- [ ] T031 [US2] Create `tests/fixtures/quality/dast-selftest/` with planted known-vulnerable fixtures for `dastgate.py --self-test`:
+- [X] T031 [US2] Create `tests/fixtures/quality/dast-selftest/` with planted known-vulnerable fixtures for `dastgate.py --self-test`:
   - `vulnerable/zap.json`: one high alert on a declared route;
   - `vulnerable/authz.jsonl`: one `data-model.md` Authorization probe result with Authorization probe result.kind `bola`, Authorization probe result.expected `404` and Authorization probe result.got `200`;
   - `clean/`: the same files with the high alert suppressed by a valid entry and with `got` 404;
   - the fixtures are synthetic and contain no real host, URL or secret.
-- [ ] T032 [US2] Create `scripts/quality/dast.sh <passive|active>`:
+- [X] T032 [US2] Create `scripts/quality/dast.sh <passive|active>`:
   - refuse any `--target` other than the built-in app container (exit 2, FR-012);
   - `docker network create --internal qa-dast`;
   - build the image from the checkout (`docker build --build-arg APT_REFRESH=$GITHUB_RUN_ID`) and record its digest;
@@ -261,13 +261,13 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - run `dastgate.py`;
   - seal `.qa/dast/*` with the `qa-dast` key when `QA_CORPUS_KEY` is set. On `main` or tags with no key, exit 2 (FR-039);
   - remove the containers and the network in a `trap`.
-- [ ] T033 [US2] Add the job `dast` to `.github/workflows/qa.yml`. Also add a step to the `deps` job in `.github/workflows/qa-weekly.yml` that scans the ZAP digest from T032 (FR-040). It runs Trivy as the container `aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c`, the same digest `security-scan.yml` uses, with the comment `# why: the existing image-cve scanner, reused; nothing new to trust`. Its first step runs `dastgate.py --self-test`, so a gate that can't fail also fails the job (spec US2 Independent Test):
+- [X] T033 [US2] Add the job `dast` to `.github/workflows/qa.yml`. Also add a step to the `deps` job in `.github/workflows/qa-weekly.yml` that scans the ZAP digest from T032 (FR-040). It runs Trivy as the container `aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c`, the same digest `security-scan.yml` uses, with the comment `# why: the existing image-cve scanner, reused; nothing new to trust`. Its first step runs `dastgate.py --self-test`, so a gate that can't fail also fails the job (spec US2 Independent Test):
   - depth `passive` on `pull_request`, and `active` on `push` to `main`, `v*` tags, or `workflow_dispatch` with `depth=active`;
   - PR runs get no secrets and no artifact upload, only the result (FR-046);
   - non-PR runs get `QA_CORPUS_KEY` and upload the sealed artifact `dast` with `retention-days: 30` (FR-042);
   - permissions per the research R9 table;
   - `timeout-minutes: 15` on PRs and 60 on active runs, exported to the scan as `QA_DAST_DEADLINE` (epoch seconds). The pass loop in T032 starts a new pass only while more than one pass time box plus 5 minutes is left, so the report and seal steps always run.
-- [ ] T034 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
+- [X] T034 [US2] Add the job `gate` to `.github/workflows/qa.yml`:
   - runs on `v*` tags or `workflow_dispatch` with `gate=true`, with `needs: dast` and `permissions: issues: read`;
   - fail if the `dast` or `sql` result is `fail`, or if any open issue carries label `qa:fuzz-triage` (`data-model.md` Fuzz crash, gate rule; FR-027);
   - write result `gate`.

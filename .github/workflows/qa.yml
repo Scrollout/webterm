@@ -136,8 +136,106 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
 
+  # US2: DAST against a disposable instance built from this commit (R7).
+  # PRs: passive, report only, no secrets, no artifact (FR-046).
+  # main, v* tags, manual depth=active: active and authenticated, sealed artifact (FR-039).
+  # Permissions: contents: read only (research R9).
+  dast:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 60 }}
+    env:
+      DEPTH: ${{ github.event_name == 'pull_request' && 'passive' || (github.event_name == 'workflow_dispatch' && inputs.depth || 'active') }}
+      # no secret ever reaches a PR job, even one from this repository
+      QA_CORPUS_KEY: ${{ github.event_name != 'pull_request' && secrets.QA_CORPUS_KEY || '' }}
+      QA_PY: python3
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Gate self-test (a gate that can't fail fails the job)
+        run: python3 scripts/quality/dastgate.py --self-test
+      - name: Gateway dependencies (offline OpenAPI) and QA pins
+        run: |
+          python3 -m pip install --quiet -r gateway/requirements.txt
+          python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
+      - name: Scan deadline
+        env:
+          LIMIT_MIN: ${{ github.event_name == 'pull_request' && 15 || 60 }}
+        run: echo "QA_DAST_DEADLINE=$(( $(date +%s) + LIMIT_MIN * 60 - 120 ))" >> "$GITHUB_ENV"
+      - name: DAST
+        run: sh scripts/quality/dast.sh "$DEPTH"
+      - name: Upload sealed detail
+        if: always() && github.event_name != 'pull_request' && env.QA_CORPUS_KEY != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dast
+          path: .qa/dast-sealed/
+          retention-days: 30
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-dast
+          path: .qa/qa-result-dast.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
+  # Release gate (R11, FR-027): soft blocking until docker-publish waits for it (D1).
+  gate:
+    needs: [dast]
+    if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.gate))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # why: the gate must read the dast and sql result files; there is no other in-workflow channel between jobs.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: qa-result-*
+          path: .qa
+          merge-multiple: true
+      - name: Release gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/quality/gate.py
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-gate
+          path: .qa/qa-result-gate.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
   sum:
-    needs: [cov-py, cov-web]
+    needs: [cov-py, cov-web, dast, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()

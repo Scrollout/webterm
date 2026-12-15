@@ -274,3 +274,17 @@ docs/QUALITY.md            # what each method answers, how to run, read, triage
 | 2 | Principle III: `tests/prop/*` is not in a `run-tests.sh` group | Registering means editing `run-tests.sh`, which the user forbids. It also needs Hypothesis in `requirements-dev.txt` and a `CONTRIBUTING.md` count change. | **Resolved** by constitution v1.1.0: Principle III names `prop.sh` as an allowed runner list, so this is no longer a deviation. Kept for history. |
 | 3 | New homes: `tests/prop/`, `tests/formal/`, `Taskfile.yml` | The constitution requires a home before the first file of a new kind. | No existing home fits TLA+ models or generated-input suites. |
 | 4 | Release blocking is soft (`qa / gate` and the checklist) until D1 | Hard blocking needs an edit to `docker-publish.yml`. | Editing it now conflicts with user input. The gap is stated in `docs/QUALITY.md` and tracked as D1. Owner: a maintainer. Exit: `docker-publish` waits for `qa / gate`. |
+
+## Implementation notes (US2, 2026-12-15)
+
+Deviations from the tasks text, found while building and running US2. None breaks the constitution.
+
+- **Helper scripts use the standard library only.** `dast_ws.py` uses a raw socket, not `websockets`. Reason: the helper runs in the product's slim base image with no install step.
+- **Route coverage comes from ZAP's HAR export**, not the access log. Reason: the image runs uvicorn with `--no-access-log`.
+- **No AJAX spider.** In ZAP 2.17.1 its headless browser keeps ZAP from exiting (> 10 min hang). The active plan imports the full OpenAPI document instead.
+- **One ZAP run per account and pass**, not one run with several contexts. Reason: each account needs its own cookie, and a run per account keeps the reports apart.
+- **The Viewer is bound to folder `qa-viewer`.** A Viewer scoped to all hosts sees every host, so BOLA probes could not tell "hidden" from "forbidden".
+- **Session, share and WebSocket frame probes are deferred** (`tests/fixtures/quality/deferred-targets.json`): the CI instance has no live agent, so these objects cannot be created.
+- **Expired suppressions are ignored, not rejected.** A rejected file would fail every run on the day an entry expires; an ignored entry makes its finding count again.
+- **Active pass length comes from the job deadline.** The step-up window slides while in use (1 h cap), so a pass may be longer than the 5-min idle TTL.
+- **`ubuntu-latest` with `actions/setup-python` 3.12** (maintainer decision), and `cov-py` at 40 min (first CI run).

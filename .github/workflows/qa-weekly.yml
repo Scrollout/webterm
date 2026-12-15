@@ -60,6 +60,14 @@ jobs:
           cd "$tmp"
           npm install --package-lock-only --ignore-scripts --no-fund --no-audit
           npm audit --audit-level=high
+      - name: CVEs in the pinned ZAP image (Trivy)
+        run: |
+          # the ZAP digest pinned in scripts/quality/dast.sh, read from there (one source of truth)
+          zap=$(sed -n 's/^ZAP_IMAGE=//p' scripts/quality/dast.sh)
+          # why: the existing image-cve scanner, reused; nothing new to trust
+          docker run --rm \
+            aquasec/trivy@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
+            image --severity HIGH,CRITICAL --ignore-unfixed --no-progress --exit-code 1 "$zap"
 
   sum:
     needs: [deps]

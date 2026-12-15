@@ -98,4 +98,30 @@ If every failed suite is on this list, `cov-py` is `warn`, not `fail`. Any other
 The gate reads the list from the base branch, so a PR cannot add to it for its own run. The existing test pipeline still runs these suites without coverage.
 `--write-baseline FILE` writes a new baseline from a green run (maintainers only, T018).
 
-The scripts for the later stories (`prop.sh`, `formal.sh`, `dast.sh`, `sql.sh`, `config.sh`, `fuzz.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
+### DAST (User Story 2)
+
+**`dast.sh passive|active [--target URL]`**: `qa:dast` and `qa:dast:active`. Builds the image from the checkout and boots it as `app` on a `docker network create --internal` network (no route out).
+Then it runs, in order: `openapi.py`, `dast_seed.py`, `dast_authz.py`, `dast_ws.py`, the ZAP plan, `apicontract.sh` and `dastgate.py`.
+Any `--target` other than the built-in app container exits 2 (FR-012). On `main` and tags it needs `QA_CORPUS_KEY` and seals `.qa/dast/` (FR-039).
+Active depth runs one pass per account (anon, Owner, Viewer), time-boxed from `QA_DAST_DEADLINE`, with a fresh step-up window per pass.
+Local reuse of a built image: `QA_DAST_IMAGE=<tag>`. The helper container uses the product's Python base image. Rootless Docker is detected.
+
+**`openapi.py`**: writes `app.openapi()` and the route inventory (`routes.json`, the SC-003 denominator, plus the built-in role permissions) without starting a server.
+
+**`dast_seed.py <url> [--renew]`**: creates the Owner (setup token, TOTP) and a Viewer bound to folder `qa-viewer` (TOTP), two hosts (one visible to the Viewer, one not), a snippet and a token, and opens step-up windows.
+Writes `.qa/dast/seed.json` (mode 0600, removed at the end of the run). `--renew` reopens the step-up windows. Standard library only.
+
+**`dast_authz.py <url>`**: BOLA (the Owner's hidden host must answer like a missing host), BFLA (missing permissions refused), list routes (no Owner data in the Viewer's view), mass assignment and secret-field exposure. Any 2xx where a refusal is expected is high.
+
+**`dast_ws.py <url>`**: unauthenticated, cross-origin and foreign-object upgrades, plus oversized and malformed frames, on every WebSocket route. Raw socket, standard library only.
+
+**`apicontract.sh passive|active`**: Schemathesis per account, inside the helper container. Passive: GET and HEAD, 1 minute per account. Active: every method, deterministic, seed recorded.
+
+**`dastgate.py --depth passive|active`**: applies the suppressions and the contract baseline (base branch), counts findings, computes route and WebSocket coverage, and writes result `dast`.
+Active depth fails on any open high, an authorization high or an unbaselined server error. `--self-test` must fail the planted vulnerable fixture.
+
+**`zap/passive.yaml`, `zap/active.yaml`**: ZAP Automation Framework plans. Image pinned by digest in `dast.sh`.
+
+**`gate.py`**: the release gate on `v*` tags. Fails on a failed or missing `dast` result, a failed `sql` result, or any open `qa:fuzz-triage` issue.
+
+The scripts for the later stories (`prop.sh`, `formal.sh`, `sql.sh`, `config.sh`, `fuzz.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.

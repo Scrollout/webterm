@@ -1,0 +1,10 @@
+[
+  {
+    "rule": "40018",
+    "url": "^http://app:8000/api/hosts$",
+    "reason": "Planted self-test alert; suppressed to prove an exact rule-id match clears it.",
+    "reviewer": "qa-selftest",
+    "added": "2026-12-15",
+    "review_by": "2027-06-01"
+  }
+]

@@ -47,7 +47,39 @@ cov: FAIL: scripts/run-tests.sh ci exited 1
 
 ## FR-028 budget
 
-- `cov-py` locally: about 25 min, inside its 30-min `timeout-minutes`.
-- `cov-py` runs in parallel with `docker-publish` (reference: about 32 min end to end), so it ends before it.
-- **Risk**: the GitHub runner may be slower than this machine. If the first CI run of `cov-py` exceeds about 28 min: split the suite, or raise the job budget through a spec change.
+- `cov-py` locally: about 25 min.
+- First CI run (PR #9, 96ac9f0): cancelled at the 30-min limit, at suite 175 of 180.
+- Second CI run (7cdcf41, `ubuntu-latest`, Python 3.12 through `setup-python`): 24m43s, inside the new 40-min limit.
+  - Gateway 85.60% line · 77.82% branch, above the baseline.
+  - Failed on `cert_renew_script` only: a sanity check that cannot hold under coverage. Fixed by the coverage-incompatible list (eaa85ad).
+- `cov-py` runs in parallel with `docker-publish` (reference: about 32 min end to end).
 - The CI time growth for SC-008 is measured on real PRs (3 before, 3 after), not here.
+
+## T035: US2 local checks (2026-12-15)
+
+Image: `webterm-qa:local`, built from this checkout. Rootless Docker, 8 CPUs.
+
+| Check | Command | Result |
+|---|---|---|
+| Foreign target refused | `dast.sh passive --target http://example.com` and `--target=http://10.0.0.1:8000` | exit 2 both |
+| Main without key | `GITHUB_REF=refs/heads/main dast.sh active` without `QA_CORPUS_KEY` | exit 2 |
+| Gate self-test | `dastgate.py --self-test` | vulnerable fixture fails, clean passes, 6 bad suppression files rejected (e.g. empty reason) |
+| Seal round trip | the seal step of `dast.sh` with a throwaway key | `QASEAL1`, 26 files, no `seed.json`, no ZAP work dir |
+| Passive run | `dast.sh passive` | exit 0, `warn`, 238 s |
+| Active run | `QA_DAST_DEADLINE=now+60min dast.sh active` | exit 1, `fail`, 2801 s (46.7 min) |
+
+**Active run figures** (counts only):
+- Authorization probes: 260, 0 high, 0 medium. WebSocket probes: 3/3 routes, 15 probes, 0 unsafe.
+- ZAP: 1 pass, 12 min per account. HTTP route coverage 95.52% (≥ 90, SC-003). Shadow routes: 0.
+- ZAP alerts: 6 high (one rule on 2 routes × 3 accounts), 42 medium, 3 low, 65 info.
+  - The high is a false positive. An encoded slash in the token makes the route miss, so the SPA fallback answers 200 with `index.html`. No file is read.
+- Contract test: 257 of 268 operations tested; 184 failures before any baseline, of which 160 are server errors.
+  - Main cause: an out-of-range integer in a path or query parameter reaches SQLite and raises an overflow error (500).
+- The planted-handler check of quickstart §2 is covered by these real server errors: the active run fails on them.
+
+**Fixed during the runs:**
+- ZAP expands `${VAR}` only in string fields. `dast.sh` now writes the non-secret values into the plan; the cookie stays an environment variable.
+- An incomplete scan now writes a `fail` result instead of leaving an older one.
+- The shadow-route metric now counts only out-of-inventory paths that answer (not 404, 405 or 401).
+
+**Pending:** quickstart §2 through `workflow_dispatch` with `depth=active` needs `qa.yml` on `main` (after the merge).
