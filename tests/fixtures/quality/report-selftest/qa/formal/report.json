@@ -1,0 +1,41 @@
+[
+ {
+  "protocol": "alpha",
+  "states": 10,
+  "distinct": 8,
+  "depth": 3,
+  "seconds": 1,
+  "mc": "pass",
+  "mc_violated": null,
+  "broken": "caught",
+  "broken_invariant": "Safe",
+  "broken_trace_steps": 4,
+  "broken_seconds": 1
+ },
+ {
+  "protocol": "beta",
+  "states": 10,
+  "distinct": 8,
+  "depth": 3,
+  "seconds": 1,
+  "mc": "fail",
+  "mc_violated": "TypeOK",
+  "broken": "caught",
+  "broken_invariant": "Safe",
+  "broken_trace_steps": 4,
+  "broken_seconds": 1
+ },
+ {
+  "protocol": "gamma",
+  "states": 10,
+  "distinct": 8,
+  "depth": 3,
+  "seconds": 1,
+  "mc": "pass",
+  "mc_violated": null,
+  "broken": "caught",
+  "broken_invariant": "Safe",
+  "broken_trace_steps": 4,
+  "broken_seconds": 1
+ }
+]

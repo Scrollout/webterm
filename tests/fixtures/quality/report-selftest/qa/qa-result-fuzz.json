@@ -1,0 +1,17 @@
+{
+ "v": 1,
+ "method": "fuzz",
+ "status": "pass",
+ "headline": "2 targets \u00b7 4 runs \u00b7 no new crash",
+ "metrics": {
+  "targets": 2,
+  "runs": 4,
+  "cases": 1000,
+  "new_crashes": 0
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "fuzz-corpus"
+}

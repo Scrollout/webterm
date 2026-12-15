@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "method": "mut",
+ "status": "warn",
+ "headline": "2 modules \u00b7 lowest 71.43% \u00b7 0 drops",
+ "metrics": {
+  "modules": 2,
+  "ran": 2,
+  "drops": 0,
+  "lowest": 71.43,
+  "survived": 3,
+  "killed": 8
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "mut"
+}

@@ -1,0 +1,22 @@
+{
+ "v": 1,
+ "method": "deps",
+ "status": "warn",
+ "headline": "0 critical \u00b7 0 high \u00b7 3 total",
+ "metrics": {
+  "critical": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 0,
+  "unknown": 1,
+  "total": 3,
+  "scans_missing": 0,
+  "suppressed": 1,
+  "suppressions_expired": 0
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "deps"
+}

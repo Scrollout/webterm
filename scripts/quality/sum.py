@@ -71,8 +71,14 @@ LABELS = {"cov-py": "Backend test coverage", "cov-web": "Frontend test coverage"
           "formal": "Formal model checks", "formal-deep": "Formal model checks (deep)",
           "dast": "Live app security scan", "sql": "SQL query safety",
           "sql-owners": "Database table ownership", "config": "Config usage",
-          "gate": "Release gate"}
+          "deps": "Dependency vulnerabilities", "gate": "Release gate"}
 TITLES = {"qa": "Quality checks", "qa-weekly": "Quality checks (weekly)"}
+
+
+def _report_line(title):
+    """The one line past the 15-line table (spec 002 FR-009): where the full report is."""
+    pr = title == "qa" and os.environ.get("QA_REPORT_COMMENT") == "true"
+    return ["", "Full report: artifact `qa-report`" + (" and the PR comment." if pr else ".")]
 
 
 def render(d: Path, title: str = "qa") -> str:
@@ -91,7 +97,8 @@ def render(d: Path, title: str = "qa") -> str:
     if "agent_line" in cov:
         scope = "CI + local" if cov.get("local_included") else "CI only"
         footer = ["", f"Host agent test coverage (not gated, {scope}): {cov['agent_line']:.2f}% line"]
-    budget = MAX_LINES - len(out) - len(footer) - (1 if invalid else 0)
+    link = _report_line(title)  # its blank separator counts in the 15 lines; the link line does not
+    budget = MAX_LINES - len(out) - len(footer) - (1 if invalid else 0) - (1 if link else 0)
     shown = ordered if len(ordered) <= budget else ordered[:budget - 1]
     for r in shown:
         out.append(f"| {LABELS.get(r['method'], r['method'])} | {ICONS[r['status']]} | {r['headline']} | "
@@ -100,7 +107,7 @@ def render(d: Path, title: str = "qa") -> str:
         out.append(f"| … | | {len(ordered) - len(shown)} more in the job logs | | |")
     if invalid:
         out.append(f"| Invalid result files | {ICONS['fail']} | {invalid} result file(s) refused | — | — |")
-    return "\n".join(out + footer) + "\n"
+    return "\n".join(out + footer + link) + "\n"
 
 
 def main(argv=None) -> int:

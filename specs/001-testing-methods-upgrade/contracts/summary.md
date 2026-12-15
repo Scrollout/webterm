@@ -3,7 +3,7 @@
 `scripts/quality/sum.py` reads every `qa-result-*.json` file ([qa-result.schema.json](qa-result.schema.json)).
 It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `task qa:sum`.
 
-## Format (at most 15 lines)
+## Format (at most 15 lines, plus one report link line)
 
 ```markdown
 ### Quality checks · <short sha> · <pass|fail>
@@ -20,6 +20,8 @@ It writes the table below to `$GITHUB_STEP_SUMMARY` in CI, and to stdout for `ta
 | Config usage | ✅ | 13 env reads baselined · 0 new · 0 undocumented | — | `sql` |
 
 Host agent test coverage (not gated): 58.10% line
+
+Full report: artifact `qa-report` and the PR comment.
 ```
 
 ## Rules
@@ -34,4 +36,5 @@ Host agent test coverage (not gated): 58.10% line
 - No URLs, inputs, rule names or file paths of findings appear. Public-safe by construction (FR-013, FR-017, FR-043).
 - `sum.py` renders only schema fields. `headline` comes from a fixed template per method, and metrics are numbers only.
 - A unit check feeds results that contain planted secret-like strings. The check fails if any planted string reaches the output.
+- The last line points to the full report (spec 002 FR-009). It is not counted in the 15 lines; its blank separator is. "and the PR comment" appears only on PRs from this repository (`QA_REPORT_COMMENT=true`). The weekly variant links its own `qa-report`.
 - The weekly variant uses the title `Quality checks (weekly)`. Its rows are `fuzz`, `mut` and `formal-deep`.

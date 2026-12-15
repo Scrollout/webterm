@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "method": "cov-py",
+ "status": "warn",
+ "headline": "85.00% line \u00b7 77.00% branch",
+ "metrics": {
+  "line": 85.0,
+  "branch": 77.0,
+  "agent_line": 65.0,
+  "agent_branch": 60.0,
+  "delta": -0.2,
+  "tests_rc": 0
+ },
+ "baseline": 85.2,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "coverage-backend"
+}

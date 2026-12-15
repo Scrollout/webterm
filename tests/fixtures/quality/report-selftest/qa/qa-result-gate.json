@@ -1,0 +1,15 @@
+{
+ "v": 1,
+ "method": "gate",
+ "status": "pass",
+ "headline": "release gate passed",
+ "metrics": {
+  "dast_high": 0,
+  "sql_new": 0,
+  "open_triage": 0
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0
+}

@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "method": "sql",
+ "status": "fail",
+ "headline": "1 new \u00b7 5 baselined \u00b7 43 sites",
+ "metrics": {
+  "sites": 43,
+  "in_home": 37,
+  "outside_home": 1,
+  "formatted": 0,
+  "baselined": 5,
+  "stale": 0
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "sql"
+}

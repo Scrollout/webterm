@@ -1,0 +1,33 @@
+{
+ "findings": [
+  {
+   "ecosystem": "pip",
+   "package": "alpha-lib",
+   "version": "1.0.0",
+   "severity": "unknown",
+   "fixed_in": "1.0.1"
+  },
+  {
+   "ecosystem": "npm",
+   "package": "beta-pkg",
+   "version": null,
+   "severity": "medium",
+   "fixed_in": null
+  },
+  {
+   "ecosystem": "image",
+   "package": "libgamma",
+   "version": "2.1",
+   "severity": "medium",
+   "fixed_in": "2.2"
+  }
+ ],
+ "suppressed": [
+  {
+   "ecosystem": "pip",
+   "package": "delta-lib",
+   "id": "CVE-2026-0001",
+   "review_by": "2027-01-01"
+  }
+ ]
+}

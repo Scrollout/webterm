@@ -192,6 +192,28 @@ def report_files(title, cur_files, base_files, sec=None, outside=frozenset()):
     return lines
 
 
+def write_detail(path, areas, cur_files, base_files, sec=None, outside=frozenset()):
+    """Write the coverage detail file the QA report reads (spec 002, data-model Detail files).
+
+    Figures and repo paths only. Every drop is kept; the report cuts the list.
+    """
+    drops = sorted((round(c - base_files[f], 2), f) for f, c in cur_files.items()
+                   if f in base_files and c < base_files[f] - 0.005)
+    out = {"areas": areas,
+           "drops": [{"file": f, "line": cur_files[f], "base_line": base_files[f], "delta": d,
+                      "in_ci": f not in outside} for d, f in drops]}
+    if sec is not None:
+        out["least_covered_security"] = [{"file": f, "line": c, "in_ci": f not in outside}
+                                         for c, f in sorted((c, f) for f, c in cur_files.items() if f in sec)]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+
+
+def _area(name, cur, base, gated):
+    return {"area": name, "line": cur[0], "branch": cur[1], "base_line": base.get("line"),
+            "base_branch": base.get("branch"), "gated": gated}
+
+
 def gate(name, cur, base, tol):
     """Return (status, failures) for one area: cur and base are (line, branch)."""
     fails = []
@@ -255,8 +277,13 @@ def main(argv=None) -> int:
         print(f"cov: gateway {g_line:.2f}% line · {g_branch:.2f}% branch"
               + (f" (baseline {base['line']:.2f} · {base['branch']:.2f}, tolerance {tol})" if base else " (no baseline)"))
         print(f"cov: agent {a_line:.2f}% line · {a_branch:.2f}% branch (not gated, {scope})")
-        for line in report_files("gateway/", g_files, base_files, security_modules(), not_in_ci()):
+        sec, outside = security_modules(), not_in_ci()
+        for line in report_files("gateway/", g_files, base_files, sec, outside):
             print(line)
+        write_detail(COV / "report-py.json",
+                     [_area("gateway", (g_line, g_branch), base, True),
+                      _area("agent", (a_line, a_branch), (baseline or {}).get("agent") or {}, False)],
+                     g_files, base_files, sec, outside)
         for f in fails:
             print(f"cov: FAIL: {f}")
         if (baseline is None or known) and status == "pass":
@@ -287,6 +314,8 @@ def main(argv=None) -> int:
               + (f" (baseline {base['line']:.2f} · {base['branch']:.2f}, tolerance {tol})" if base else " (no baseline)"))
         for line in report_files("frontend/", w_files, base_files):
             print(line)
+        write_detail(COV / "web" / "report-web.json",
+                     [_area("frontend", (w_line, w_branch), base, True)], w_files, base_files)
         for f in fails:
             print(f"cov: FAIL: {f}")
         if baseline is None and status == "pass":

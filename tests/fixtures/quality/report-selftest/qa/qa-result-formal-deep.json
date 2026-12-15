@@ -1,0 +1,17 @@
+{
+ "v": 1,
+ "method": "formal-deep",
+ "status": "pass",
+ "headline": "3/3 hold \u00b7 3/3 bugs caught",
+ "metrics": {
+  "models": 3,
+  "hold": 3,
+  "caught": 3,
+  "distinct_states": 900
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "formal-deep"
+}

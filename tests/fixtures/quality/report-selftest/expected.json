@@ -1,0 +1,229 @@
+{
+ "status": "fail",
+ "overview": [
+  "cov-py",
+  "cov-web",
+  "prop",
+  "fuzz",
+  "mut",
+  "formal",
+  "formal-deep",
+  "dast",
+  "sql",
+  "sql-owners",
+  "config",
+  "deps",
+  "gate"
+ ],
+ "sections": {
+  "cov-py": {
+   "available": true,
+   "tables": {
+    "Coverage by area": [
+     2,
+     2
+    ],
+    "Largest drops against the baseline": [
+     25,
+     20
+    ],
+    "Least-covered security-relevant modules": [
+     12,
+     10
+    ],
+    "Figures": [
+     6,
+     6
+    ]
+   }
+  },
+  "cov-web": {
+   "available": true,
+   "tables": {
+    "Coverage by area": [
+     1,
+     1
+    ],
+    "Largest drops against the baseline": [
+     3,
+     3
+    ],
+    "Figures": [
+     4,
+     4
+    ]
+   }
+  },
+  "prop": {
+   "available": true,
+   "tables": {
+    "Findings": [
+     3,
+     3
+    ],
+    "Baseline entries no longer found": [
+     1,
+     1
+    ],
+    "Figures": [
+     6,
+     6
+    ]
+   }
+  },
+  "formal": {
+   "available": true,
+   "tables": {
+    "Models": [
+     3,
+     3
+    ],
+    "Figures": [
+     4,
+     4
+    ]
+   }
+  },
+  "formal-deep": {
+   "available": true,
+   "tables": {
+    "Models": [
+     3,
+     3
+    ],
+    "Figures": [
+     4,
+     4
+    ]
+   }
+  },
+  "dast": {
+   "available": true,
+   "tables": {
+    "Findings by severity": [
+     6,
+     6
+    ],
+    "Figures": [
+     8,
+     8
+    ]
+   }
+  },
+  "sql": {
+   "available": true,
+   "tables": {
+    "SQL sites per file": [
+     22,
+     20
+    ],
+    "Figures": [
+     6,
+     6
+    ]
+   }
+  },
+  "sql-owners": {
+   "available": true,
+   "tables": {
+    "Foreign writes per table": [
+     21,
+     20
+    ],
+    "SQL text the parser could not read": [
+     2,
+     2
+    ],
+    "Figures": [
+     5,
+     5
+    ]
+   }
+  },
+  "config": {
+   "available": true,
+   "tables": {
+    "New environment reads outside config.py": [
+     1,
+     1
+    ],
+    "Undocumented variables": [
+     1,
+     1
+    ],
+    "Baseline reads no longer found": [
+     0,
+     0
+    ],
+    "Unused documentation exemptions": [
+     1,
+     1
+    ],
+    "Figures": [
+     5,
+     5
+    ]
+   }
+  },
+  "gate": {
+   "available": true,
+   "tables": {
+    "Figures": [
+     3,
+     3
+    ]
+   }
+  },
+  "fuzz": {
+   "available": true,
+   "tables": {
+    "Open triage issues": [
+     2,
+     2
+    ],
+    "Figures": [
+     4,
+     4
+    ]
+   }
+  },
+  "mut": {
+   "available": true,
+   "tables": {
+    "Modules": [
+     2,
+     2
+    ],
+    "Surviving mutants": [
+     3,
+     3
+    ],
+    "Figures": [
+     6,
+     6
+    ]
+   }
+  },
+  "deps": {
+   "available": true,
+   "tables": {
+    "Vulnerable packages": [
+     3,
+     3
+    ],
+    "Suppressed advisories (reviewed)": [
+     1,
+     1
+    ],
+    "Figures": [
+     9,
+     9
+    ]
+   }
+  }
+ },
+ "weekly": {
+  "rows": 4,
+  "stale": true
+ }
+}

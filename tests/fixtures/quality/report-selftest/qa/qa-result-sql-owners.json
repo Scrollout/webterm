@@ -1,0 +1,18 @@
+{
+ "v": 1,
+ "method": "sql-owners",
+ "status": "warn",
+ "headline": "21 foreign writes \u00b7 0 unowned tables",
+ "metrics": {
+  "tables": 21,
+  "owned": 21,
+  "unowned": 0,
+  "foreign_writes": 21,
+  "unparsed": 2
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "sql"
+}

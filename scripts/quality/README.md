@@ -64,6 +64,7 @@ Inputs: method, status, headline, metrics. Output: the JSON file. Raises `ValueE
 
 **`sum.py`**: reads `.qa/qa-result-*.json` and prints the summary table (at most 15 lines) per [summary.md](../../specs/001-testing-methods-upgrade/contracts/summary.md).
 Writes to `$GITHUB_STEP_SUMMARY` when set, else to stdout. Options: `--dir`, `--title`. Always exits 0.
+The last line points to the full report (`qa-report`). It is not counted in the 15 lines.
 
 **`sum_check.py`**: the summary leak check.
 Plants secret-like strings in results, then checks that `result.py` refuses them and `sum.py` never prints them.
@@ -90,7 +91,7 @@ Exit 0, 1 (tests or gate failed) or 2 (no venv, no `node_modules`, integrity mis
 **`covgate.py`**: compares the gateway and frontend figures with `tests/fixtures/quality/coverage-baseline.json` (read through `basefile.py`).
 Fails if a figure drops more than the tolerance (0.5 points).
 Prints the top 10 files by drop and the 10 least-covered security-relevant modules. Reports the agent figure, never gated.
-Writes the results `cov-py` and `cov-web`.
+Writes the results `cov-py` and `cov-web`, and the detail files `.qa/cov/report-py.json` and `.qa/cov/web/report-web.json` for the QA report.
 A missing baseline fails, except on the pull request that adds the QA tooling itself (the base branch has no `covgate.py` yet). Locally, `QA_ALLOW_MISSING_BASELINE=1` reports without a baseline.
 
 **`tests/fixtures/quality/coverage-incompatible.json`**: suites that fail only under coverage, each with a reason (20+ characters) and a reviewer.
@@ -216,3 +217,33 @@ Then it writes a per-file grep count of database calls, runs `sqlgate.py`, then 
 
 The CI job `sql` runs both self-tests, `sql.sh` and `config.sh`, and uploads the artifact `sql` (14 days).
 `deferred-targets.json` is read from the working tree. Every baseline comes from the base branch, so a PR cannot add a baselined entry for its own run.
+
+### QA report (spec 002)
+
+**`report.sh`**: `qa:report`, the last step of `task qa`. Runs `report.py`, then `report_check.py`. About 1 s.
+
+**`report.py`**: builds one public-safe report per run from the results and detail files in `.qa/`.
+- Inputs: `qa-result-*.json`, the detail files of [data-model.md](../../specs/002-qa-report/data-model.md) "Detail files", and `.qa/report-main/report.json` for the comparison. Never per-suite prop files, `*.jsonl`, TLC logs, `semgrep.json` or sealed data.
+- Outputs in `.qa/report/`: `report.json` (the data), `report.md`, `report.html` (one file, no script, link, image or font) and `comment.md` (PR comment, at most 65 000 bytes).
+- Allowlist: every value must match [report-data.schema.json](../../specs/002-qa-report/contracts/report-data.schema.json) and pass the secret patterns (tokens, URLs, assignments, addresses, diff hunks, stack traces, TLC traces, absolute paths).
+  A refused value becomes `[withheld]` and is counted. Any count above 0 fails the build before a file is written.
+- A missing or malformed detail file gives "Detail not available" for that section. An invalid result gives an overview row "invalid result".
+- Options: `--dir`, `--workflow qa|qa-weekly`, `--out`.
+- `--self-test` builds `tests/fixtures/quality/report-selftest/` (synthetic only) and compares it with `expected.json`, then checks the comparison with a main report.
+- `--cross-check DIR` compares every overview figure and section total with the results and detail files in `DIR` (SC-003).
+- Exit 0 built · 1 withheld value or difference · 2 bad input.
+
+**`report_check.py`**: the leak check (FR-016). Plants 10 secret-like values in the self-test inputs in 4 ways: result strings, detail strings, every detail value, unknown fields.
+Each build must leave no planted value in any output. Prints counts only. Exit 1 on a leak.
+
+**`report_fetch.sh <workflow file> [report-main|report-weekly]`**: downloads `qa-report` of the latest successful run of that workflow on `main`, excluding the current run, into `.qa/<folder>/`.
+The `qa` report job fetches both: `qa.yml` for the comparison, `qa-weekly.yml` for the "Latest weekly run" block (stale after 8 days).
+Needs `GH_TOKEN` with `actions: read`. Without it, or without a report, it writes a short reason and exits 0.
+
+**`deps_report.py`**: reads the JSON of the three weekly dependency scans (pip-audit, npm audit, Trivy) in `.qa/deps/`. Writes `.qa/deps/report.json` (package, version, severity, fixed version) and result `deps`: `fail` on a critical or high finding. pip-audit rates nothing, so its findings are `unknown`.
+Every report opens with a Summary and a "What needs fixing" table (FR-021). Its rows come from the `priority`, `kind`, `problem` and `fix` fields of `tests/fixtures/quality/deferred-targets.json`. To add a known problem, add a deferred target with these four fields.
+
+`--pip-ignore-args` prints `--ignore-vuln` arguments for the reviewed entries of `tests/fixtures/quality/deps-suppressions.json` (read from the base branch, FR-020). Each entry needs ecosystem `pip`, package, advisory id, a reason (20+ characters), a reviewer, `added` and `review_by`. A malformed file exits 2. An entry past `review_by` is not applied, so the scan fails again until someone reviews it.
+
+The CI job `report` ("Quality report") runs in `qa` and `qa-weekly` after every method job, also when they fail. It uploads `qa-report` (14 days) and is not a required check. The weekly job also writes the open `qa:fuzz-triage` issue numbers to `.qa/fuzz/triage.json`.
+The job `report-comment` posts or updates one comment, marked `<!-- qa-report -->`, on PRs from this repository. It has `pull-requests: write` only and checks out no code.

@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "method": "prop",
+ "status": "fail",
+ "headline": "2 targets \u00b7 300 cases \u00b7 2 known \u00b7 1 new findings",
+ "metrics": {
+  "targets": 2,
+  "cases": 300,
+  "findings": 3,
+  "known": 2,
+  "new": 1,
+  "stale": 1
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "prop-report"
+}

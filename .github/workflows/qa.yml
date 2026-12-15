@@ -79,6 +79,7 @@ jobs:
           path: |
             .qa/cov/gateway.json
             .qa/cov/agent.json
+            .qa/cov/report-py.json
           retention-days: 14
           if-no-files-found: ignore
           include-hidden-files: true
@@ -165,6 +166,16 @@ jobs:
         env:
           QA_PY: python3
         run: sh scripts/quality/prop.sh ci
+      # spec 002: the structured report only; never the per-suite files (shrunk inputs, research R1).
+      - name: Upload prop report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prop-report
+          path: .qa/prop/report.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
       - name: Upload result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -423,4 +434,124 @@ jobs:
       - name: Summary leak check
         run: python3 scripts/quality/sum_check.py
       - name: Summary
+        env:
+          # the summary names the PR comment only where the report-comment job posts one
+          QA_REPORT_COMMENT: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: python3 scripts/quality/sum.py --title qa
+
+  # spec 002 US1: one public-safe report per run (research R4, R7). Reads only this run's results
+  # and plain artifacts plus the latest green main report; never sealed data. Not a required check.
+  # Skipped jobs (e.g. `gate` on PRs) are expected: their sections are simply absent.
+  report:
+    name: Quality report
+    needs: [cov-py, cov-web, prop, formal, sql, dast, gate]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # debt ages need the fixtures' history (research R6)
+          fetch-depth: 0
+      # why: ubuntu-latest's python3 is not 3.12; the QA scripts are checked on 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # why: the report reads the other jobs' results and detail files; artifacts are the only channel.
+      # A pattern that matches nothing (a skipped job) downloads nothing and does not fail.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: qa-result-*
+          path: .qa
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-backend
+          path: .qa/cov
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-frontend
+          path: .qa/cov/web
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: prop-report
+          path: .qa/prop
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: formal
+          path: .qa/formal
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sql
+          path: .qa/sql
+          merge-multiple: true
+      - name: Main and weekly reports (comparison and weekly block)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh scripts/quality/report_fetch.sh qa.yml report-main
+          sh scripts/quality/report_fetch.sh qa-weekly.yml report-weekly
+      - name: Build the report and run the leak check
+        run: sh scripts/quality/report.sh --workflow qa
+      - name: Report figures match the results (SC-003)
+        run: python3 scripts/quality/report.py --cross-check .qa
+      - name: Upload report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-report
+          path: .qa/report/
+          retention-days: 14
+          if-no-files-found: error
+
+  # spec 002 FR-006: one sticky report comment on PRs from this repository (contracts/pr-comment.md).
+  # The only job with pull-requests: write. It checks out nothing and runs no PR code: it reads
+  # comment.md, which passed the allowlist and the leak check in `report`.
+  report-comment:
+    name: Quality report comment
+    needs: [report]
+    if: always() && needs.report.result == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: qa-report
+          path: .qa/report
+          merge-multiple: true
+      - name: Post or update the report comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          body=.qa/report/comment.md
+          head -n 1 "$body" | grep -qx '<!-- qa-report -->' || { echo "comment: marker missing"; exit 1; }
+          size=$(wc -c < "$body")
+          [ "$size" -le 65536 ] || { echo "comment: body too long ($size bytes)"; exit 1; }
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+                 -q '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- qa-report -->"))) | .id' \
+               | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$body" > /dev/null
+            echo "comment updated · $size bytes"
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$body" > /dev/null
+            echo "comment created · $size bytes"
+          fi

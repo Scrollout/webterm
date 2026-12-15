@@ -1,0 +1,28 @@
+{
+ "profile": "ci",
+ "metrics": {},
+ "findings": [
+  {
+   "suite": "alpha_prop",
+   "property": "prop_one",
+   "baselined": true
+  },
+  {
+   "suite": "alpha_prop",
+   "property": "prop_two",
+   "baselined": true
+  },
+  {
+   "suite": "beta_prop",
+   "property": "prop_three",
+   "baselined": false
+  }
+ ],
+ "stale_baseline": [
+  {
+   "suite": "gamma_prop",
+   "property": "prop_old"
+  }
+ ],
+ "baseline_errors": []
+}

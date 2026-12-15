@@ -3,126 +3,230 @@
     "method": "dast",
     "target": "response schemas",
     "reason": "0 of 272 routes declare a response model; adding them changes product code",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "No API route describes its response, so tests cannot check what the server sends back.",
+    "fix": "Add response models to the API routes, starting with the most used ones."
   },
   {
     "method": "dast",
     "target": "session object",
     "reason": "Creating a session needs a live agent or sshd on the host; the DAST instance has neither. Session routes are probed with a random unknown id, which must return 404.",
-    "issue": null
+    "issue": null,
+    "kind": "test gap",
+    "priority": "low",
+    "problem": "Session routes are only tested with an unknown session, because the test app has no live host.",
+    "fix": "Give the security scan a test host (agent or sshd) so it can open real sessions."
   },
   {
     "method": "dast",
     "target": "share object",
     "reason": "A share is created on a live session (POST /api/sessions/{sid}/share), so it needs the session object above. Share routes are probed with an unknown token.",
-    "issue": null
+    "issue": null,
+    "kind": "test gap",
+    "priority": "low",
+    "problem": "Share routes are only tested with an unknown token, because shares need a live session.",
+    "fix": "Give the security scan a test host (agent or sshd); shares need a real session."
   },
   {
     "method": "dast",
     "target": "websocket frames",
     "reason": "Oversized and malformed frame probes need an accepted WebSocket, i.e. a live session or share. Until then every upgrade is refused before frames, which is the safe outcome.",
-    "issue": null
+    "issue": null,
+    "kind": "test gap",
+    "priority": "low",
+    "problem": "Oversized or malformed terminal messages are never tested, because no live connection exists in the test app.",
+    "fix": "Give the security scan a test host (agent or sshd) so it can open real terminal connections."
   },
   {
     "method": "dast",
     "target": "integer overflow",
     "reason": "Integers beyond SQLite's 64-bit range in a path, query or body parameter reach the database and raise an overflow error (500). The fix changes product code, so it is a separate change.",
-    "issue": null
+    "issue": null,
+    "kind": "product bug",
+    "priority": "medium",
+    "problem": "Very large numbers in a request crash the database call and the server answers with an error 500.",
+    "fix": "Check number ranges before they reach the database."
   },
   {
     "method": "dast",
     "target": "erasure volume",
     "reason": "The CI app volume does not support secure erasure, so the recording quarantine and continuity routes answer 503 by design. Testing them needs a volume with erasure support.",
-    "issue": null
+    "issue": null,
+    "kind": "test gap",
+    "priority": "low",
+    "problem": "Recording quarantine and continuity routes are not tested, because the test disk does not support secure erasure.",
+    "fix": "Run the security scan on a disk volume with erasure support."
   },
   {
     "method": "dast",
     "target": "negative data",
     "reason": "Some routes accept input that their OpenAPI schema marks invalid: the schema is looser than the handler, or the handler checks later. Tightening the schemas changes product code.",
-    "issue": null
+    "issue": null,
+    "kind": "product bug",
+    "priority": "medium",
+    "problem": "Some routes accept input that their own API description says is invalid.",
+    "fix": "Make the API schemas as strict as the code that handles the request."
   },
   {
     "method": "prop",
     "target": "csv port digits",
     "reason": "str.isdigit() accepts non-ASCII digits (e.g. superscript two) that int() refuses, so the CSV port check raises ValueError and the import route answers 500. Fixing it changes product code.",
-    "issue": null
+    "issue": null,
+    "kind": "product bug",
+    "priority": "medium",
+    "problem": "The host CSV import crashes (error 500) on a port written with non-ASCII digits, e.g. a superscript 2.",
+    "fix": "Accept only the digits 0-9 in the port field."
   },
   {
     "method": "prop",
     "target": "guard rewrite reach",
     "reason": "The default guardrail rules match the literal command text. Shell rewrites of the same command (quotes, a backslash, line continuation, ${IFS}, long rm flags) are not flagged. The guard is documented as a safety net, not access control.",
-    "issue": null
+    "issue": null,
+    "kind": "product bug",
+    "priority": "low",
+    "problem": "The command guard misses dangerous commands written in another form, e.g. with quotes or a backslash.",
+    "fix": "Normalise the command before matching, or keep the documented limit (safety net, not access control)."
   },
   {
     "method": "formal",
     "target": "fencing: lock name trusted after boot",
     "reason": "TLC counterexample (tests/formal/fencing/Finding.cfg): keys.acquire_lock checks the owner and mode of DATA_DIR and .lock only at boot. If they become writable by others while a gateway runs, a third party replaces .lock, and the mode is fixed again, a second gateway can lock the new file and serve the same volume. Closing it needs a product change, e.g. re-checking that the name still points to the locked inode.",
-    "issue": null
+    "issue": null,
+    "kind": "product bug",
+    "priority": "high",
+    "problem": "The gateway checks the owner of its lock file only at startup; if the data folder later becomes writable by others, a second gateway can run at the same time.",
+    "fix": "Recheck the lock file owner and permissions while the gateway runs, not only at startup."
   },
   {
     "method": "sql",
     "target": "ownership gate",
     "reason": "blocking needs table access moved to owner modules, a code change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "Many database tables are written by modules that do not own them (189 writes in 35 tables).",
+    "fix": "Move each table's writes into its owner module, one table at a time."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/backup.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/bootkeys.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/fwddomain.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/hostops.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/mqttlink.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/netnames.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/txhub.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "env read outside config.py: gateway/app/txstore.py",
     "reason": "move the read into gateway/app/config.py, or add the file to the constitution's exception list; a product or governance change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "8 gateway files read settings directly instead of through config.py (list in the Config usage section).",
+    "fix": "Move each read into gateway/app/config.py."
   },
   {
     "method": "config",
     "target": "constitution exception list",
     "reason": "Factor 3 names api.py, but its only read is text inside an install script; 6 real readers (backup, bootkeys, hostops, mqttlink, txhub, txstore) are not named",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "The project rules name the wrong files as allowed to read settings directly.",
+    "fix": "Update the exception list in the project rules."
   },
   {
     "method": "config",
     "target": "config docs",
     "reason": "6 variables read by config.py are missing from docs/CONFIGURATION.md (5 agent rate-limit settings and WEBTERM_DATA_DIR); operator docs are a separate change",
-    "issue": null
+    "issue": null,
+    "kind": "design debt",
+    "priority": "low",
+    "problem": "6 settings are missing from the operator documentation.",
+    "fix": "Add the 6 settings to docs/CONFIGURATION.md."
+  },
+  {
+    "method": "dast",
+    "target": "inline styles allowed",
+    "reason": "Content Security Policy allows inline styles (style-src unsafe-inline), seen on 3 pages in the passive scan. Changing it means moving styles out of the HTML, a product change.",
+    "issue": null,
+    "kind": "product bug",
+    "priority": "medium",
+    "problem": "The browser security policy allows inline styles, which weakens protection against injected content.",
+    "fix": "Move inline styles into CSS files, or allow them by hash or nonce."
+  },
+  {
+    "method": "dast",
+    "target": "private IP in response",
+    "reason": "The passive scan found a private IP address in one response. Removing it is a product change.",
+    "issue": null,
+    "kind": "product bug",
+    "priority": "low",
+    "problem": "One response shows an internal (private) IP address.",
+    "fix": "Remove internal addresses from that response."
   }
 ]

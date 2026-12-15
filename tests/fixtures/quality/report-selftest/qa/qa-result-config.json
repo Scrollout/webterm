@@ -1,0 +1,18 @@
+{
+ "v": 1,
+ "method": "config",
+ "status": "fail",
+ "headline": "1 new reads \u00b7 1 undocumented",
+ "metrics": {
+  "env_reads": 3,
+  "env_new": 1,
+  "env_baselined": 2,
+  "vars": 10,
+  "undocumented": 1
+ },
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "artifact": "sql"
+}
