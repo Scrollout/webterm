@@ -1,0 +1,82 @@
+# Data model: QA report
+
+All files are JSON, UTF-8. Paths are repo-relative. "Public-safe" means the value types of [contracts/report-data.schema.json](contracts/report-data.schema.json) only.
+
+## Method result (existing, spec 001)
+
+`.qa/qa-result-<method>.json`, schema [qa-result.schema.json](../001-testing-methods-upgrade/contracts/qa-result.schema.json).
+Change: the `method` enum gains `deps` (weekly dependency scan).
+
+## Detail files (inputs, one per method)
+
+| Method | File (artifact) | Fields read by the report |
+|---|---|---|
+| `cov-py`, `cov-web` | `.qa/cov/report.json` (`coverage-backend`) **new** | `areas[]: {area, line, branch, base_line, base_branch, gated}`, `drops[]: {file, line, base_line, delta}`, `least_covered_security[]: {file, line, branch}` |
+| `prop` | `.qa/prop/report.json` (`prop-report`) **new upload** | `metrics`, `suites[]: {suite, cases, status}`, `findings[]: {suite, property, baselined}` |
+| `fuzz` | none | result metrics only |
+| `mut` | `.qa/mut/report.json` (`mut`) | per module: `killed, survived, equivalent, timeout, not_run, score, score_sc6, baseline`, `survivors[]: {file, line, operator}` |
+| `formal`, `formal-deep` | `.qa/formal/report.json` (`formal`, `formal-deep`) | per model: `protocol, distinct, depth, seconds, mc, mc_violated, broken, broken_invariant, broken_trace_steps` |
+| `dast` | none | result metrics only |
+| `sql` | `.qa/sql/sites.json` (`sql`) | `file, line, rule, status, home` |
+| `sql-owners` | `.qa/sql/owners.json` (`sql`) | `table, module, op, file, line, kind` |
+| `config` | `.qa/sql/config.json` (`sql`) | `new_reads[], stale[], undocumented[], unused_exempt[]` |
+| `gate` | none | result metrics only |
+| `deps` | `.qa/deps/report.json` (`deps`) **new** | `findings[]: {ecosystem, package, version, severity, fixed_in}` |
+
+**Never read**: per-suite prop files (shrunk inputs), `crashes.json`, `*.jsonl` mutation files (diffs), TLC logs (traces), `semgrep.json` (source lines), anything sealed.
+
+## Report data (`report.json`, output)
+
+One object per run. Validated against the schema before rendering.
+
+| Field | Type | Rule |
+|---|---|---|
+| `v` | `1` | Required. |
+| `workflow` | `qa` \| `qa-weekly` | Required. |
+| `run` | `{id, url, trigger, ref, commit, started}` | `url` is a `https://github.com/<repo>/actions/runs/<id>` link only. |
+| `status` | `pass` \| `warn` \| `fail` | Worst method status; `skip` does not count. |
+| `overview[]` | `{method, label, status, headline, delta_baseline, delta_main}` | One per result file, in `result.METHODS` order. |
+| `weekly` | `{run, date, stale, rows[]}` \| `null` | `qa` only (spec FR-008). `rows[]` as `overview[]`. `stale` when older than 8 days. |
+| `sections[]` | `{method, available, reason, tables[]}` | One per method that ran. `available: false` + `reason` when the detail file is missing or invalid. |
+| `tables[]` | `{title, columns[], rows[][], total, shown}` | Cells are public-safe values. `total > shown` renders "and N more". |
+| `debt` | `{targets[], files[], overdue[]}` | See Debt entry. |
+| `compare` | `{main_run, main_date, reason}` | `reason` when no `main` report was found. |
+| `withheld` | int | Count of values replaced by `[withheld]`. Must be 0, or the job fails. |
+
+### Limits and order
+
+| List | Order | Shown |
+|---|---|---|
+| Coverage drops | largest drop first, then path | 20 |
+| Least-covered security modules | lowest line % first | 10 |
+| Mutation survivors | by file, then line | 20 files; per file all lines, max 30 |
+| SQL sites per file | most outside-home + formatted first | 20 |
+| Foreign writes | per table, most writes first | 20 tables |
+| Config reads | by file, then line | all (≤ 50) |
+| Debt targets | oldest first | all |
+
+## Debt entry
+
+`{source, key, method, reason, age_days, review_by, overdue}`
+
+- `source`: fixture file name, e.g. `sql-baseline.json`.
+- `key`: the entry key per fixture (research R6), rendered as text.
+- `reason`: reviewed text from the fixture on the base branch.
+- `age_days`: days since the entry first appeared on the base branch, or `null` ("unknown") when history is missing.
+- `overdue`: `review_by` earlier than the run date.
+
+Per file: `{source, entries, stale, oldest_days}`. `stale` comes from this run's method result or detail file.
+
+## Comparison
+
+- `delta_main` for a number: this run minus the `main` report value, signed. `null` → "—".
+- For keyed lists (files, tables, modules, survivors): `{added, removed}` counts against the same list in the `main` report.
+- The `main` report is the latest successful run of the same workflow on `main`, excluding the current run. On `main` itself it is the previous one.
+
+## State: report job
+
+```text
+fetch inputs ──► validate ──► build data ──► leak check ──► upload qa-report ──► (PR, same repo) post comment
+       │              │                           │
+       └─ missing ────┴─ section "not available"   └─ any [withheld] or planted value ► job fails, nothing uploaded
+```

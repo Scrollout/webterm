@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "qa-report-data/v1",
+  "title": "QA report data (report.json)",
+  "description": "Allowlist schema: every string is one of the public-safe value types below. Unknown fields are refused (spec 002 FR-016).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "workflow", "run", "status", "overview", "sections", "debt", "compare", "withheld"],
+  "$defs": {
+    "status": {"enum": ["pass", "warn", "fail", "skip"]},
+    "method": {"enum": ["cov-py", "cov-web", "prop", "fuzz", "mut", "formal", "formal-deep", "dast", "sql", "sql-owners", "config", "gate", "deps"]},
+    "path": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$"},
+    "ident": {"type": "string", "pattern": "^[A-Za-z0-9_.:/@-]{1,120}$"},
+    "label": {"type": "string", "maxLength": 80, "pattern": "^[^<>`\\n]*$"},
+    "reviewed": {"type": "string", "maxLength": 300, "pattern": "^[^<>`\\n]*$", "description": "Reason or target text from a base-branch fixture only."},
+    "runurl": {"type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+$"},
+    "delta": {"type": ["number", "null"]},
+    "cell": {"oneOf": [{"type": "number"}, {"type": "null"}, {"$ref": "#/$defs/status"}, {"$ref": "#/$defs/path"}, {"$ref": "#/$defs/ident"}, {"$ref": "#/$defs/label"}, {"$ref": "#/$defs/reviewed"}]},
+    "row": {
+      "type": "object", "additionalProperties": false,
+      "required": ["method", "label", "status", "headline"],
+      "properties": {
+        "method": {"$ref": "#/$defs/method"}, "label": {"$ref": "#/$defs/label"},
+        "status": {"$ref": "#/$defs/status"}, "headline": {"$ref": "#/$defs/label"},
+        "delta_baseline": {"$ref": "#/$defs/delta"}, "delta_main": {"$ref": "#/$defs/delta"}
+      }
+    },
+    "table": {
+      "type": "object", "additionalProperties": false,
+      "required": ["title", "columns", "rows", "total", "shown"],
+      "properties": {
+        "title": {"$ref": "#/$defs/label"},
+        "columns": {"type": "array", "items": {"$ref": "#/$defs/label"}, "maxItems": 10},
+        "rows": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/$defs/cell"}}},
+        "total": {"type": "integer", "minimum": 0}, "shown": {"type": "integer", "minimum": 0}
+      }
+    },
+    "debt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "key", "reason", "age_days", "overdue"],
+      "properties": {
+        "source": {"$ref": "#/$defs/path"}, "key": {"$ref": "#/$defs/label"}, "method": {"$ref": "#/$defs/ident"},
+        "reason": {"$ref": "#/$defs/reviewed"}, "age_days": {"type": ["integer", "null"]},
+        "review_by": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}, "overdue": {"type": "boolean"}
+      }
+    }
+  },
+  "properties": {
+    "v": {"const": 1},
+    "workflow": {"enum": ["qa", "qa-weekly"]},
+    "run": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "url", "trigger", "ref", "commit", "started"],
+      "properties": {
+        "id": {"type": "integer"}, "url": {"$ref": "#/$defs/runurl"},
+        "trigger": {"enum": ["pull_request", "push", "schedule", "workflow_dispatch", "local"]},
+        "ref": {"$ref": "#/$defs/ident"}, "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+        "started": {"type": "string", "format": "date-time"}
+      }
+    },
+    "status": {"$ref": "#/$defs/status"},
+    "overview": {"type": "array", "items": {"$ref": "#/$defs/row"}},
+    "weekly": {
+      "oneOf": [{"type": "null"}, {
+        "type": "object", "additionalProperties": false, "required": ["run", "date", "stale", "rows"],
+        "properties": {"run": {"$ref": "#/$defs/runurl"}, "date": {"type": "string", "format": "date"},
+                       "stale": {"type": "boolean"}, "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}}
+      }]
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["method", "available", "tables"],
+        "properties": {"method": {"$ref": "#/$defs/method"}, "available": {"type": "boolean"},
+                       "reason": {"$ref": "#/$defs/label"}, "tables": {"type": "array", "items": {"$ref": "#/$defs/table"}}}
+      }
+    },
+    "debt": {
+      "type": "object", "additionalProperties": false, "required": ["targets", "files", "overdue"],
+      "properties": {
+        "targets": {"type": "array", "items": {"$ref": "#/$defs/debt"}},
+        "files": {"type": "array", "items": {"type": "object", "additionalProperties": false,
+                  "required": ["source", "entries", "stale", "oldest_days"],
+                  "properties": {"source": {"$ref": "#/$defs/path"}, "entries": {"type": "integer"},
+                                 "stale": {"type": ["integer", "null"]}, "oldest_days": {"type": ["integer", "null"]}}}},
+        "overdue": {"type": "array", "items": {"$ref": "#/$defs/debt"}}
+      }
+    },
+    "compare": {
+      "type": "object", "additionalProperties": false, "required": ["main_run", "main_date", "reason"],
+      "properties": {"main_run": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/runurl"}]},
+                     "main_date": {"type": ["string", "null"]}, "reason": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/label"}]}}
+    },
+    "withheld": {"type": "integer", "minimum": 0, "maximum": 0}
+  }
+}
