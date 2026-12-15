@@ -461,6 +461,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # debt ages need the fixtures' history (research R6)
+          fetch-depth: 0
       # why: ubuntu-latest's python3 is not 3.12; the QA scripts are checked on 3.12.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -497,10 +499,12 @@ jobs:
           pattern: sql
           path: .qa/sql
           merge-multiple: true
-      - name: Main report for the comparison
+      - name: Main and weekly reports (comparison and weekly block)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh scripts/quality/report_fetch.sh qa.yml
+        run: |
+          sh scripts/quality/report_fetch.sh qa.yml report-main
+          sh scripts/quality/report_fetch.sh qa-weekly.yml report-weekly
       - name: Build the report and run the leak check
         run: sh scripts/quality/report.sh --workflow qa
       - name: Report figures match the results (SC-003)

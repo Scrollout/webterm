@@ -17,3 +17,16 @@ Local and CI runs for spec 002. Figures only; no finding detail.
 | §2 negative check | allowlist and secret patterns disabled in a scratch run: 160 leaks, exit 1 |
 | §3 missing `owners.json` | exit 0; section reads "Detail not available: detail file sql/owners.json not found" |
 | §3 non-number metric | exit 0; overview row "⏭️ skip · invalid result"; the planted text is in no output |
+
+## US3, US2 and local polish (2026-12-15, local)
+
+| Check | Result |
+|---|---|
+| T030 scope guard (spec 001 quickstart §0, `origin/main...HEAD`) | empty output |
+| T030 lint | ruff F on new and changed Python: clean · shellcheck `report.sh`, `report_fetch.sh`: clean · actionlint `qa.yml`, `qa-weekly.yml`: clean |
+| Pre-existing, not in scope | ruff F401 in `dastgate.py` and `dast_authz.py` (from `main`, #9); actionlint notes in `docker-publish.yml` |
+| Debt section, real fixtures | 21 deferred targets, 8 files, 340 entries; ages 0 days (all entries reached `main` on 2026-12-15); build 0.2 s with history |
+| Debt self-test (T025) | throwaway repo, commits on 2026-01-01 and 2026-03-01: ages 69 and 10, one overdue entry: ok |
+| Weekly sections, real local results | mutation: 4 modules, 42 survivors (30 shown for one file); fuzz: "open triage issues not fetched" locally (CI fetches them) |
+| Leak check | 10 plants × 5 modes (adds fixture text), 90 builds, 0 leaks. It found one gap first: `weekly.date` and `run.started` had no pattern; fixed in the schema. |
+| Self-test | sections, cuts, weekly block (stale, sections never copied), comparison, debt ages, cross-check: ok |

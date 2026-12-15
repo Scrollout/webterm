@@ -173,6 +173,53 @@
      3
     ]
    }
+  },
+  "fuzz": {
+   "available": true,
+   "tables": {
+    "Open triage issues": [
+     2,
+     2
+    ],
+    "Figures": [
+     4,
+     4
+    ]
+   }
+  },
+  "mut": {
+   "available": true,
+   "tables": {
+    "Modules": [
+     2,
+     2
+    ],
+    "Surviving mutants": [
+     3,
+     3
+    ],
+    "Figures": [
+     6,
+     6
+    ]
+   }
+  },
+  "deps": {
+   "available": true,
+   "tables": {
+    "Vulnerable packages": [
+     3,
+     3
+    ],
+    "Figures": [
+     7,
+     7
+    ]
+   }
   }
+ },
+ "weekly": {
+  "rows": 4,
+  "stale": true
  }
 }

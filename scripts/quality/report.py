@@ -252,9 +252,172 @@ def sec_config(res, qa):
             table("Unused documentation exemptions", ("Variable",), unused, 50)]
 
 
+def sec_fuzz(res, qa):
+    # counts only, plus open triage issues by number: never a suite next to a crash (FR-013)
+    nums = _load_json(qa / "fuzz" / "triage.json")
+    if not isinstance(nums, list):
+        raise Unavailable("open triage issues not fetched")
+    rows = sorted([f"#{n}"] for n in nums if isinstance(n, int) and not isinstance(n, bool) and n > 0)
+    return [table("Open triage issues", ("Issue",), rows)]
+
+
+def sec_mut(res, qa):
+    d = _detail(qa, "mut/report.json", dict)        # never the *.jsonl files (diffs)
+    mods, surv = [], {}
+    for mod, m in d.items():
+        if not isinstance(m, dict):
+            continue
+        sv = _items(m, "survivors")
+        mods.append([_str(mod), _num(m.get("score")), _num(m.get("baseline")), _num(m.get("killed")),
+                     _num(m.get("survived")), _num(m.get("equivalent")), _num(m.get("timeout")),
+                     _num(m.get("not_run")), sum(x.get("deferred") is True for x in sv), _str(m.get("status"))])
+        for x in sv:
+            surv.setdefault(_str(x.get("file")), []).append([_num(x.get("line")), _str(x.get("operator"))])
+    mods.sort(key=lambda r: (r[1] is None, r[1] if r[1] is not None else 0, r[0] or ""))
+    rows, total = [], sum(len(v) for v in surv.values())
+    for f in sorted(surv, key=lambda f: f or "")[:20]:              # 20 files, 30 lines each
+        for line, op in sorted(surv[f], key=lambda r: (r[0] or 0, r[1] or ""))[:30]:
+            rows.append([f, line, op])
+    t = table("Surviving mutants", ("File", "Line", "Operator"), rows, artifact="mut")
+    t["total"] = total
+    return [table("Modules", ("Module", "Score %", "Baseline %", "Killed", "Survived", "Equivalent", "Timeout",
+                              "Not run", "Deferred", "Status"), mods), t]
+
+
+def sec_deps(res, qa):
+    d = _detail(qa, "deps/report.json", dict)
+    order = ("critical", "high", "medium", "low", "unknown")
+    rows = [[_str(f.get("severity")), _str(f.get("ecosystem")), _str(f.get("package")), _str(f.get("version")),
+             _str(f.get("fixed_in"))] for f in _items(d, "findings")]
+    rows.sort(key=lambda r: (order.index(r[0]) if r[0] in order else 9, r[1] or "", r[2] or ""))
+    return [table("Vulnerable packages", ("Severity", "Ecosystem", "Package", "Version", "Fixed in"), rows, 20, "deps")]
+
+
 SECTIONS = {"cov-py": sec_cov_py, "cov-web": sec_cov_web, "prop": sec_prop, "formal": _formal,
             "formal-deep": _formal, "dast": sec_dast, "sql": sec_sql, "sql-owners": sec_sql_owners,
-            "config": sec_config}
+            "config": sec_config, "fuzz": sec_fuzz, "mut": sec_mut, "deps": sec_deps}
+
+
+# ---------------------------------------------------------------- debt (FR-014, research R6)
+
+FIX = "tests/fixtures/quality/"
+# fixture -> (key of one entry, rendered as text). Keys per research R6.
+DEBT_FILES = {
+    "deferred-targets.json": lambda e: e.get("target"),
+    "sql-baseline.json": lambda e: f"{e.get('file')}:{e.get('rule')}:{str(e.get('line_sha'))[:12]}:{e.get('occurrence')}",
+    "config-baseline.json": lambda e: f"{e.get('file')}:{str(e.get('line_sha'))[:12]}:{e.get('occurrence')}",
+    "prop-findings.json": lambda e: f"{e.get('suite')}.{e.get('property')}",
+    "mutation-equivalents.json": lambda e: e.get("key"),
+    "dast-suppressions.json": lambda e: e.get("rule"),
+    "api-contract-baseline.json": lambda e: f"{e.get('operation')} {e.get('check')} {e.get('account')}",
+    "coverage-incompatible.json": lambda e: e.get("suite"),
+}
+NOT_SHOWN = "text not shown (see the fixture)"
+
+
+def _history_ref():
+    base = os.environ.get("GITHUB_BASE_REF", "").strip()
+    return f"origin/{base}" if base and re.match(r"^[A-Za-z0-9._/-]+$", base) else "HEAD"
+
+
+def _git(repo: Path, *args):
+    try:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def first_seen(repo: Path, ref: str, path: str, keyfn):
+    """{key: first commit date} over the history of path on ref; None without full history.
+
+    One `git log` per file, then each version is parsed as JSON: entries span several
+    lines, so matching keys in diff lines would miss them.
+    """
+    sh = _git(repo, "rev-parse", "--is-shallow-repository")
+    if sh is None or sh.returncode != 0 or sh.stdout.strip() != "false":
+        return None
+    log = _git(repo, "log", "--reverse", "--format=%H %cs", ref, "--", path)
+    if log is None or log.returncode != 0:
+        return None
+    seen = {}
+    for line in log.stdout.splitlines():
+        sha, day = line.split()
+        show = _git(repo, "show", f"{sha}:{path}")
+        try:
+            entries = json.loads(show.stdout) if show and show.returncode == 0 else []
+        except ValueError:
+            continue
+        for e in entries if isinstance(entries, list) else []:
+            k = keyfn(e) if isinstance(e, dict) else None
+            if isinstance(k, str):
+                seen.setdefault(k, day)
+    return seen
+
+
+def _reviewed(text, n=300):
+    """Reviewed fixture text, one line, cut to n; refused shapes are replaced, not leaked."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    t = " ".join(text.split())
+    t = t if len(t) <= n else t[:n - 1] + "…"
+    return t if safe(t) and not re.search(r"[<>`]", t) else NOT_SHOWN
+
+
+def _days(day, today):
+    try:
+        return (today - dt.date.fromisoformat(day)).days
+    except (TypeError, ValueError):
+        return None
+
+
+def build_debt(stale, today, repo=ROOT, ref=None, read=None):
+    """data-model Debt entry and per-file summary. stale: {fixture: count or None}."""
+    ref = ref or _history_ref()
+    read = read or (lambda name: basefile.read(FIX + name, True))
+    targets, files, overdue = [], [], []
+    for name, keyfn in DEBT_FILES.items():
+        try:
+            entries = json.loads(read(name))
+        except (basefile.BaseFileError, ValueError, OSError):
+            continue
+        if not isinstance(entries, list):
+            continue
+        entries = [e for e in entries if isinstance(e, dict)]
+        seen = first_seen(repo, ref, FIX + name, keyfn)
+        ages = []
+        for e in entries:
+            key = keyfn(e)
+            key = _reviewed(key, 80) if isinstance(key, str) else None
+            age = _days((seen or {}).get(keyfn(e)), today) if seen is not None else None
+            if age is not None:
+                ages.append(age)
+            rb = e.get("review_by") if isinstance(e.get("review_by"), str) \
+                and re.match(r"^\d{4}-\d{2}-\d{2}$", e["review_by"]) else None
+            late = rb is not None and rb < today.isoformat()
+            entry = {"source": name, "key": key or NOT_SHOWN, "method": _str(e.get("method")),
+                     "reason": _reviewed(e.get("reason")), "age_days": age, "review_by": rb, "overdue": late}
+            if entry["method"] is None:
+                del entry["method"]
+            if entry["reason"] is None:
+                entry["reason"] = NOT_SHOWN
+            if name == "deferred-targets.json":
+                targets.append(entry)
+            if late:
+                overdue.append(entry)
+        files.append({"source": name, "entries": len(entries), "stale": stale.get(name),
+                      "oldest_days": max(ages) if ages else None})
+    targets.sort(key=lambda e: (-(e["age_days"] if e["age_days"] is not None else -1), e["key"]))
+    overdue.sort(key=lambda e: (e["review_by"], e["source"], e["key"]))
+    return {"targets": targets, "files": files, "overdue": overdue}
+
+
+def _stale_counts(rows, qa: Path):
+    m = lambda k: (rows.get(k, {}).get("metrics") or {})  # noqa: E731
+    cfg = _load_json(qa / "sql" / "config.json")
+    return {"sql-baseline.json": m("sql").get("stale"),
+            "config-baseline.json": len(cfg["stale"]) if isinstance(cfg, dict) and isinstance(cfg.get("stale"), list) else None,
+            "prop-findings.json": m("prop").get("stale"),
+            "api-contract-baseline.json": None, "dast-suppressions.json": None}
 
 
 # ---------------------------------------------------------------- build
@@ -357,6 +520,24 @@ def _compare(data, main):
             t["vs_main"] = {"added": len(mine - theirs), "removed": len(theirs - mine)}
 
 
+STALE_DAYS = 8
+
+
+def _weekly(qa: Path, today):
+    """The "Latest weekly run" block (FR-008): the weekly report's overview, never its sections."""
+    w = _load_json(qa / "report-weekly" / "report.json")
+    if not isinstance(w, dict) or not isinstance(w.get("run"), dict) or not isinstance(w.get("overview"), list):
+        return None
+    url, started = w["run"].get("url"), w["run"].get("started")
+    if not isinstance(url, str) or not isinstance(started, str):
+        return None
+    day = started[:10]
+    age = _days(day, today)
+    rows = [{k: r.get(k) for k in ("method", "label", "status", "headline")}
+            for r in w["overview"] if isinstance(r, dict)]
+    return {"run": url, "date": day, "stale": age is None or age > STALE_DAYS, "rows": rows}
+
+
 def build(qa: Path, workflow: str):
     rows, bad = load_results(qa)
     if bad:
@@ -383,8 +564,10 @@ def build(qa: Path, workflow: str):
     worst = [r["status"] for r in ordered if r["status"] != "skip"]
     status = "fail" if "fail" in worst else "warn" if "warn" in worst else "pass" if worst else "skip"
     data = {"v": 1, "workflow": workflow, "run": _run_info(rows), "status": status, "overview": overview,
-            "sections": sections, "debt": {"targets": [], "files": [], "overdue": []},
+            "sections": sections, "debt": build_debt(_stale_counts(rows, qa), dt.datetime.now(dt.timezone.utc).date()),
             "compare": {"main_run": None, "main_date": None, "reason": None}, "withheld": 0}
+    if workflow == "qa":
+        data["weekly"] = _weekly(qa, dt.datetime.now(dt.timezone.utc).date())
     main, reason = _load_main(qa)
     if main:
         mr = main.get("run") if isinstance(main.get("run"), dict) else {}
@@ -526,7 +709,7 @@ def _anchor(label):
 
 
 def _label(m):
-    return summary.LABELS.get(m, m)
+    return "Debt" if m == "debt" else summary.LABELS.get(m, m)
 
 
 def _head(data):
@@ -582,11 +765,38 @@ def _md_section(s):
 FOOTER = "Public-safe report: counts, paths, lines and names only. Sealed detail stays in sealed artifacts."
 
 
+def _age(v):
+    return "unknown" if v is None else v
+
+
+def debt_tables(debt):
+    """The debt section as three tables (contracts/report-layout.md §5)."""
+    t = [table("Deferred targets", ("Method", "Target", "Reason", "Age (days)"),
+               [[e.get("method"), e["key"], e["reason"], _age(e["age_days"])] for e in debt["targets"]]),
+         table("Baselines", ("File", "Entries", "Stale in this run", "Oldest (days)"),
+               [[f["source"], f["entries"], f["stale"], _age(f["oldest_days"])] for f in debt["files"]]),
+         table("Review overdue", ("File", "Entry", "Review by"),
+               [[e["source"], e["key"], e["review_by"]] for e in debt["overdue"]])]
+    return {"method": "debt", "available": True, "tables": t}
+
+
+def _md_weekly(data):
+    if "weekly" not in data:
+        return []
+    w = data["weekly"]
+    if not w:
+        return ["## Latest weekly run", "", "No weekly report available.", ""]
+    rows = [[r["label"], _status(r["status"]), r["headline"], w["date"]] for r in w["rows"]]
+    return ([f"## Latest weekly run{' (stale)' if w['stale'] else ''}", "", f"From run {w['run']}.", ""]
+            + _md_table(("Check", "Status", "Result", "Run"), rows) + [""])
+
+
 def render_md(data):
     title, sub = _head(data)
-    out = [f"# {title}", sub, "", "## Overview", ""] + _md_overview(data) + [""]
+    out = [f"# {title}", sub, "", "## Overview", ""] + _md_overview(data) + [""] + _md_weekly(data)
     for s in data["sections"]:
         out += _md_section(s)
+    out += _md_section(debt_tables(data["debt"]))
     out += ["---", f"{FOOTER} {VERSION}.", ""]
     return "\n".join(out)
 
@@ -595,16 +805,19 @@ def render_comment(data):
     title, sub = _head(data)
     r = data["run"]
     last = f"Full report: artifact `qa-report` of run {r['url'] or 'local'}."
-    head = ["<!-- qa-report -->", f"# {title}", sub, ""] + _md_overview(data) + [""]
+    head = ["<!-- qa-report -->", f"# {title}", sub, ""] + _md_overview(data) + [""] + _md_weekly(data)
     secs = []
     for s in data["sections"]:
         inner = _md_section(s)[2:]
         secs += [f"<details><summary>{_label(s['method'])}</summary>", ""] + inner + ["</details>", ""]
-    full = "\n".join(head + secs + [last, ""])
+    d = data["debt"]
+    counts = (f"Debt: {len(d['targets'])} deferred targets · {sum(f['entries'] for f in d['files'])} baseline "
+              f"entries in {len(d['files'])} files · {len(d['overdue'])} reviews overdue.")
+    full = "\n".join(head + secs + [counts, "", last, ""])
     if len(full.encode("utf-8")) <= COMMENT_MAX:
         return full
     # cut whole blocks only: keep header and overview, then the last line
-    return "\n".join(head + ["Method detail is too long for a comment.", "", last, ""])
+    return "\n".join(head + ["Method detail is too long for a comment.", "", counts, "", last, ""])
 
 
 CSS = """body{font:16px/1.5 system-ui,sans-serif;color:#1f2328;background:#fff;max-width:72rem;margin:2rem auto;padding:0 1rem}
@@ -641,7 +854,17 @@ def render_html(data):
              html.escape(r["headline"]), html.escape(_signed(r.get("delta_baseline"))),
              html.escape(_signed(r.get("delta_main")))] for r in data["overview"]]
     out.append(_html_table("One row per method result", ("Check", "Status", "Result", "vs baseline", "vs main"), rows))
-    for s in data["sections"]:
+    if "weekly" in data:
+        w = data["weekly"]
+        out.append(f"<h2 id=\"weekly\">Latest weekly run{' (stale)' if w and w['stale'] else ''}</h2>")
+        if not w:
+            out.append("<p>No weekly report available.</p>")
+        else:
+            link = f'<a href="{html.escape(w["run"])}">{html.escape(w["date"])}</a>'
+            out.append(_html_table("Status per weekly method", ("Check", "Status", "Result", "Run"),
+                                   [[html.escape(r["label"]), html.escape(_status(r["status"])),
+                                     html.escape(r["headline"]), link] for r in w["rows"]]))
+    for s in data["sections"] + [debt_tables(data["debt"])]:
         out.append(f'<h2 id="{html.escape(s["method"])}">{html.escape(_label(s["method"]))}</h2>')
         if not s["available"]:
             out.append(f"<p>Detail not available: {html.escape(s.get('reason') or 'unknown')}</p>")
@@ -744,6 +967,15 @@ def cross_check(qa: Path, out: Path) -> int:
         m = rows.get("config", {}).get("metrics") or {}
         same(tab("config", "New environment reads outside config.py")["total"], m.get("env_new"))
         same(tab("config", "Undocumented variables")["total"], m.get("undocumented"))
+    mut = _load_json(qa / "mut" / "report.json")
+    if isinstance(mut, dict) and tab("mut", "Modules"):
+        same(tab("mut", "Modules")["total"], len(mut))
+        same(tab("mut", "Surviving mutants")["total"],
+             sum(len(m.get("survivors") or []) for m in mut.values() if isinstance(m, dict)))
+    deps = _load_json(qa / "deps" / "report.json")
+    if isinstance(deps, dict) and tab("deps", "Vulnerable packages"):
+        same(tab("deps", "Vulnerable packages")["total"], len(deps.get("findings") or []))
+        same((rows.get("deps", {}).get("metrics") or {}).get("total"), len(deps.get("findings") or []))
     log(f"cross-check: {checked} figures compared · {diffs} differ")
     return 1 if diffs else 0
 
@@ -772,6 +1004,44 @@ def _self_test_compare(qa: Path, out: Path) -> int:
     if bad:
         log("self-test: comparison with the main report differs")
     return 1 if bad else 0
+
+
+def _self_test_debt() -> int:
+    """T025: ages and overdue flags from a throwaway git repository with known dates."""
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        f = repo / FIX / "deferred-targets.json"
+        p = repo / FIX / "prop-findings.json"
+        f.parent.mkdir(parents=True)
+
+        def commit(day, targets, props):
+            f.write_text(json.dumps(targets, indent=1), encoding="utf-8")
+            p.write_text(json.dumps(props, indent=1), encoding="utf-8")
+            env = dict(os.environ, GIT_AUTHOR_DATE=f"{day}T12:00:00Z", GIT_COMMITTER_DATE=f"{day}T12:00:00Z",
+                       GIT_AUTHOR_NAME="qa", GIT_AUTHOR_EMAIL="qa@invalid", GIT_COMMITTER_NAME="qa",
+                       GIT_COMMITTER_EMAIL="qa@invalid")
+            for args in (["add", "-A"], ["commit", "-q", "--no-gpg-sign", "-m", day]):
+                subprocess.run(["git", *args], cwd=repo, env=env, capture_output=True, check=True)
+
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, capture_output=True, check=True)
+        a = {"method": "sql", "target": "old target", "reason": "first"}
+        b = {"method": "dast", "target": "new target", "reason": "second"}
+        late = {"suite": "s_prop", "property": "p", "reason": "r", "deferred": "x", "review_by": "2026-02-01"}
+        commit("2026-01-01", [a], [])
+        commit("2026-03-01", [a, b], [late])
+        today = dt.date(2026, 3, 11)
+        debt = build_debt({}, today, repo=repo, ref="HEAD",
+                          read=lambda n: (repo / FIX / n).read_text(encoding="utf-8"))
+        ages = {e["key"]: e["age_days"] for e in debt["targets"]}
+        files = {x["source"]: x for x in debt["files"]}
+        bad = (ages != {"old target": 69, "new target": 10}
+               or [e["key"] for e in debt["targets"]] != ["old target", "new target"]
+               or [e["key"] for e in debt["overdue"]] != ["s_prop.p"]
+               or files["deferred-targets.json"]["oldest_days"] != 69
+               or files["prop-findings.json"]["entries"] != 1)
+        if bad:
+            log("self-test: debt ages or overdue flags differ")
+        return 1 if bad else 0
 
 
 def self_test() -> int:
@@ -805,6 +1075,10 @@ def self_test() -> int:
                 if have["tables"].get(title) != tw:
                     diffs += 1
                     log(f"self-test: {m} / {title}: expected {tw}, got {have['tables'].get(title)}")
+        w = data.get("weekly") or {}
+        if expected.get("weekly") != {"rows": len(w.get("rows", [])), "stale": w.get("stale")}:
+            diffs += 1
+            log("self-test: weekly block differs")
         md = (out / "report.md").read_text(encoding="utf-8")
         page = (out / "report.html").read_text(encoding="utf-8")
         comment = (out / "comment.md").read_text(encoding="utf-8")
@@ -813,12 +1087,15 @@ def self_test() -> int:
                           ("html caption", "<caption>" not in page),
                           ("comment marker", not comment.startswith("<!-- qa-report -->\n")),
                           ("comment size", len(comment.encode("utf-8")) > COMMENT_MAX),
-                          ("cut row", "and 5 more (full list in artifact `coverage-backend`)" not in md)):
+                          ("cut row", "and 5 more (full list in artifact `coverage-backend`)" not in md),
+                          ("weekly sections copied", "must not be copied" in md + page + comment),
+                          ("weekly block", "## Latest weekly run (stale)" not in md)):
             if bad:
                 diffs += 1
                 log(f"self-test: {what} check failed")
         diffs += cross_check(qa, out)
         diffs += _self_test_compare(qa, out)
+        diffs += _self_test_debt()
     log(f"self-test: {'ok' if not diffs else f'{diffs} difference(s)'}")
     return 1 if diffs else 0
 

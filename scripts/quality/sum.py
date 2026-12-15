@@ -77,9 +77,7 @@ TITLES = {"qa": "Quality checks", "qa-weekly": "Quality checks (weekly)"}
 
 def _report_line(title):
     """The one line past the 15-line table (spec 002 FR-009): where the full report is."""
-    if title != "qa":  # the weekly report comes with spec 002 US2
-        return []
-    pr = os.environ.get("QA_REPORT_COMMENT") == "true"
+    pr = title == "qa" and os.environ.get("QA_REPORT_COMMENT") == "true"
     return ["", "Full report: artifact `qa-report`" + (" and the PR comment." if pr else ".")]
 
 

@@ -93,7 +93,21 @@ def main() -> int:
                         f = out / name
                         if f.exists() and MARK in f.read_text(encoding="utf-8"):
                             leaks += 1
-    print(f"report_check: {len(PLANTS)} plants × {len(MODES)} modes · {builds} builds · "
+    # 5. fixture text (reasons, targets, keys, dates) reaches the debt section: plant it there
+    today = report.dt.date(2026, 12, 15)
+    for plant in PLANTS:
+        entry = {k: plant for k in ("method", "target", "reason", "file", "rule", "line_sha", "suite",
+                                    "property", "key", "operation", "check", "account", "review_by")}
+        debt = report.build_debt({}, today, ref="HEAD", read=lambda n: json.dumps([entry]))
+        data = report.check({"v": 1, "workflow": "qa", "run": {"id": 0, "url": None, "trigger": "local",
+                             "ref": "x", "commit": "a" * 40, "started": "2026-12-15T00:00:00Z"},
+                             "status": "pass", "overview": [], "sections": [], "debt": debt,
+                             "compare": {"main_run": None, "main_date": None, "reason": None}, "withheld": 0})
+        builds += 1
+        text = json.dumps(data) + report.render_md(data) + report.render_html(data) + report.render_comment(data)
+        if MARK in text:
+            leaks += 1
+    print(f"report_check: {len(PLANTS)} plants × {len(MODES) + 1} modes · {builds} builds · "
           f"{refused} refused as CI would · leaks={leaks}")
     return 1 if leaks else 0
 

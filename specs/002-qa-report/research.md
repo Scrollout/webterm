@@ -62,7 +62,7 @@ Feature: [spec.md](spec.md). Builds on [spec 001](../001-testing-methods-upgrade
 ## R6 Debt section and ages
 
 - **Decision**: entries come from the base branch through `basefile.py` (spec 001, FR-034): `deferred-targets.json`, every baseline, suppression and equivalents file under `tests/fixtures/quality/`.
-  - Age: days since the entry first appeared on the base branch. `report.py` runs one `git log -p --reverse --format=%cs -- <file>` pass per fixture file and records the first commit date where each entry key appears; this needs history, so the `report` job checks out with `fetch-depth: 0`, `persist-credentials: false`.
+  - Age: days since the entry first appeared on the base branch. `report.py` runs one `git log --reverse --format='%H %cs' <base> -- <file>` per fixture file, parses each version as JSON, and records the first commit date where each entry key appears (entries span several lines, so diff lines alone would miss keys); a shallow clone gives "unknown"; this needs history, so the `report` job checks out with `fetch-depth: 0`, `persist-credentials: false`.
   - Entry key: `target` (deferred), `(file, rule, line_sha, occurrence)` (SQL), `(file, line_sha, occurrence)` (config), `key` (mutation equivalents), `(suite, property)` (prop findings), the rule id (DAST suppressions), the API operation (contract baseline).
   - `review_by` in the past → "review overdue".
 - **Cost**: the repository history is small (< 1 000 commits); a full fetch takes seconds.

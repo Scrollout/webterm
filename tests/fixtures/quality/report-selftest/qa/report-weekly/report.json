@@ -1,0 +1,75 @@
+{
+ "v": 1,
+ "workflow": "qa-weekly",
+ "run": {
+  "id": 5,
+  "url": "https://github.com/example/repo/actions/runs/5",
+  "trigger": "schedule",
+  "ref": "main",
+  "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "started": "2026-01-05T04:23:00Z"
+ },
+ "status": "warn",
+ "overview": [
+  {
+   "method": "fuzz",
+   "label": "Fuzz testing",
+   "status": "pass",
+   "headline": "2 targets \u00b7 4 runs \u00b7 no new crash",
+   "value": 0
+  },
+  {
+   "method": "mut",
+   "label": "Mutation testing",
+   "status": "warn",
+   "headline": "2 modules \u00b7 lowest 71.43%",
+   "value": 71.43
+  },
+  {
+   "method": "formal-deep",
+   "label": "Formal model checks (deep)",
+   "status": "pass",
+   "headline": "3/3 hold",
+   "value": 3
+  },
+  {
+   "method": "deps",
+   "label": "Dependency vulnerabilities",
+   "status": "warn",
+   "headline": "0 critical \u00b7 0 high \u00b7 3 total",
+   "value": 0
+  }
+ ],
+ "sections": [
+  {
+   "method": "mut",
+   "available": true,
+   "tables": [
+    {
+     "title": "Secret section",
+     "columns": [
+      "X"
+     ],
+     "rows": [
+      [
+       "must not be copied"
+      ]
+     ],
+     "total": 1,
+     "shown": 1
+    }
+   ]
+  }
+ ],
+ "debt": {
+  "targets": [],
+  "files": [],
+  "overdue": []
+ },
+ "compare": {
+  "main_run": null,
+  "main_date": null,
+  "reason": "x"
+ },
+ "withheld": 0
+}

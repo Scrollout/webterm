@@ -1,0 +1,1730 @@
+{
+ "v": 1,
+ "workflow": "qa",
+ "run": {
+  "id": 7,
+  "url": "https://github.com/example/repo/actions/runs/7",
+  "trigger": "push",
+  "ref": "main",
+  "commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "started": "2026-12-01T10:00:00Z"
+ },
+ "status": "fail",
+ "overview": [
+  {
+   "method": "cov-py",
+   "label": "Backend test coverage",
+   "status": "warn",
+   "headline": "85.00% line \u00b7 77.00% branch",
+   "value": 85.0,
+   "delta_baseline": -0.2,
+   "delta_main": null
+  },
+  {
+   "method": "cov-web",
+   "label": "Frontend test coverage",
+   "status": "pass",
+   "headline": "78.00% line \u00b7 72.00% branch",
+   "value": 78.0,
+   "delta_baseline": 0.0,
+   "delta_main": null
+  },
+  {
+   "method": "prop",
+   "label": "Property-based tests",
+   "status": "fail",
+   "headline": "2 targets \u00b7 300 cases \u00b7 2 known \u00b7 1 new findings",
+   "value": 1,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "fuzz",
+   "label": "Fuzz testing",
+   "status": "pass",
+   "headline": "2 targets \u00b7 4 runs \u00b7 no new crash",
+   "value": 0,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "mut",
+   "label": "Mutation testing",
+   "status": "warn",
+   "headline": "2 modules \u00b7 lowest 71.43% \u00b7 0 drops",
+   "value": 71.43,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "formal",
+   "label": "Formal model checks",
+   "status": "fail",
+   "headline": "2/3 hold \u00b7 3/3 bugs caught",
+   "value": 2,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "formal-deep",
+   "label": "Formal model checks (deep)",
+   "status": "pass",
+   "headline": "3/3 hold \u00b7 3/3 bugs caught",
+   "value": 3,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "dast",
+   "label": "Live app security scan",
+   "status": "warn",
+   "headline": "quick scan \u00b7 0 high \u00b7 2 medium",
+   "value": 0,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "sql",
+   "label": "SQL query safety",
+   "status": "fail",
+   "headline": "1 new \u00b7 5 baselined \u00b7 43 sites",
+   "value": 43,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "sql-owners",
+   "label": "Database table ownership",
+   "status": "warn",
+   "headline": "21 foreign writes \u00b7 0 unowned tables",
+   "value": 21,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "config",
+   "label": "Config usage",
+   "status": "fail",
+   "headline": "1 new reads \u00b7 1 undocumented",
+   "value": 3,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "deps",
+   "label": "Dependency vulnerabilities",
+   "status": "warn",
+   "headline": "0 critical \u00b7 0 high \u00b7 3 total",
+   "value": 0,
+   "delta_baseline": null,
+   "delta_main": null
+  },
+  {
+   "method": "gate",
+   "label": "Release gate",
+   "status": "pass",
+   "headline": "release gate passed",
+   "value": null,
+   "delta_baseline": null,
+   "delta_main": null
+  }
+ ],
+ "sections": [
+  {
+   "method": "cov-py",
+   "available": true,
+   "tables": [
+    {
+     "title": "Coverage by area",
+     "columns": [
+      "Area",
+      "Line %",
+      "Branch %",
+      "Baseline line %",
+      "Baseline branch %",
+      "Gate"
+     ],
+     "rows": [
+      [
+       "gateway",
+       85.0,
+       77.0,
+       85.2,
+       77.0,
+       "gated"
+      ],
+      [
+       "agent",
+       65.0,
+       60.0,
+       65.0,
+       60.0,
+       "not gated"
+      ]
+     ],
+     "total": 2,
+     "shown": 2,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Largest drops against the baseline",
+     "columns": [
+      "File",
+      "Line %",
+      "Baseline line %",
+      "Change",
+      "Measured in CI"
+     ],
+     "rows": [
+      [
+       "gateway/app/mod25.py",
+       70.0,
+       82.5,
+       -12.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod24.py",
+       70.0,
+       82.0,
+       -12.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod23.py",
+       70.0,
+       81.5,
+       -11.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod22.py",
+       70.0,
+       81.0,
+       -11.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod21.py",
+       70.0,
+       80.5,
+       -10.5,
+       "no"
+      ],
+      [
+       "gateway/app/mod20.py",
+       70.0,
+       80.0,
+       -10.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod19.py",
+       70.0,
+       79.5,
+       -9.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod18.py",
+       70.0,
+       79.0,
+       -9.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod17.py",
+       70.0,
+       78.5,
+       -8.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod16.py",
+       70.0,
+       78.0,
+       -8.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod15.py",
+       70.0,
+       77.5,
+       -7.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod14.py",
+       70.0,
+       77.0,
+       -7.0,
+       "no"
+      ],
+      [
+       "gateway/app/mod13.py",
+       70.0,
+       76.5,
+       -6.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod12.py",
+       70.0,
+       76.0,
+       -6.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod11.py",
+       70.0,
+       75.5,
+       -5.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod10.py",
+       70.0,
+       75.0,
+       -5.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod09.py",
+       70.0,
+       74.5,
+       -4.5,
+       "yes"
+      ],
+      [
+       "gateway/app/mod08.py",
+       70.0,
+       74.0,
+       -4.0,
+       "yes"
+      ],
+      [
+       "gateway/app/mod07.py",
+       70.0,
+       73.5,
+       -3.5,
+       "no"
+      ],
+      [
+       "gateway/app/mod06.py",
+       70.0,
+       73.0,
+       -3.0,
+       "yes"
+      ]
+     ],
+     "total": 25,
+     "shown": 20,
+     "artifact": "coverage-backend",
+     "vs_main": null
+    },
+    {
+     "title": "Least-covered security-relevant modules",
+     "columns": [
+      "File",
+      "Line %",
+      "Measured in CI"
+     ],
+     "rows": [
+      [
+       "gateway/app/sec00.py",
+       50.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec01.py",
+       51.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec02.py",
+       52.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec03.py",
+       53.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec04.py",
+       54.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec05.py",
+       55.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec06.py",
+       56.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec07.py",
+       57.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec08.py",
+       58.0,
+       "yes"
+      ],
+      [
+       "gateway/app/sec09.py",
+       59.0,
+       "yes"
+      ]
+     ],
+     "total": 12,
+     "shown": 10,
+     "artifact": "coverage-backend",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "agent_branch",
+       60.0
+      ],
+      [
+       "agent_line",
+       65.0
+      ],
+      [
+       "branch",
+       77.0
+      ],
+      [
+       "delta",
+       -0.2
+      ],
+      [
+       "line",
+       85.0
+      ],
+      [
+       "tests_rc",
+       0
+      ]
+     ],
+     "total": 6,
+     "shown": 6,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "cov-web",
+   "available": true,
+   "tables": [
+    {
+     "title": "Coverage by area",
+     "columns": [
+      "Area",
+      "Line %",
+      "Branch %",
+      "Baseline line %",
+      "Baseline branch %",
+      "Gate"
+     ],
+     "rows": [
+      [
+       "frontend",
+       78.0,
+       72.0,
+       78.0,
+       72.0,
+       "gated"
+      ]
+     ],
+     "total": 1,
+     "shown": 1,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Largest drops against the baseline",
+     "columns": [
+      "File",
+      "Line %",
+      "Baseline line %",
+      "Change",
+      "Measured in CI"
+     ],
+     "rows": [
+      [
+       "frontend/src/view2.js",
+       60.0,
+       63.0,
+       -3.0,
+       "yes"
+      ],
+      [
+       "frontend/src/view1.js",
+       60.0,
+       62.0,
+       -2.0,
+       "yes"
+      ],
+      [
+       "frontend/src/view0.js",
+       60.0,
+       61.0,
+       -1.0,
+       "yes"
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": "coverage-frontend",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "branch",
+       72.0
+      ],
+      [
+       "delta",
+       0.0
+      ],
+      [
+       "line",
+       78.0
+      ],
+      [
+       "tests_rc",
+       0
+      ]
+     ],
+     "total": 4,
+     "shown": 4,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "prop",
+   "available": true,
+   "tables": [
+    {
+     "title": "Findings",
+     "columns": [
+      "Suite",
+      "Property",
+      "Finding",
+      "Deferred target",
+      "Review by"
+     ],
+     "rows": [
+      [
+       "beta_prop",
+       "prop_three",
+       "new",
+       null,
+       null
+      ],
+      [
+       "alpha_prop",
+       "prop_one",
+       "known",
+       null,
+       null
+      ],
+      [
+       "alpha_prop",
+       "prop_two",
+       "known",
+       null,
+       null
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Baseline entries no longer found",
+     "columns": [
+      "Suite",
+      "Property"
+     ],
+     "rows": [
+      [
+       "gamma_prop",
+       "prop_old"
+      ]
+     ],
+     "total": 1,
+     "shown": 1,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "cases",
+       300
+      ],
+      [
+       "findings",
+       3
+      ],
+      [
+       "known",
+       2
+      ],
+      [
+       "new",
+       1
+      ],
+      [
+       "stale",
+       1
+      ],
+      [
+       "targets",
+       2
+      ]
+     ],
+     "total": 6,
+     "shown": 6,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "fuzz",
+   "available": true,
+   "tables": [
+    {
+     "title": "Open triage issues",
+     "columns": [
+      "Issue"
+     ],
+     "rows": [
+      [
+       "#12"
+      ],
+      [
+       "#7"
+      ]
+     ],
+     "total": 2,
+     "shown": 2,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "cases",
+       1000
+      ],
+      [
+       "new_crashes",
+       0
+      ],
+      [
+       "runs",
+       4
+      ],
+      [
+       "targets",
+       2
+      ]
+     ],
+     "total": 4,
+     "shown": 4,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "mut",
+   "available": true,
+   "tables": [
+    {
+     "title": "Modules",
+     "columns": [
+      "Module",
+      "Score %",
+      "Baseline %",
+      "Killed",
+      "Survived",
+      "Equivalent",
+      "Timeout",
+      "Not run",
+      "Deferred",
+      "Status"
+     ],
+     "rows": [
+      [
+       "gateway/app/alpha.py",
+       71.43,
+       null,
+       5,
+       2,
+       0,
+       0,
+       0,
+       0,
+       "ok"
+      ],
+      [
+       "gateway/app/beta.py",
+       75.0,
+       null,
+       3,
+       1,
+       0,
+       0,
+       0,
+       0,
+       "ok"
+      ]
+     ],
+     "total": 2,
+     "shown": 2,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Surviving mutants",
+     "columns": [
+      "File",
+      "Line",
+      "Operator"
+     ],
+     "rows": [
+      [
+       "gateway/app/alpha.py",
+       10,
+       "core/NumberReplacer"
+      ],
+      [
+       "gateway/app/alpha.py",
+       12,
+       "core/AddNot"
+      ],
+      [
+       "gateway/app/beta.py",
+       7,
+       "core/ReplaceComparisonOperator_Eq_NotEq"
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": "mut",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "drops",
+       0
+      ],
+      [
+       "killed",
+       8
+      ],
+      [
+       "lowest",
+       71.43
+      ],
+      [
+       "modules",
+       2
+      ],
+      [
+       "ran",
+       2
+      ],
+      [
+       "survived",
+       3
+      ]
+     ],
+     "total": 6,
+     "shown": 6,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "formal",
+   "available": true,
+   "tables": [
+    {
+     "title": "Models",
+     "columns": [
+      "Protocol",
+      "Distinct states",
+      "Depth",
+      "Seconds",
+      "Model holds",
+      "Violated invariant",
+      "Planted bug",
+      "Bug invariant",
+      "Trace steps"
+     ],
+     "rows": [
+      [
+       "beta",
+       8,
+       3,
+       1,
+       "fail",
+       "TypeOK",
+       "caught",
+       "Safe",
+       4
+      ],
+      [
+       "alpha",
+       8,
+       3,
+       1,
+       "pass",
+       null,
+       "caught",
+       "Safe",
+       4
+      ],
+      [
+       "gamma",
+       8,
+       3,
+       1,
+       "pass",
+       null,
+       "caught",
+       "Safe",
+       4
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "caught",
+       3
+      ],
+      [
+       "distinct_states",
+       24
+      ],
+      [
+       "hold",
+       2
+      ],
+      [
+       "models",
+       3
+      ]
+     ],
+     "total": 4,
+     "shown": 4,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "formal-deep",
+   "available": true,
+   "tables": [
+    {
+     "title": "Models",
+     "columns": [
+      "Protocol",
+      "Distinct states",
+      "Depth",
+      "Seconds",
+      "Model holds",
+      "Violated invariant",
+      "Planted bug",
+      "Bug invariant",
+      "Trace steps"
+     ],
+     "rows": [
+      [
+       "beta",
+       8,
+       3,
+       1,
+       "fail",
+       "TypeOK",
+       "caught",
+       "Safe",
+       4
+      ],
+      [
+       "alpha",
+       8,
+       3,
+       1,
+       "pass",
+       null,
+       "caught",
+       "Safe",
+       4
+      ],
+      [
+       "gamma",
+       8,
+       3,
+       1,
+       "pass",
+       null,
+       "caught",
+       "Safe",
+       4
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "caught",
+       3
+      ],
+      [
+       "distinct_states",
+       900
+      ],
+      [
+       "hold",
+       3
+      ],
+      [
+       "models",
+       3
+      ]
+     ],
+     "total": 4,
+     "shown": 4,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "dast",
+   "available": true,
+   "tables": [
+    {
+     "title": "Findings by severity",
+     "columns": [
+      "Severity",
+      "Count"
+     ],
+     "rows": [
+      [
+       "high",
+       0
+      ],
+      [
+       "medium",
+       2
+      ],
+      [
+       "low",
+       1
+      ],
+      [
+       "info",
+       0
+      ],
+      [
+       "suppressed",
+       1
+      ],
+      [
+       "authz_high",
+       0
+      ]
+     ],
+     "total": 6,
+     "shown": 6,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "authz_high",
+       0
+      ],
+      [
+       "high",
+       0
+      ],
+      [
+       "info",
+       0
+      ],
+      [
+       "low",
+       1
+      ],
+      [
+       "medium",
+       2
+      ],
+      [
+       "operations",
+       40
+      ],
+      [
+       "suppressed",
+       1
+      ],
+      [
+       "ws_pct",
+       100.0
+      ]
+     ],
+     "total": 8,
+     "shown": 8,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "sql",
+   "available": true,
+   "tables": [
+    {
+     "title": "SQL sites per file",
+     "columns": [
+      "File",
+      "Sites",
+      "In home",
+      "Outside home",
+      "Formatted",
+      "Baselined"
+     ],
+     "rows": [
+      [
+       "gateway/app/q03.py",
+       1,
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q05.py",
+       3,
+       0,
+       0,
+       0,
+       3
+      ],
+      [
+       "gateway/app/q20.py",
+       3,
+       0,
+       0,
+       0,
+       3
+      ],
+      [
+       "gateway/app/q10.py",
+       2,
+       0,
+       0,
+       0,
+       2
+      ],
+      [
+       "gateway/app/q00.py",
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       "gateway/app/q15.py",
+       1,
+       0,
+       0,
+       0,
+       1
+      ],
+      [
+       "gateway/app/q02.py",
+       3,
+       3,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q08.py",
+       3,
+       3,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q11.py",
+       3,
+       3,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q14.py",
+       3,
+       3,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q17.py",
+       3,
+       3,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q01.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q04.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q07.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q13.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q16.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q19.py",
+       2,
+       2,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q06.py",
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q09.py",
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      [
+       "gateway/app/q12.py",
+       1,
+       1,
+       0,
+       0,
+       0
+      ]
+     ],
+     "total": 22,
+     "shown": 20,
+     "artifact": "sql",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "baselined",
+       5
+      ],
+      [
+       "formatted",
+       0
+      ],
+      [
+       "in_home",
+       37
+      ],
+      [
+       "outside_home",
+       1
+      ],
+      [
+       "sites",
+       43
+      ],
+      [
+       "stale",
+       0
+      ]
+     ],
+     "total": 6,
+     "shown": 6,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "sql-owners",
+   "available": true,
+   "tables": [
+    {
+     "title": "Foreign writes per table",
+     "columns": [
+      "Table",
+      "Writes",
+      "Writing modules",
+      "Operations"
+     ],
+     "rows": [
+      [
+       "table_00",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_01",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_02",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_03",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_04",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_05",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_06",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_07",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_08",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_09",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_10",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_11",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_12",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_13",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_14",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_15",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_16",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_17",
+       1,
+       "mod_a",
+       "update"
+      ],
+      [
+       "table_18",
+       1,
+       "mod_b",
+       "update"
+      ],
+      [
+       "table_19",
+       1,
+       "mod_a",
+       "update"
+      ]
+     ],
+     "total": 21,
+     "shown": 20,
+     "artifact": "sql",
+     "vs_main": null
+    },
+    {
+     "title": "SQL text the parser could not read",
+     "columns": [
+      "File",
+      "Line"
+     ],
+     "rows": [
+      [
+       "gateway/app/raw.py",
+       3
+      ],
+      [
+       "gateway/app/raw.py",
+       9
+      ]
+     ],
+     "total": 2,
+     "shown": 2,
+     "artifact": "sql",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "foreign_writes",
+       21
+      ],
+      [
+       "owned",
+       21
+      ],
+      [
+       "tables",
+       21
+      ],
+      [
+       "unowned",
+       0
+      ],
+      [
+       "unparsed",
+       2
+      ]
+     ],
+     "total": 5,
+     "shown": 5,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "config",
+   "available": true,
+   "tables": [
+    {
+     "title": "New environment reads outside config.py",
+     "columns": [
+      "File",
+      "Line"
+     ],
+     "rows": [
+      [
+       "gateway/app/q01.py",
+       4
+      ]
+     ],
+     "total": 1,
+     "shown": 1,
+     "artifact": "sql",
+     "vs_main": null
+    },
+    {
+     "title": "Undocumented variables",
+     "columns": [
+      "Variable",
+      "Missing from"
+     ],
+     "rows": [
+      [
+       "WT_EXAMPLE_VAR",
+       "docs"
+      ]
+     ],
+     "total": 1,
+     "shown": 1,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Baseline reads no longer found",
+     "columns": [
+      "File",
+      "Occurrence"
+     ],
+     "rows": [],
+     "total": 0,
+     "shown": 0,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Unused documentation exemptions",
+     "columns": [
+      "Variable"
+     ],
+     "rows": [
+      [
+       "WT_OLD_VAR"
+      ]
+     ],
+     "total": 1,
+     "shown": 1,
+     "artifact": null,
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "env_baselined",
+       2
+      ],
+      [
+       "env_new",
+       1
+      ],
+      [
+       "env_reads",
+       3
+      ],
+      [
+       "undocumented",
+       1
+      ],
+      [
+       "vars",
+       10
+      ]
+     ],
+     "total": 5,
+     "shown": 5,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "deps",
+   "available": true,
+   "tables": [
+    {
+     "title": "Vulnerable packages",
+     "columns": [
+      "Severity",
+      "Ecosystem",
+      "Package",
+      "Version",
+      "Fixed in"
+     ],
+     "rows": [
+      [
+       "medium",
+       "image",
+       "libgamma",
+       "2.1",
+       "2.2"
+      ],
+      [
+       "medium",
+       "npm",
+       "beta-pkg",
+       null,
+       null
+      ],
+      [
+       "unknown",
+       "pip",
+       "alpha-lib",
+       "1.0.0",
+       "1.0.1"
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": "deps",
+     "vs_main": null
+    },
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "critical",
+       0
+      ],
+      [
+       "high",
+       0
+      ],
+      [
+       "low",
+       0
+      ],
+      [
+       "medium",
+       2
+      ],
+      [
+       "scans_missing",
+       0
+      ],
+      [
+       "total",
+       3
+      ],
+      [
+       "unknown",
+       1
+      ]
+     ],
+     "total": 7,
+     "shown": 7,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  },
+  {
+   "method": "gate",
+   "available": true,
+   "tables": [
+    {
+     "title": "Figures",
+     "columns": [
+      "Figure",
+      "Value"
+     ],
+     "rows": [
+      [
+       "dast_high",
+       0
+      ],
+      [
+       "open_triage",
+       0
+      ],
+      [
+       "sql_new",
+       0
+      ]
+     ],
+     "total": 3,
+     "shown": 3,
+     "artifact": null,
+     "vs_main": null
+    }
+   ]
+  }
+ ],
+ "debt": {
+  "targets": [],
+  "files": [],
+  "overdue": []
+ },
+ "compare": {
+  "main_run": null,
+  "main_date": null,
+  "reason": "no main report fetched"
+ },
+ "withheld": 0,
+ "weekly": {
+  "run": "https://github.com/example/repo/actions/runs/5",
+  "date": "2026-01-05",
+  "stale": true,
+  "rows": [
+   {
+    "method": "fuzz",
+    "label": "Fuzz testing",
+    "status": "pass",
+    "headline": "2 targets \u00b7 4 runs \u00b7 no new crash"
+   },
+   {
+    "method": "mut",
+    "label": "Mutation testing",
+    "status": "warn",
+    "headline": "2 modules \u00b7 lowest 71.43%"
+   },
+   {
+    "method": "formal-deep",
+    "label": "Formal model checks (deep)",
+    "status": "pass",
+    "headline": "3/3 hold"
+   },
+   {
+    "method": "deps",
+    "label": "Dependency vulnerabilities",
+    "status": "warn",
+    "headline": "0 critical \u00b7 0 high \u00b7 3 total"
+   }
+  ]
+ }
+}

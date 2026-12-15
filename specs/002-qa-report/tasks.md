@@ -77,14 +77,14 @@
 
 ### Tests for User Story 2
 
-- [ ] T020 [P] [US2] Extend `tests/fixtures/quality/report-selftest/expected.json` and inputs with the weekly sections (fuzz, mutation, deep formal, deps) and a weekly `report.json` for the block.
+- [X] T020 [P] [US2] Extend `tests/fixtures/quality/report-selftest/expected.json` and inputs with the weekly sections (fuzz, mutation, deep formal, deps) and a weekly `report.json` for the block.
 
 ### Implementation for User Story 2
 
-- [ ] T021 [P] [US2] Create `scripts/quality/deps_report.py` (standard library): read `pip-audit --format json`, `npm audit --json` and Trivy `--format json` outputs; write `.qa/deps/report.json` per `data-model.md` Detail files (deps row) and result `deps` (status `fail` on high or critical, metrics by severity). Change the `deps` job in `.github/workflows/qa-weekly.yml` to write those JSON outputs, run the script, and upload `deps` and `qa-result-deps` (14 days). The job keeps its exit code rule.
-- [ ] T022 [US2] Add the weekly section builders to `scripts/quality/report.py`: fuzz (result counts and open `qa:fuzz-triage` issue numbers only, spec FR-013), mutation (per module figures; survivors as `file:line operator`, grouped by file; read `.qa/mut/report.json` only, never `*.jsonl`), deep formal (as formal), deps (count by severity, package, version, fixed version).
-- [ ] T023 [US2] Add the job `report` to `.github/workflows/qa-weekly.yml`, as T016 (same permissions, including `issues: read` for the fuzz section; counts-only logs) with `--workflow qa-weekly`, `needs:` deps, fuzz, triage-audit, mut, formal-deep. No comment job.
-- [ ] T024 [US2] Add the "Latest weekly run" block to `scripts/quality/report.py` and `report_fetch.sh` (spec FR-008): in `qa` only, download the latest successful `qa-weekly` `qa-report` on `main`, fill `data-model.md` Report data.weekly from its `report.json` overview, set `data-model.md` Report data.weekly.stale when older than 8 days, and show "No weekly report available" when none.
+- [X] T021 [P] [US2] Create `scripts/quality/deps_report.py` (standard library): read `pip-audit --format json`, `npm audit --json` and Trivy `--format json` outputs; write `.qa/deps/report.json` per `data-model.md` Detail files (deps row) and result `deps` (status `fail` on high or critical, metrics by severity). Change the `deps` job in `.github/workflows/qa-weekly.yml` to write those JSON outputs, run the script, and upload `deps` and `qa-result-deps` (14 days). The job keeps its exit code rule.
+- [X] T022 [US2] Add the weekly section builders to `scripts/quality/report.py`: fuzz (result counts and open `qa:fuzz-triage` issue numbers only, spec FR-013), mutation (per module figures; survivors as `file:line operator`, grouped by file; read `.qa/mut/report.json` only, never `*.jsonl`), deep formal (as formal), deps (count by severity, package, version, fixed version).
+- [X] T023 [US2] Add the job `report` to `.github/workflows/qa-weekly.yml`, as T016 (same permissions, including `issues: read` for the fuzz section; counts-only logs) with `--workflow qa-weekly`, `needs:` deps, fuzz, triage-audit, mut, formal-deep. No comment job.
+- [X] T024 [US2] Add the "Latest weekly run" block to `scripts/quality/report.py` and `report_fetch.sh` (spec FR-008): in `qa` only, download the latest successful `qa-weekly` `qa-report` on `main`, fill `data-model.md` Report data.weekly from its `report.json` overview, set `data-model.md` Report data.weekly.stale when older than 8 days, and show "No weekly report available" when none.
 
 **Checkpoint**: the weekly run uploads `qa-report`; the next PR report shows the weekly block.
 
@@ -98,12 +98,12 @@
 
 ### Tests for User Story 3
 
-- [ ] T025 [P] [US3] Add a small git repository fixture builder to the self-test in `scripts/quality/report.py`: create a temp repo with two commits that add fixture entries on known dates; check `data-model.md` Debt entry.age_days and Debt entry.overdue against them.
+- [X] T025 [P] [US3] Add a small git repository fixture builder to the self-test in `scripts/quality/report.py`: create a temp repo with two commits that add fixture entries on known dates; check `data-model.md` Debt entry.age_days and Debt entry.overdue against them.
 
 ### Implementation for User Story 3
 
-- [ ] T026 [US3] Add the debt section to `scripts/quality/report.py` (research R6): read `deferred-targets.json` and every baseline, suppression and equivalents file under `tests/fixtures/quality/` through `basefile.py`; key entries per research R6; fill `data-model.md` Debt entry.source, Debt entry.key (per research R6), Debt entry.method and Debt entry.reason; compute `data-model.md` Debt entry.age_days from one `git log -p --reverse` pass per file (`null` → "unknown" without history), Debt entry.overdue from `data-model.md` Debt entry.review_by, and per-file `entries`, `stale` (from this run's results) and `oldest_days` (`data-model.md` Report data.debt).
-- [ ] T027 [US3] Set `fetch-depth: 0` on the checkout of both `report` jobs in `.github/workflows/qa.yml` and `.github/workflows/qa-weekly.yml`. Confirm the job still ends within 3 minutes.
+- [X] T026 [US3] Add the debt section to `scripts/quality/report.py` (research R6): read `deferred-targets.json` and every baseline, suppression and equivalents file under `tests/fixtures/quality/` through `basefile.py`; key entries per research R6; fill `data-model.md` Debt entry.source, Debt entry.key (per research R6), Debt entry.method and Debt entry.reason; compute `data-model.md` Debt entry.age_days from one `git log -p --reverse` pass per file (`null` → "unknown" without history), Debt entry.overdue from `data-model.md` Debt entry.review_by, and per-file `entries`, `stale` (from this run's results) and `oldest_days` (`data-model.md` Report data.debt).
+- [X] T027 [US3] Set `fetch-depth: 0` on the checkout of both `report` jobs in `.github/workflows/qa.yml` and `.github/workflows/qa-weekly.yml`. Confirm the job still ends within 3 minutes.
 
 **Checkpoint**: the debt section is complete on CI; ages are numbers, not "unknown".
 
@@ -111,9 +111,9 @@
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T028 [P] Add a "QA report" section to `scripts/quality/README.md`: inputs, outputs, options, the allowlist and the leak check.
+- [X] T028 [P] Add a "QA report" section to `scripts/quality/README.md`: inputs, outputs, options, the allowlist and the leak check.
 - [ ] T029 After `001-testing-methods-polish` merges (research O1): add "Reading the report" to `docs/QUALITY.md`: where to find it, what each section means, the change columns, the debt ages.
-- [ ] T030 Run `actionlint` on both workflows, `shellcheck -s sh` on `report.sh` and `report_fetch.sh`, `ruff check --select F` on the new Python files, and the spec 001 scope guard (quickstart §0): all clean.
+- [X] T030 Run `actionlint` on both workflows, `shellcheck -s sh` on `report.sh` and `report_fetch.sh`, `ruff check --select F` on the new Python files, and the spec 001 scope guard (quickstart §0): all clean.
 - [ ] T031 Run quickstart §5–§6 in CI and record in `specs/002-qa-report/checklists/run-log.md`: report job time (SC-005), artifact size, comment behaviour on a second push (SC-008), the summary line count (SC-006), the cross-check on 3 runs (SC-003), and the per-change CI time against spec 001 SC-008 (SC-007), a check that the report job log holds counts only (FR-017), and a timed walkthrough: from opening the report, find the files behind one `warn` and one `fail` (planted on a scratch PR) in under 2 minutes each (SC-002).
 
 ---
