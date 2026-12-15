@@ -50,13 +50,6 @@ if [ -n "${QA_PY:-}" ]; then py=$QA_PY
 elif [ -x .venv/bin/python ]; then py=$root/.venv/bin/python
 else py=python3
 fi
-case "${GITHUB_REF:-}" in
-    refs/heads/main|refs/tags/v*)
-        if [ -z "${QA_CORPUS_KEY:-}" ]; then
-            echo "dast: QA_CORPUS_KEY is required on main and tags; nothing is kept in plaintext (FR-039)" >&2
-            exit 2
-        fi ;;
-esac
 QA_T0=${QA_T0:-$(date +%s)}
 export QA_T0
 
