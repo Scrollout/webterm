@@ -17,6 +17,14 @@ The QA suite tests the running app (DAST) but not the source code or the shipped
 
 This feature adds two methods that work like DAST: one command, one gate, one result, one report section and rows in the findings report.
 
+## Clarifications
+
+### Session 2026-12-15
+
+- Q: Should the SAST and SCA finding reports be plain artifacts on the public repository, as for DAST, or kept private? → A: SCA plain; the SAST HTML report is written locally only, and CI shows SAST counts per rule and file (no line or snippet) in the public report.
+- Q: Where should the SAST security rules come from? → A: A pinned Python security scanner (Bandit) for the gateway and agent, plus about 10 project-written rules on the already pinned Semgrep for frontend XSS sinks and EverShell-specific patterns.
+- Q: When SAST first runs on the existing code and finds many old issues, how should those be handled? → A: Baseline every existing finding at once, marked "pre-existing, not yet triaged", with a 90-day review date; only new findings fail; every baseline entry stays listed in the findings report.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Find security bugs in the source code (Priority: P1)
@@ -65,8 +73,9 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 
 **Acceptance Scenarios**:
 
-1. **Given** a run with SAST and SCA results, **When** the report is built, **Then** the findings report lists every open finding with file and line (SAST) or package and version (SCA).
-2. **Given** a run, **When** a maintainer downloads the security artifact, **Then** it holds a plain HTML report for SAST and one for SCA, readable without a key.
+1. **Given** a run with SAST and SCA results, **When** the report is built, **Then** the findings report lists every open SCA finding with package and version, and every open SAST rule and file with its count.
+2. **Given** a CI run, **When** a maintainer downloads the security artifact, **Then** it holds the plain SCA HTML report, and the public report shows SAST counts per rule and file without lines.
+3. **Given** a local run, **When** the developer runs the SAST command, **Then** it writes the full SAST HTML report with file, line and snippet.
 
 ---
 
@@ -88,9 +97,11 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 - **FR-001**: The project MUST provide one local command for SAST. It MUST run without network access and without sending code or metrics anywhere.
 - **FR-002**: SAST MUST scan the product source: the gateway, the host agent and the frontend source. It MUST NOT scan tests, fixtures, QA scripts or third-party code.
 - **FR-003**: SAST MUST look for at least these classes: command and SQL injection, path traversal, unsafe deserialisation, weak cryptography and randomness, hard-coded secrets, unsafe subprocess and shell use, and cross-site scripting sinks in the frontend.
+- **FR-003a**: Python code MUST be checked by one pinned, offline Python security scanner. The frontend and project-specific patterns MUST be checked by project-written rules on the static search tool already pinned by spec 001. No rule set is downloaded at run time.
 - **FR-004**: Each SAST finding MUST carry file, line, rule id, severity (high, medium, low), a one-line explanation and a fix.
 - **FR-005**: A new finding of high or medium severity MUST fail the check. A new low finding MUST warn.
 - **FR-006**: Known findings MUST be accepted only through a reviewed baseline file read from the base branch. Each entry MUST carry a reason (20 characters or more), a reviewer and a review date. A finding MUST match its entry even if unrelated lines move.
+- **FR-006a**: The first baseline MUST hold every finding on `main` at the time the gate turns on, each marked "pre-existing, not yet triaged" with a review date 90 days later. These entries MUST appear in the findings report until fixed or given a reviewed reason. An entry past its review date MUST make the check warn.
 - **FR-007**: A baseline entry that matches no finding MUST make the check warn and name the entry.
 
 **SCA**
@@ -106,8 +117,9 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 
 - **FR-014**: Each method MUST write one result through the shared result format, so the run summary and the release gate include it.
 - **FR-015**: SAST and the lock-file SCA MUST run on every pull request and on `main`. The image scan MUST run on `main`, tags and the weekly run.
-- **FR-016**: Each method MUST produce a plain HTML report with every finding, uploaded as a run artifact. It MUST NOT be sealed.
-- **FR-017**: The QA report MUST have a section per method. The findings report MUST list every open finding of both methods in "Findings to fix", with priority, where, impact and fix.
+- **FR-016**: SCA MUST produce a plain HTML report with every finding, uploaded as a run artifact; it MUST NOT be sealed.
+  SAST MUST write its full HTML report (file, line, rule, explanation, fix) on the machine that runs it only. In CI, SAST MUST NOT upload or log a line number or a code snippet; the public report shows counts per rule and per file only.
+- **FR-017**: The QA report MUST have a section per method. The findings report MUST list every open SCA finding in "Findings to fix", with priority, where, impact and fix. For SAST it MUST list open findings per rule and file, with the count, the fix and the local command that shows the lines.
 - **FR-018**: The release gate MUST fail when SAST or SCA fails.
 - **FR-019**: The methods MUST NOT change product code. New tools MUST be pinned with hashes or digests and justified (constitution IV); tools already pinned MUST be reused where they fit.
 - **FR-020**: The PR job MUST NOT receive repository secrets.
@@ -126,15 +138,16 @@ A maintainer opens the QA report and the findings report of a run. SAST and SCA 
 - **SC-001**: A planted instance of each class in FR-003 (7 plants) is found; each fails the check and names the right file and line.
 - **SC-002**: A planted high advisory in each lock file is found and fails the check; a planted medium advisory only warns.
 - **SC-003**: SAST ends in 5 minutes or less and lock-file SCA in 3 minutes or less, locally and on a PR.
-- **SC-004**: On the first run on `main`, every SAST finding is either fixed in a later change or has a reviewed baseline entry; the check is not left failing.
-- **SC-005**: A maintainer can name every open SAST and SCA finding, with where and how to fix it, from the findings report alone, in under 5 minutes.
+- **SC-004**: On the first run on `main`, the check passes or warns (every existing finding is in the baseline), and within 90 days every "pre-existing" entry is fixed or carries a reviewed reason.
+- **SC-005**: A maintainer can name every open SCA finding and every open SAST rule and file, with how to fix it, from the findings report alone, in under 5 minutes.
+- **SC-008**: No CI log or artifact of a SAST run contains a source line number or code snippet (checked with one planted finding).
 - **SC-006**: A pull request cannot loosen its own check: a baseline or suppression added in the PR has no effect on that PR's result (tested with one planted entry).
 - **SC-007**: No product file changes in this feature (scope check against `main` is empty for product paths).
 
 ## Assumptions
 
 - The QA suite, result format, run summary, release gate and report from specs 001 and 002 are in place and reused.
-- Plain, unsealed reports were chosen by the maintainer on 2026-12-15 for DAST. The same applies here. The repository is public, so finding detail in artifacts is readable by any GitHub user for the artifact lifetime. This conflicts with constitution I ("Security issues are reported privately"). The plan MUST record the deviation in Complexity Tracking.
+- Constitution 3.0.0 (2026-12-15) removed the private-reporting rule from Principle I. SAST line detail stays local by the maintainer's choice (Clarifications 2026-12-15), not by constitution rule.
 - The existing GitHub-side tools (CodeQL, the release pip-audit, the weekly security-scan workflow, Dependabot) stay as they are. This feature does not replace them.
 - Online vulnerability databases are reachable from CI and from developer machines; offline runs report "not measured".
 - Product fixes for the findings are separate changes, outside this feature.
