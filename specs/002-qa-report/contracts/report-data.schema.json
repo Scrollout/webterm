@@ -32,6 +32,8 @@
         "prop",
         "fuzz",
         "mut",
+        "sast",
+        "sca",
         "formal",
         "formal-deep",
         "dast",

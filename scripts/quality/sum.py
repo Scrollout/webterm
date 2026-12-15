@@ -68,6 +68,7 @@ def _detail(obj) -> str:
 # Plain names for readers who don't know the method ids (maintainer request 2026-12-15).
 LABELS = {"cov-py": "Backend test coverage", "cov-web": "Frontend test coverage",
           "prop": "Property-based tests", "fuzz": "Fuzz testing", "mut": "Mutation testing",
+          "sast": "Source code security (SAST)", "sca": "Dependency vulnerabilities, product (SCA)",
           "formal": "Formal model checks", "formal-deep": "Formal model checks (deep)",
           "dast": "Live app security scan", "sql": "SQL query safety",
           "sql-owners": "Database table ownership", "config": "Config usage",

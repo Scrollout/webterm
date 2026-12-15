@@ -1,0 +1,188 @@
+{
+ "positives": [
+  {
+   "rule": "B404",
+   "file": "agent/ptyd.py",
+   "line": 2
+  },
+  {
+   "rule": "B602",
+   "file": "agent/ptyd.py",
+   "line": 6
+  },
+  {
+   "rule": "agent-shell-true",
+   "file": "agent/ptyd.py",
+   "line": 6
+  },
+  {
+   "rule": "frontend-secret-literal",
+   "file": "frontend/src/pos_secret.ts",
+   "line": 2
+  },
+  {
+   "rule": "insecure-random-token",
+   "file": "frontend/src/pos_secret.ts",
+   "line": 3
+  },
+  {
+   "rule": "xss-dangerously-set-inner-html",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 3
+  },
+  {
+   "rule": "xss-inner-html-assign",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 7
+  },
+  {
+   "rule": "xss-document-write",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 8
+  },
+  {
+   "rule": "code-eval",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 9
+  },
+  {
+   "rule": "window-open-no-noopener",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 10
+  },
+  {
+   "rule": "location-assign-variable",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 11
+  },
+  {
+   "rule": "postmessage-wildcard",
+   "file": "frontend/src/pos_xss.tsx",
+   "line": 12
+  },
+  {
+   "rule": "B324",
+   "file": "gateway/app/pos_crypto.py",
+   "line": 6
+  },
+  {
+   "rule": "B403",
+   "file": "gateway/app/pos_deserialisation.py",
+   "line": 2
+  },
+  {
+   "rule": "B301",
+   "file": "gateway/app/pos_deserialisation.py",
+   "line": 8
+  },
+  {
+   "rule": "B506",
+   "file": "gateway/app/pos_deserialisation.py",
+   "line": 12
+  },
+  {
+   "rule": "B608",
+   "file": "gateway/app/pos_injection.py",
+   "line": 5
+  },
+  {
+   "rule": "py-path-from-request",
+   "file": "gateway/app/pos_path.py",
+   "line": 10
+  },
+  {
+   "rule": "py-path-from-request",
+   "file": "gateway/app/pos_path.py",
+   "line": 15
+  },
+  {
+   "rule": "B105",
+   "file": "gateway/app/pos_secret.py",
+   "line": 5
+  },
+  {
+   "rule": "py-secret-in-log",
+   "file": "gateway/app/pos_secret.py",
+   "line": 9
+  },
+  {
+   "rule": "B404",
+   "file": "gateway/app/pos_subprocess.py",
+   "line": 2
+  },
+  {
+   "rule": "B602",
+   "file": "gateway/app/pos_subprocess.py",
+   "line": 6
+  }
+ ],
+ "negatives": [
+  {
+   "file": "gateway/app/neg_injection.py",
+   "rules": [
+    "B608"
+   ]
+  },
+  {
+   "file": "gateway/app/neg_deserialisation.py",
+   "rules": [
+    "B301",
+    "B506"
+   ]
+  },
+  {
+   "file": "gateway/app/neg_crypto.py",
+   "rules": [
+    "B324"
+   ]
+  },
+  {
+   "file": "gateway/app/neg_secret.py",
+   "rules": [
+    "B105",
+    "py-secret-in-log"
+   ]
+  },
+  {
+   "file": "gateway/app/neg_subprocess.py",
+   "rules": [
+    "B602"
+   ]
+  },
+  {
+   "file": "gateway/app/neg_path.py",
+   "rules": [
+    "py-path-from-request"
+   ]
+  },
+  {
+   "file": "agent/neg_shell.py",
+   "rules": [
+    "B602",
+    "agent-shell-true"
+   ]
+  },
+  {
+   "file": "frontend/src/neg_xss.tsx",
+   "rules": [
+    "code-eval",
+    "location-assign-variable",
+    "postmessage-wildcard",
+    "window-open-no-noopener",
+    "xss-dangerously-set-inner-html",
+    "xss-document-write",
+    "xss-inner-html-assign"
+   ]
+  },
+  {
+   "file": "frontend/src/neg_secret.ts",
+   "rules": [
+    "frontend-secret-literal",
+    "insecure-random-token"
+   ]
+  }
+ ],
+ "excluded": [
+  "frontend/src/excluded.test.ts"
+ ]
+}

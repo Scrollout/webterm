@@ -306,6 +306,57 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
 
+  # spec 003 US1: source code security (SAST). Bandit + project Semgrep rules, offline, on every PR
+  # and main. CI keeps counts per rule and file only: no line number or code in logs or artifacts
+  # (FR-016, SC-008); the full report with lines is local (`task qa:sast`). No secrets.
+  sast:
+    name: Source code security (SAST)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      QA_PY: python3
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: QA dependencies (Bandit, Semgrep; hashed)
+        run: python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
+      - name: SAST gate self-test (a gate that can't fail fails the job)
+        run: python3 scripts/quality/sastgate.py --self-test
+      - name: SAST leak check (no line or code in CI outputs)
+        run: python3 scripts/quality/sast_check.py
+      - name: SAST
+        run: sh scripts/quality/sast.sh
+      - name: Upload SAST counts (per rule and file, no lines)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sast
+          path: .qa/sast/report.json
+          retention-days: 30
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-sast
+          path: .qa/qa-result-sast.json
+          retention-days: 14
+          if-no-files-found: ignore
+          include-hidden-files: true
+
   # US2: DAST against a disposable instance built from this commit (R7).
   # PRs: passive, report only, no secrets, no artifact (FR-046).
   # main, v* tags, manual depth=active: active and authenticated. Every run uploads security-report.html.
@@ -368,7 +419,7 @@ jobs:
   # Release gate (R11, FR-027): soft blocking until docker-publish waits for it (D1).
   gate:
     name: Release gate
-    needs: [dast]
+    needs: [dast, sast]
     if: always() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.gate))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -410,7 +461,7 @@ jobs:
 
   sum:
     name: Summary
-    needs: [cov-py, cov-web, prop, formal, sql, dast, gate]
+    needs: [cov-py, cov-web, prop, formal, sql, sast, dast, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
@@ -446,7 +497,7 @@ jobs:
   # Skipped jobs (e.g. `gate` on PRs) are expected: their sections are simply absent.
   report:
     name: Quality report
-    needs: [cov-py, cov-web, prop, formal, sql, dast, gate]
+    needs: [cov-py, cov-web, prop, formal, sql, sast, dast, gate]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

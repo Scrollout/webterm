@@ -4,6 +4,7 @@
 Runs on `v*` tags and on manual runs with `gate=true`, after `dast`. It fails when:
 - the `dast` result is `fail` or missing (an active scan must have run);
 - the `sql` result is `fail` (when the SQL check exists);
+- the `sast` or `sca` result is `fail` (spec 003 FR-018; missing adds no reason);
 - any open issue carries the label `qa:fuzz-triage` (an untriaged fuzz crash).
 
 The issue count comes from the GitHub REST API with the job's read-only token
@@ -65,8 +66,9 @@ def main(argv=None) -> int:
     dast = status_of(d, "dast")
     if dast in (None, "fail"):
         reasons.append("dast " + (dast or "missing"))
-    if status_of(d, "sql") == "fail":
-        reasons.append("sql fail")
+    for m in ("sql", "sast", "sca"):
+        if status_of(d, m) == "fail":
+            reasons.append(f"{m} fail")
     try:
         triage = open_triage_issues()
     except (urllib.error.URLError, ValueError, OSError):

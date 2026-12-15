@@ -17,6 +17,8 @@ tasks:
       - task: qa:formal
       - task: qa:sql
       - task: qa:config
+      - task: qa:sast
+      - task: qa:sca
       - task: qa:sum
       - task: qa:report
 
@@ -54,6 +56,16 @@ tasks:
     desc: Configuration home check (ruff TID251 and doc parity)
     cmds:
       - sh scripts/quality/config.sh {{.CLI_ARGS}}
+
+  qa:sast:
+    desc: Source code security scan (Bandit + project Semgrep rules, offline)
+    cmds:
+      - sh scripts/quality/sast.sh {{.CLI_ARGS}}
+
+  qa:sca:
+    desc: Known vulnerabilities in product dependencies (QA_SCA_IMAGE=1 adds the image)
+    cmds:
+      - sh scripts/quality/sca.sh {{.CLI_ARGS}}
 
   qa:fuzz:
     desc: Time-boxed fuzzing (long)
