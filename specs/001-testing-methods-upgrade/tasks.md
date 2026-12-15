@@ -522,18 +522,18 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Purpose**: Documentation, the OWASP map, repository settings and final validation.
 
-- [ ] T079 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
+- [X] T079 Create `docs/QUALITY.md` (FR-029). For each method: what it answers, how to run it (`task` and the script), how to read the summary and the artifact, and how to handle a finding. Also include:
   - the OWASP Top 10:2025 and API Top 10:2023 map from research R14 (FR-048);
   - fix-time targets (critical 7 d, high 30 d, medium 90 d) and triage within 7 days (FR-031);
   - secret setup and rotation for `QA_CORPUS_KEY` and `QA_ADVISORY_TOKEN` (FR-037, FR-038);
   - retention (FR-042);
   - the release checklist (`qa / gate` green before announcing);
   - the soft-block gap and its exit condition D1.
-- [ ] T080 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
+- [X] T080 [P] Write `specs/001-testing-methods-upgrade/checklists/settings.md`, the maintainer steps for D2. Org owners create:
   - the ruleset requiring `qa / cov-py`, `qa / cov-web`, `qa / prop`, `qa / formal`, `qa / sql` (FR-053, FR-064) and code-owner review (FR-032);
   - the secrets `QA_CORPUS_KEY` (`openssl rand -base64 32`) and `QA_ADVISORY_TOKEN` (fine-grained, this repository only, *Repository security advisories: write*, ≤ 90 days);
   - the labels `qa:fuzz-triage` and `qa:mutation`.
-- [ ] T081 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
+- [X] T081 Run the scope guard from quickstart §0 and confirm empty output (SC-009). Also confirm that no existing file appears in `git diff --name-status main...HEAD` with status other than `A`, apart from `specs/`. Then check three rules that hold by design:
   - FR-003: build the image and confirm that no path under `scripts/quality/`, `tests/` or `Taskfile.yml` is in it, and that `pip list` inside it shows none of the QA packages;
   - FR-030: run `scripts/check-doc-counts.sh` and confirm it passes with the new `tests/prop/` suites in place;
   - FR-041: grep `.github/workflows/qa*.yml` and `scripts/quality/` for outbound hosts. Only `github.com`, `api.github.com`, `ghcr.io`, the pinned download hosts for pins (PyPI, npm, the `tla2tools` release) and the internal `qa-dast` network may appear.

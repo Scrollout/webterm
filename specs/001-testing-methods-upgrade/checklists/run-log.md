@@ -211,3 +211,15 @@ Semgrep 1.189.0, sqlglot 30.40.0, ruff 0.17.7.
 - `confgate.py --self-test`: outside, alias and undoc → exit 1; clean → exit 0. The install-script text is not reported.
 - First PR against `main` (`GITHUB_BASE_REF=main`): every new fixture falls back to the PR copy with a warning; all gates pass.
 
+
+## T081: scope guard and design rules (2026-12-15)
+
+Base: `aa9db21` (main before PR #9). Head: `1f4d98a` (main after PR #12), plus the Polish files.
+
+- **Scope guard (SC-009), quickstart §0:** empty output. No product path changed in PR #9 to #12.
+- **Changed files that are not new, outside `specs/`:** 2 Spec Kit governance files only.
+  - `.specify/memory/constitution.md`: amendment v1.1.0, a prerequisite in the quickstart.
+  - `.specify/extensions/git/git-config.yml`: the auto-commit hook setting.
+- **FR-003:** built the image from this tree. No path under `scripts/quality/`, `tests/prop/`, `tests/formal/` or `tests/fixtures/quality/`, and no `Taskfile.yml`, is in it. `pip list` in the image shows none of semgrep, sqlglot, ruff, hypothesis, cosmic-ray, schemathesis or coverage. `.dockerignore` already drops `tests` and `docs`.
+- **FR-030:** `scripts/check-doc-counts.sh` passes (180 suites in `CONTRIBUTING.md`, 234 e2e checks in `README.md`). The count comes from `CI_TESTS` in `scripts/run-tests.sh`, which this feature does not change. The `tests/prop/` suites run through `prop.sh`.
+- **FR-041:** outbound hosts in `.github/workflows/qa*.yml` and `scripts/quality/`: `github.com`, `api.github.com`, the ZAP image on `ghcr.io` (by digest), and `http://app` on the internal `qa-dast` network. `example.com`, `ci.invalid` and `evil.invalid` appear only as planted test data in self-tests. Package downloads go to PyPI and npm through pinned, hashed requirements.
