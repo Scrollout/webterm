@@ -37,17 +37,17 @@ description: "Tasks for SAST and SCA testing methods"
 ### Tests
 
 - [ ] T005 [P] [US1] Create `tests/fixtures/quality/sast-plants/` with one positive and one negative file per class of FR-003 (injection, path, deserialisation, crypto, secret, subprocess, xss) and per project rule; add `expected.json` with rule, file and line per positive.
-- [ ] T006 [US1] Add `--self-test` to `scripts/quality/sastgate.py`: scan the plants, compare with `expected.json`, check the R2 severity mapping, a planted base-branch-only baseline entry (SC-006), a stale entry (FR-007) and an overdue entry; exit 1 on any miss.
+- [ ] T006 [US1] Add `--self-test` to `scripts/quality/sastgate.py`: scan the plants by running the scanners with `QA_SAST_ROOT=tests/fixtures/quality/sast-plants` (layout `gateway/app/`, `agent/`, `frontend/src/` inside), compare with `expected.json`, check the R2 severity mapping, a planted base-branch-only baseline entry (SC-006), a stale entry (FR-007) and an overdue entry; exit 1 on any miss.
 
 ### Implementation
 
 - [ ] T007 [P] [US1] Write `scripts/quality/semgrep/security.yml`: the ~12 rules of research R3, including the 2 frontend rules for secret-like literals and `Math.random` used for tokens or ids (FR-003), each with `message` (explanation) and `metadata.fix`, `metadata.class`, `metadata.severity`.
-- [ ] T008 [P] [US1] Create `tests/fixtures/quality/sast-config.json` per data-model.md "SAST config": exclude B101 and B110 with reasons; `fix` and `class` for each Bandit test id that fired on `main` (research R1) and for the FR-003 tests.
+- [ ] T008 [P] [US1] Create `tests/fixtures/quality/sast-config.json` per data-model.md "SAST config": exclude B101 and B110 with reasons; `exclude_paths` `frontend/src/**/*.test.ts`, `frontend/src/**/*.test.tsx` and `frontend/src/**/__tests__/**` with reason "tests are outside FR-002"; `fix` and `class` for each Bandit test id that fired on `main` (research R1) and for the FR-003 tests.
 - [ ] T009 [US1] Write `scripts/quality/sastgate.py`: read Bandit and Semgrep JSON; map severity (research R2); build data-model.md `SAST finding.key` (research R4); read `sast-baseline.json` and `sast-config.json` through `basefile.py`; classify new/baselined/stale/overdue; write result `sast` with data-model.md Results metrics; write `.qa/sast/report.json` per `contracts/sast-report.schema.json` (no line, no snippet).
 - [ ] T010 [US1] Write `scripts/quality/sast_html.py`: full local HTML (`.qa/sast/sast-report.html`) with file, line, snippet, rule, severity, explanation, fix, new/baselined; exit 0 without writing when `GITHUB_ACTIONS=true` (FR-016).
-- [ ] T011 [US1] Write `scripts/quality/sast.sh`: run Bandit (`-r gateway/app agent/ptyd.py -f json`, excluded tests from config) and Semgrep (`--metrics=off --config scripts/quality/semgrep/security.yml gateway/app agent frontend/src --json`) into `.qa/sast/`; run `sastgate.py`, then `sast_html.py`; console shows counts only in CI. Exit 0 pass/warn, 1 fail, 2 tool missing.
+- [ ] T011 [US1] Write `scripts/quality/sast.sh`: run Bandit (`-r gateway/app agent/ptyd.py -f json`, excluded tests from config) and Semgrep (`--metrics=off --config scripts/quality/semgrep/security.yml gateway/app agent frontend/src --json`) into `.qa/sast/`, passing `exclude_paths` from `sast-config.json` to both tools (Bandit `-x`, Semgrep `--exclude`); run `sastgate.py`, then `sast_html.py`; console shows counts only in CI. Accept `QA_SAST_ROOT` (default: repository root): the scanned paths are taken relative to it, so tests can point the scan at planted files without touching product code. Exit 0 pass/warn, 1 fail, 2 tool missing.
 - [ ] T012 [US1] Generate the first `tests/fixtures/quality/sast-baseline.json` from `main` (FR-006a): every finding, reason `pre-existing, not yet triaged`, reviewer `mariusgologan`, added today, review_by +90 days. Add `sastgate.py --write-baseline` for this.
-- [ ] T013 [US1] Write `scripts/quality/sast_check.py`: run `sast.sh` with `GITHUB_ACTIONS=true` on a planted finding, then fail if any file in `.qa/sast/`, the result file or stdout holds its line number or snippet (SC-008).
+- [ ] T013 [US1] Write `scripts/quality/sast_check.py`: copy one plant into a temp root, run `sast.sh` with `GITHUB_ACTIONS=true QA_SAST_ROOT=<temp>`, then fail if any file in `.qa/sast/`, the result file or stdout holds its line number or snippet (SC-008).
 - [ ] T014 [US1] Add job `sast` to `.github/workflows/qa.yml`: on PR and main, no secrets, `contents: read`, timeout 10; install QA pins; run self-test, `sast.sh`, leak check; upload `qa-result-sast` and `sast` (report.json only).
 
 **Checkpoint**: `task qa:sast` passes or warns on `main`; planted findings fail; CI output holds no lines.
@@ -67,11 +67,11 @@ description: "Tasks for SAST and SCA testing methods"
 
 ### Implementation
 
-- [ ] T017 [P] [US2] Create `tests/fixtures/quality/sca-suppressions.json` (`[]`) and reuse the checks of `deps_report.suppressions()` (spec 002 FR-020), extended to ecosystems `npm` and `image`.
+- [ ] T017 [P] [US2] Create `tests/fixtures/quality/sca-suppressions.json` (`[]`). Refactor `deps_report.suppressions()` so the allowed ecosystems and id patterns are parameters (spec 002 behaviour unchanged); SCA calls it with ecosystems `pip`, `npm`, `image` and ids CVE, GHSA, PYSEC plus distribution ids (`DSA-`, `DLA-`, `USN-`, `ALAS-`, `RHSA-`).
 - [ ] T018 [US2] Write `scripts/quality/scagate.py`: parse the three scan outputs into data-model.md `SCA finding`; fetch severity from OSV for pip ids (research R5, cache per run, fail-safe `unknown`); apply suppressions through `basefile.py`; write result `sca` with data-model.md Results metrics; write `.qa/sca/report.json` per `contracts/sca-report.schema.json` and `.qa/sca/sca-report.html` (plain).
-- [ ] T019 [US2] Write `scripts/quality/sca.sh`: `pip-audit --no-deps -r gateway/requirements.lock --format json`; `npm audit --omit=dev --json` in `frontend/`; if `QA_SCA_IMAGE=1` or an `image-id.txt` exists, Trivy (digest from `qa-weekly.yml`) on that image; mark each scan ok/not_measured/not_run; run `scagate.py`.
-- [ ] T020 [US2] Add job `sca` to `.github/workflows/qa.yml` (PR and main, lock files, no secrets, timeout 10); upload `qa-result-sca` and a separate artifact `sca-report` (`.qa/sca/report.json`, `.qa/sca/sca-report.html`; 30 days). Do not reuse the name `security-scan`: the `dast` job uploads it.
-- [ ] T021 [US2] Add the image scan step to the `dast` job in `.github/workflows/qa.yml` on main and tags (reuse the built image), and to `.github/workflows/qa-weekly.yml`; the image scan writes into `.qa/sca/` of that job and uploads `sca-image-report`; switch the weekly pip-audit install to the hashed QA pins.
+- [ ] T019 [US2] Write `scripts/quality/sca.sh`: `pip-audit --no-deps -r gateway/requirements.lock --format json`; `npm audit --omit=dev --json` in `frontend/`; if `QA_SCA_IMAGE=1`, build the product image from this checkout (`docker build`, same command as `dast.sh`) and scan it with Trivy (digest from `qa-weekly.yml`, `--scanners vuln --format json`); mark each scan ok/not_measured/not_run; run `scagate.py` once over all outputs, so image findings are in the one `sca` result (FR-009, FR-011).
+- [ ] T020 [US2] Add job `sca` to `.github/workflows/qa.yml`: on PR and main, no secrets, timeout 15; set `QA_SCA_IMAGE=1` on `main` and `v*` tags only (FR-015); upload `qa-result-sca` and a separate artifact `sca-report` (`.qa/sca/report.json`, `.qa/sca/sca-report.html`; 30 days). Do not reuse the name `security-scan`: the `dast` job uploads it.
+- [ ] T021 [US2] Add job `sca` to `.github/workflows/qa-weekly.yml` with `QA_SCA_IMAGE=1` (same steps as T020); switch the weekly pip-audit install to the hashed QA pins. The `dast` job does not scan the image.
 
 **Checkpoint**: `task qa:sca` lists advisories; planted cases give the right status.
 
@@ -91,10 +91,10 @@ description: "Tasks for SAST and SCA testing methods"
 
 ## Phase 6: Polish
 
-- [ ] T028 [P] Amend `.specify/memory/constitution.md` to 3.0.1 (PATCH, wording): reword the last bullet of Principle IV so it names `task qa:sca` and the release gate instead of "no CI job enforces it"; add a Sync Impact Report.
 - [ ] T025 [P] Document both methods in `docs/QUALITY.md` ("The methods") and `scripts/quality/README.md`.
 - [ ] T026 Run quickstart §1–§6 locally; record results in `specs/003-sast-sca/checklists/run-log.md` (times for SC-003, plant results, scope check).
 - [ ] T027 Lint: ruff F, shellcheck, actionlint on changed files.
+- [ ] T028 [P] Amend `.specify/memory/constitution.md` to 3.0.1 (PATCH, wording): reword the last bullet of Principle IV so it names `task qa:sca` and the release gate instead of "no CI job enforces it"; add a Sync Impact Report.
 
 **Note (analyze D1)**: `security-scan.yml` and the release pip-audit in `docker-publish.yml` repeat part of SCA. They stay (spec Assumptions). After SCA has run green on `main`, retiring `security-scan.yml` saves runner time; that is a separate change.
 
@@ -104,7 +104,7 @@ description: "Tasks for SAST and SCA testing methods"
 
 - Phase 1 → Phase 2 → US1, US2 (independent of each other) → US3 → Polish.
 - T009 before T010–T013; T012 after T011 works on `main`.
-- T018 before T019–T021.
+- T018 before T019–T021. T021 reuses T019 and T020.
 
 ## Parallel examples
 

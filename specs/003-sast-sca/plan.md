@@ -8,7 +8,7 @@
 Add two QA methods that work like DAST (spec 001) and feed the report (spec 002).
 
 - **`qa:sast`**: Bandit on the Python code, about 10 project Semgrep rules on the frontend and project patterns. Gate on new findings against a base-branch baseline. Full HTML with lines locally; counts per rule and file only in CI.
-- **`qa:sca`**: pip-audit on `gateway/requirements.lock`, `npm audit --omit=dev` on the frontend, Trivy on the built image (main, tags, weekly). Gate on critical/high with a fix. Plain HTML report in the `security-scan` artifact.
+- **`qa:sca`**: pip-audit on `gateway/requirements.lock`, `npm audit --omit=dev` on the frontend, Trivy on the product image that the `sca` job builds (main, tags, weekly). Gate on critical/high with a fix. Plain HTML report in the `security-scan` artifact.
 
 Both write a result (`sast`, `sca`), get a section in the QA report and rows in the findings report, and join the release gate.
 
@@ -80,8 +80,8 @@ tests/fixtures/quality/
 ├── sca-suppressions.json   # [] at start
 └── sast-plants/            # planted positives and negatives per rule and class (SC-001)
 .github/workflows/
-├── qa.yml                  # jobs sast, sca (lock files; artifact sca-report) on PR and main; image scan step in dast job on main/tags; report and sum jobs need both; gate needs dast, sast, sca
-└── qa-weekly.yml           # sca with image scan (artifact sca-image-report); pip-audit from hashed pins
+├── qa.yml                  # jobs sast, sca (lock files; artifact sca-report) on PR and main; sca job builds and scans the image on main/tags; report and sum jobs need both; gate needs dast, sast, sca
+└── qa-weekly.yml           # sca job with image scan; pip-audit from hashed pins
 Taskfile.yml                # qa:sast, qa:sca; both in `qa`
 docs/QUALITY.md             # two method entries
 ```

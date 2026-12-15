@@ -46,7 +46,8 @@ Bandit gives severity and confidence, each low/medium/high. Gate severity (FR-00
 
 ## R6 Image SCA
 
-- **Decision:** Trivy, the digest already pinned in `qa-weekly.yml` and `security-scan.yml` (`aquasec/trivy@sha256:7cced7…`). Scan the image that `dast.sh` already builds in the DAST job (`image-id.txt`), on `main`, tags and the weekly run (FR-009, FR-015). No second build.
+- **Decision:** Trivy, the digest already pinned in `qa-weekly.yml` and `security-scan.yml` (`aquasec/trivy@sha256:7cced7…`). On `main`, tags and the weekly run, the `sca` job builds the product image itself and scans it (FR-009, FR-015), so image findings are part of the one `sca` result and the release gate sees them (FR-011, FR-018).
+- **Rejected:** scanning the image the DAST job builds. Images do not move between jobs, so that scan would produce a second result the gate never reads (analyze G2). The extra build costs a few runner minutes on `main` only.
 - Output: `trivy image --format json --scanners vuln`. OS and language packages.
 
 ## R7 Gate rules and suppressions
