@@ -169,9 +169,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/quality/advisory.py --audit-closed --days 8
 
+  mut:
+    name: Mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Manual runs only on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run qa-weekly manually only on refs/heads/main (FR-036)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # why: ubuntu-latest's python3 is not 3.12; the QA pins (hashes) and the product image are 3.12.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Gateway, test and QA dependencies (Python 3.12)
+        run: |
+          python3 -m pip install --quiet -r gateway/requirements.txt -r gateway/requirements-dev.txt
+          python3 -m pip install --quiet --require-hashes -r scripts/quality/requirements.txt
+      - name: Mutate the security modules in a temporary worktree
+        env:
+          QA_PY: python3
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/quality/mut.sh
+      - name: Mutation report (diffs stay here, never in issues)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mut
+          path: .qa/mut/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-result-mut
+          path: .qa/qa-result-mut.json
+          if-no-files-found: ignore
+
   sum:
     name: Summary
-    needs: [deps, fuzz, triage-audit]
+    needs: [deps, fuzz, triage-audit, mut]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: always()

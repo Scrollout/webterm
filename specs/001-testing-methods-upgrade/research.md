@@ -127,6 +127,11 @@ User input for this plan:
   - Equivalent mutants: `tests/fixtures/quality/mutation-equivalents.json`, keyed by file, operator and a hash of the mutated source line, so line moves don't reopen them (FR-022).
   - A score below the per-module baseline opens or updates one public issue per module, with label `qa:mutation` (FR-020). The issue lists file, line and operator, with no diff.
   - The worktree is removed in a `trap` on exit, even on failure. Runs use a fresh temporary data directory (FR-047).
+  - **Parallel shards** (added 2026-12-15, measured): `authz.py` has 2212 mutants at about 40 s each, so one sequential session covers about 30% of a slice in 210 min.
+    `mut.sh` runs `QA_MUT_WORKERS` independent Cosmic Ray sessions (default: CPU count, at most 4), each in its own worktree with the `local` distributor.
+    Each session takes a disjoint shard of the slice: a stable hash of operator, source line and occurrence, modulo the worker count.
+    The mapped suites run in-process through ASGI and open no port, so shards don't collide. Each test run has its own data directory.
+- **Rejected for parallelism**: Cosmic Ray's `http` distributor. Its `http-worker` binds every interface with no authentication and runs any `test_command` it receives. That is remote code execution on the local network.
 - **Rationale**: mutmut 3 and mutpy need pytest or are unmaintained. Cosmic Ray runs any command, which matches plain scripts.
 - **Alternatives considered**: mutmut 2 (old, Python version limits); writing our own mutator (unjustified).
 

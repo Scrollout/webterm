@@ -144,4 +144,22 @@ Baseline entries (`tests/fixtures/quality/api-contract-baseline.json`) each name
 
 **`gate.py`**: the release gate on `v*` tags. Fails on a failed or missing `dast` result, a failed `sql` result, or any open `qa:fuzz-triage` issue.
 
-The scripts for the later stories (`formal.sh`, `sql.sh`, `config.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
+### Mutation testing (User Story 4)
+
+**`mut.sh [module ...]`**: `qa:mut`. Mutates the modules in `mut-modules.json` with Cosmic Ray (default: all four).
+All work happens in a `git worktree` of HEAD under `$RUNNER_TEMP` (or a temp dir). A trap removes it on every exit, so `git status` stays clean. Commit first: uncommitted changes are not mutated.
+Per module: the mapped suites must pass unmutated, then `init`, `mutgate.py prep`, `exec` inside the module's time budget and `mutgate.py dump`.
+Each mutant runs the suites fastest first, each with a fresh `WEBTERM_DATA_DIR` and a 30 s timeout (`QA_MUT_SUITE_TIMEOUT`). The first failing suite kills the mutant; a hang counts as killed.
+`QA_MUT_WORKERS` parallel sessions (default: CPU count, at most 4), each in its own worktree, take disjoint shards of the week's slice. The Cosmic Ray `http` distributor is not used: its worker is unauthenticated and binds every interface.
+Local sample: `QA_MUT_WORKERS=8 QA_MUT_MINUTES=20 sh scripts/quality/mut.sh gateway/app/authz.py`. Mutants past the cap count as "not reached". A stop signal ends every session and exits 143.
+
+**`mut-modules.json`**: module → suites, extra property suites (`props`), minutes and `slices`.
+A large module is split into stable slices (hash of operator, source line and occurrence). Week W runs slice W mod N, so `authz.py` (2212 mutants) is fully covered every 2 weeks.
+
+**`mutgate.py prep|dump|gate`**: `prep` skips known equivalents and other slices; `dump` writes `.qa/mut/<module>.jsonl` with the diff of each mutant.
+`gate` computes `score = killed / (killed + survived)` and the SC-006 score without deferred survivors, and compares with `mutation-baseline.json` (base branch).
+Result `mut` is `warn` on a drop, a module not run or no baseline; never `fail` (FR-027). With `GH_TOKEN` and a drop it opens or updates one `qa:mutation` issue per module: file, line and operator only. The diffs stay in the `mut` artifact (14 days).
+
+**`mutation-equivalents.json`**: `{file, operator, line_sha, occurrence, reason}`. `line_sha` is the SHA-256 of the stripped source line, so line moves keep the entry.
+
+The scripts for the later stories (`formal.sh`, `sql.sh`, `config.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
