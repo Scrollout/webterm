@@ -27,6 +27,7 @@ This feature adds two methods that work like DAST: one command, one gate, one re
 - Q: Dependabot lists 31 alerts but SCA shows none on a PR. Should SCA cover the frontend build tools? → A: Yes, as a separate warn-only "build tool" scan (FR-009a); shipped packages keep the fail rule. The 6 QA-tool alerts stay with the weekly `deps` check.
 - Q: PRs scan no image. Can SCA use the published upstream image when this repository has none? → A: Yes (FR-009b): Trivy scans `ghcr.io/sm26449/webterm:latest` when no image is built; warn only, since it is not this commit.
 - Q: Should CI show one aggregate summary with test coverage? → A: Yes (FR-021a): a "Quality at a glance" block in the run summary with check counts, coverage, test strength and open problems by source and priority; numbers and fixed labels only.
+- Q: Should the baselines keep the pre-existing findings? → A: No (2026-12-15, after merge): the SAST, SQL, config and API contract baselines are emptied, so every existing finding fails until it is fixed or re-added with a reviewed reason. FR-006a described the first baseline only. The coverage baseline is reset to the current CI figures.
 
 ## User Scenarios & Testing *(mandatory)*
 
