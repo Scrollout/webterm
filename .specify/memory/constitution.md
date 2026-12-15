@@ -1,4 +1,10 @@
 <!--
+Sync Impact Report (3.0.0 → 3.0.1, 2026-12-15)
+- Principle IV, last bullet: reworded. "No CI job enforces it" is no longer true: spec 003 adds
+  `task qa:sca` and makes the release gate fail on a critical or high advisory with a fix.
+  (PATCH: wording only; the MUST is unchanged.)
+- Templates and guidance: no change needed.
+
 Sync Impact Report (2.0.0 → 3.0.0, 2026-12-15)
 - Removed from Principle I: "Security issues are reported privately per SECURITY.md, never in a
   public issue or PR." (MAJOR: a principle rule is removed.)
@@ -60,7 +66,8 @@ Rules that contributors have broken before live in `docs/design/INVARIANTS.md` a
 - A new dependency MUST be justified in a comment beside its pin (what it replaces, why the
   standard library is not enough). Prefer the standard library.
 - Known-vulnerable shipped dependencies MUST be fixed, or carry a written exception, before a
-  release. The maintainer runs pip-audit and npm audit before tagging; no CI job enforces it.
+  release. `task qa:sca` checks the shipped lock files on every change and the product image on
+  `main`, tags and weekly; the release gate fails on a critical or high advisory with a fix.
 
 ### V. The Agent Is a Separate, Signed Product
 
@@ -219,4 +226,4 @@ artifact with no home listed here MUST get one by amendment before the first suc
   outside its home is a blocking review comment.
 - The constitution is reviewed at least once per MAJOR gateway release.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-15
+**Version**: 3.0.1 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-15

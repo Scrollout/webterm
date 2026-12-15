@@ -1,0 +1,22 @@
+{
+ "v": 1,
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "method": "sca",
+ "status": "fail",
+ "headline": "0 critical \u00b7 1 high \u00b7 2 open \u00b7 image not scanned",
+ "metrics": {
+  "critical": 0,
+  "high": 1,
+  "medium": 1,
+  "low": 0,
+  "unknown": 0,
+  "suppressed": 1,
+  "expired": 0,
+  "not_measured": 0,
+  "image_scanned": 0
+ },
+ "artifact": "sca-report"
+}

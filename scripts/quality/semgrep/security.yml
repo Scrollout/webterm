@@ -189,7 +189,7 @@ rules:
     metadata:
       class: subprocess
       severity: high
-      fix: Pass an argument list without shell=True; quote with shlex.quote only where a shell is unavoidable.
+      fix: Pass an argument list and drop the shell option; quote with shlex.quote only where a shell is unavoidable.
       # Semgrep matches paths.include against target-relative paths, so sastgate.py applies this.
       only_under: agent/
     pattern-either:

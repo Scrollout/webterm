@@ -83,18 +83,18 @@ description: "Tasks for SAST and SCA testing methods"
 
 **Independent test**: quickstart §5.
 
-- [ ] T022 [US3] Add `sec_sast` (table "Findings by rule and file": rule, class, severity, file, new, baselined) and `sec_sca` (table "Vulnerable packages": severity, ecosystem, package, version, advisory, fixed in, suppressed) to `scripts/quality/report.py`; in `.github/workflows/qa.yml`, add `sast` and `sca` to `needs` of the `report` and `sum` jobs, and download `sast` and `sca-report` into `.qa/sast/` and `.qa/sca/` in the `report` job. *`sast` and `sca` are already in `needs` of `report` and `sum` (T014, T020); T022 adds the downloads.*
-- [ ] T023 [US3] Add findings rows from both methods to `build_findings` in `scripts/quality/report.py` per data-model.md "Findings report rows" (`C-nn`, `S-nn`), after the reviewed fixture rows. Widen the ID rule in `build_findings` from `^[FGD]-\d{2}$` to `^[FGDCS]-\d{2}$`, and number generated rows in a stable order (severity, then rule, then file).
-- [ ] T024 [US3] Extend `tests/fixtures/quality/report-selftest/` and `report_check.py` with `sast` and `sca` detail files and leak plants; run `report.py --self-test` and `report_check.py`: exit 0.
+- [X] T022 [US3] Add `sec_sast` (table "Findings by rule and file": rule, class, severity, file, new, baselined) and `sec_sca` (table "Vulnerable packages": severity, ecosystem, package, version, advisory, fixed in, suppressed) to `scripts/quality/report.py`; in `.github/workflows/qa.yml`, add `sast` and `sca` to `needs` of the `report` and `sum` jobs, and download `sast` and `sca-report` into `.qa/sast/` and `.qa/sca/` in the `report` job. *`sast` and `sca` are already in `needs` of `report` and `sum` (T014, T020); T022 adds the downloads.*
+- [X] T023 [US3] Add findings rows from both methods to `build_findings` in `scripts/quality/report.py` per data-model.md "Findings report rows" (`C-nn`, `S-nn`), after the reviewed fixture rows. Widen the ID rule in `build_findings` from `^[FGD]-\d{2}$` to `^[FGDCS]-\d{2}$`, and number generated rows in a stable order (severity, then rule, then file).
+- [X] T024 [US3] Extend `tests/fixtures/quality/report-selftest/` and `report_check.py` with `sast` and `sca` detail files and leak plants; run `report.py --self-test` and `report_check.py`: exit 0.
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T025 [P] Document both methods in `docs/QUALITY.md` ("The methods") and `scripts/quality/README.md`.
-- [ ] T026 Run quickstart §1–§6 locally; record results in `specs/003-sast-sca/checklists/run-log.md` (times for SC-003, plant results, scope check). Record the image build and scan time of `QA_SCA_IMAGE=1`; if it is above 10 minutes, raise the `sca` job timeout in T020 and T021 to build time + 5 minutes.
-- [ ] T027 Lint: ruff F, shellcheck, actionlint on changed files.
-- [ ] T028 [P] Amend `.specify/memory/constitution.md` to 3.0.1 (PATCH, wording): reword the last bullet of Principle IV so it names `task qa:sca` and the release gate instead of "no CI job enforces it"; add a Sync Impact Report.
+- [X] T025 [P] Document both methods in `docs/QUALITY.md` ("The methods") and `scripts/quality/README.md`.
+- [X] T026 Run quickstart §1–§6 locally; record results in `specs/003-sast-sca/checklists/run-log.md` (times for SC-003, plant results, scope check). Record the image build and scan time of `QA_SCA_IMAGE=1`; if it is above 10 minutes, raise the `sca` job timeout in T020 and T021 to build time + 5 minutes.
+- [X] T027 Lint: ruff F, shellcheck, actionlint on changed files.
+- [X] T028 [P] Amend `.specify/memory/constitution.md` to 3.0.1 (PATCH, wording): reword the last bullet of Principle IV so it names `task qa:sca` and the release gate instead of "no CI job enforces it"; add a Sync Impact Report.
 
 **Note (analyze D1)**: `security-scan.yml` and the release pip-audit in `docker-publish.yml` repeat part of SCA. They stay (spec Assumptions). After SCA has run green on `main`, retiring `security-scan.yml` saves runner time; that is a separate change.
 

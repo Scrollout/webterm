@@ -49,7 +49,7 @@ If `sha256sum -c` fails: stop. Do not install the binary.
 
 ## Files
 
-**`requirements.txt`**: exact pins with hashes for coverage, Hypothesis, Cosmic Ray, Semgrep, sqlglot, Schemathesis and ruff, plus their dependencies.
+**`requirements.txt`**: exact pins with hashes for coverage, Hypothesis, Cosmic Ray, Semgrep, sqlglot, Schemathesis, ruff, Bandit and pip-audit, plus their dependencies.
 A `# why:` line sits above each top-level pin.
 It never enters the image.
 
@@ -247,3 +247,24 @@ Every report opens with a Summary and a "What needs fixing" table (FR-021). Its 
 
 The CI job `report` ("Quality report") runs in `qa` and `qa-weekly` after every method job, also when they fail. It uploads `qa-report` (14 days) and is not a required check. The weekly job also writes the open `qa:fuzz-triage` issue numbers to `.qa/fuzz/triage.json`.
 The job `report-comment` posts or updates one comment, marked `<!-- qa-report -->`, on PRs from this repository. It has `pull-requests: write` only and checks out no code.
+
+### SAST and SCA (spec 003)
+
+**`sast.sh`**: `qa:sast`. Checks the pinned Bandit and Semgrep, runs `sastgate.py --scan`, then `sast_html.py`.
+`QA_SAST_ROOT=<dir>` scans another tree with the same layout (`gateway/app`, `agent`, `frontend/src`), e.g. the plants.
+Exit 0 pass/warn, 1 new high/medium, 2 tool missing or bad baseline.
+
+**`sastgate.py --scan | --write-baseline | --self-test`**: runs both scanners in a private temp folder, maps severity (Bandit severity × confidence, research R2), keys each finding as `tool:rule:file:sha12:occurrence` and applies `sast-config.json` and `sast-baseline.json` from the base branch.
+Writes result `sast` and `.qa/sast/report.json` (counts per rule and file). Locally only, also `.qa/sast/findings.json` (lines and code).
+`--write-baseline` writes every current finding as "pre-existing, not yet triaged", review in 90 days.
+`--self-test` scans `tests/fixtures/quality/sast-plants/` (copied to a temp root: Semgrep skips folders named `tests`).
+
+**`sast_html.py`**: `.qa/sast/sast-report.html` from `findings.json`. Writes nothing when `GITHUB_ACTIONS=true`.
+
+**`sast_check.py`**: CI leak check. Plants a finding at line 4242 with a canary word, runs `sast.sh` in CI mode and fails if any output holds the line number or the canary.
+
+**`semgrep/security.yml`**: the 12 project rules. Each has `metadata.class`, `metadata.severity` and `metadata.fix`. `metadata.only_under` limits a rule to a folder (the gate applies it).
+
+**`sca.sh`**: `qa:sca`. pip-audit (`--no-deps`) on `gateway/requirements.lock`, `npm audit --omit=dev` in `frontend/`, and with `QA_SCA_IMAGE=1` a `docker build` of the checkout scanned by the pinned Trivy (from a saved image file). Raw outputs go to `.qa/sca/scan/`.
+
+**`scagate.py --scan-dir DIR | --self-test`**: parses the three outputs, looks up pip severities in OSV (one query per id; unreachable means `unknown`, counted as high when a fix exists), applies `sca-suppressions.json` from the base branch (the `deps_report.suppressions()` checks, with ecosystems `pip`, `npm`, `image`), and writes result `sca`, `.qa/sca/report.json` and `.qa/sca/sca-report.html`.

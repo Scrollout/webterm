@@ -1,0 +1,22 @@
+{
+ "v": 1,
+ "baseline": null,
+ "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "run": "urn:qa:local",
+ "seconds": 1.0,
+ "method": "sast",
+ "status": "fail",
+ "headline": "1 new (1 high, 0 medium) \u00b7 2 known",
+ "metrics": {
+  "new_high": 1,
+  "new_medium": 0,
+  "new_low": 0,
+  "baselined": 2,
+  "stale": 1,
+  "overdue": 0,
+  "files": 2,
+  "rules": 2,
+  "scan_errors": 0
+ },
+ "artifact": "sast"
+}
