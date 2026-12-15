@@ -289,48 +289,48 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
 
 **Independent Test**: quickstart §3. Two `task qa:prop` runs on the same commit are identical, and a planted false property shows only `crash found, triage pending` in CI.
 
-- [ ] T036 [P] [US3] Create `tests/prop/_profiles.py`:
+- [X] T036 [P] [US3] Create `tests/prop/_profiles.py`:
   - register the Hypothesis profiles from `data-model.md` Property target.Profiles: `ci` (`derandomize=True`, `max_examples=500`, `deadline=None`, `database=None`) and `fuzz` (random seed, `max_examples` very large, deadline off, `DirectoryBasedExampleDatabase(.qa/fuzz/db)`), selected by `QA_PROFILE`;
   - provide `run_all(globals())`, which calls every `prop_*` function. Suites are plain scripts run as `python tests/prop/x_prop.py`;
   - provide the allowed-outcome helper from FR-017: accept, or refuse with the handler's documented error type or refusal value; anything else is re-raised as a crash.
-- [ ] T037 [P] [US3] Create `tests/prop/paths_prop.py`, with properties on `fscopy.check_path` and `fserrors.show_path`:
+- [X] T037 [P] [US3] Create `tests/prop/paths_prop.py`, with properties on `fscopy.check_path` and `fserrors.show_path`:
   - accepted paths never resolve outside their root;
   - `..` and NUL variants are refused;
   - `show_path` never raises on any bytes-decoded string (FR-014, research R4).
-- [ ] T038 [P] [US3] Create `tests/prop/netnames_prop.py`, with properties on `netnames.valid_host`, `parse_ip`, `classify_ip` and `target_refused`:
+- [X] T038 [P] [US3] Create `tests/prop/netnames_prop.py`, with properties on `netnames.valid_host`, `parse_ip`, `classify_ip` and `target_refused`:
   - loopback, link-local, metadata and IPv4-mapped or embedded forms of blocked ranges are always refused (SSRF);
   - `parse_ip` round-trips canonical forms (FR-014).
-- [ ] T039 [P] [US3] Create `tests/prop/agent_frames_prop.py`:
+- [X] T039 [P] [US3] Create `tests/prop/agent_frames_prop.py`:
   - import `agent/ptyd.py` read-only, as the existing agent suites do;
   - find its existing message and frame parse functions, and record the chosen entry points in the module docstring;
   - properties: no unhandled exception on arbitrary bytes; encode then decode round-trips, where an encoder exists;
   - if no parse function is reachable, add an entry to `tests/fixtures/quality/deferred-targets.json` instead (FR-001).
-- [ ] T040 [P] [US3] Create `tests/prop/mqtt_prop.py`, with properties on `mqtthold.valid_mqtt_id` and `mqttlink.validate_username`, `validate_prefix` and `validate_ca`:
+- [X] T040 [P] [US3] Create `tests/prop/mqtt_prop.py`, with properties on `mqtthold.valid_mqtt_id` and `mqttlink.validate_username`, `validate_prefix` and `validate_ca`:
   - generated documents valid against `docs/design/evershell-mqtt-v1.schema.json` are accepted by the contract fixtures' validator;
   - invalid ones are refused with the documented error (FR-014).
-- [ ] T041 [P] [US3] Create `tests/prop/hosts_csv_prop.py`:
+- [X] T041 [P] [US3] Create `tests/prop/hosts_csv_prop.py`:
   - export side: `api._csv_cell` neutralises every formula prefix (`= + - @ \t \r`);
   - `_csv_port` and `_csv_bool` accept or refuse, and never raise anything else;
   - import side through the in-process ASGI client pattern used by `tests/hosts_csv_test.py`: arbitrary CSV yields 2xx or 4xx, never 5xx (FR-014).
-- [ ] T042 [P] [US3] Create `tests/prop/cmdguard_prop.py`, with properties on the public `cmdguard` matching functions:
+- [X] T042 [P] [US3] Create `tests/prop/cmdguard_prop.py`, with properties on the public `cmdguard` matching functions:
   - a command that matches a deny rule still matches after whitespace, quoting, `\` line continuation or variable-expansion variants that the shell treats as the same command;
   - rule compilation is bounded in time (FR-014).
-- [ ] T043 [P] [US3] Create `tests/prop/osc133_prop.py`, with properties on `osc133.Osc133Scanner.feed`:
+- [X] T043 [P] [US3] Create `tests/prop/osc133_prop.py`, with properties on `osc133.Osc133Scanner.feed`:
   - arbitrary byte streams fed in arbitrary chunk splits give the same `snapshot()` as one whole feed;
   - it never raises (FR-014).
-- [ ] T044 [US3] Create `scripts/quality/prop.sh <ci|fuzz>`:
+- [X] T044 [US3] Create `scripts/quality/prop.sh <ci|fuzz>`:
   - run every `tests/prop/*_prop.py` (the only runner list for these files, constitution III v1.1.0), with `QA_PROFILE` set, a `timeout 420` per suite and a fresh `WEBTERM_DATA_DIR=$(mktemp -d)` (FR-047);
   - fail on any orphan `_prop.py` that is not runnable;
   - count targets and cases;
   - write result `prop` (FR-015, FR-016).
-- [ ] T045 [US3] Add the job `prop` to `.github/workflows/qa.yml`: the same install as `cov-py`, `prop.sh ci`, result upload, no secrets.
-- [ ] T046 [P] [US3] Create `scripts/quality/advisory.py`, used by fuzz reporting only:
+- [X] T045 [US3] Add the job `prop` to `.github/workflows/qa.yml`: the same install as `cov-py`, `prop.sh ci`, result upload, no secrets.
+- [X] T046 [P] [US3] Create `scripts/quality/advisory.py`, used by fuzz reporting only:
   - create a private repository security advisory draft through the REST API with `QA_ADVISORY_TOKEN`, using the fields in `data-model.md` Fuzz crash (`topic`, `property`, `exception`, `input_repr`, `seed`, `commit`, `run_url`);
   - open a public issue with label `qa:fuzz-triage` and the title `fuzz: crash found, triage pending (#<opaque id>)`. The opaque id is a random 8-hex token, recorded only in the advisory (FR-045);
   - the issue body is generic and asks for a reason and an advisory link when closing (FR-044);
   - `--audit-closed`: list `qa:fuzz-triage` issues closed since the last run. Reopen any whose closing comment has no reason line and no `GHSA-` advisory id, with a generic comment that names the missing part. It needs `issues: write` only (FR-044, A09);
   - exit 2 when the token is missing (FR-039).
-- [ ] T047 [US3] Create `scripts/quality/fuzz.sh [--minutes N]`:
+- [X] T047 [US3] Create `scripts/quality/fuzz.sh [--minutes N]`:
   - restore the corpus from `.qa/fuzz/db.sealed` and unseal it with the `qa-corpus` key;
   - run each `tests/prop/*_prop.py` with `QA_PROFILE=fuzz` in a loop until its time box ends (default 30 min, SC-005);
   - capture stdout and stderr to `.qa/fuzz/<topic>.log`, never to the console (FR-043);
@@ -339,7 +339,7 @@ description: "Task list for the testing methods upgrade (coverage, DAST, propert
   - print only `crash found, triage pending` or `no crash` per run;
   - write result `fuzz` (status `fail` on a new crash, FR-027);
   - locally, with no key, keep everything in `.qa/fuzz/` and skip sealing.
-- [ ] T048 [US3] Add the job `fuzz` to `.github/workflows/qa-weekly.yml`:
+- [X] T048 [US3] Add the job `fuzz` to `.github/workflows/qa-weekly.yml`:
   - `actions/cache` (pinned by SHA, with the `# why:` from T011) with key `qa-fuzz-<keyid>-${{ github.run_id }}` and restore prefix `qa-fuzz-<keyid>-`, holding only `.qa/fuzz/db.sealed` (`data-model.md` Fuzz corpus);
   - run steps with `QA_CORPUS_KEY` only;
   - a final `report` step, run only if `crashes.json` is non-empty, with `QA_ADVISORY_TOKEN` and `issues: write`, which calls `advisory.py`;

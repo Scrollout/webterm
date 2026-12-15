@@ -198,6 +198,22 @@ The model fails unless `mc = pass` and `broken = caught`.
 | `reason` | string ≥ 20 chars | Required (FR-062). |
 | `deferred` | string | Required: the `target` of the matching Deferred target entry (Deferred target.method `config`). |
 
+## Property findings baseline: `prop-findings.json` (array)
+
+Added 2026-12-15 (maintainer: the product is tested, never fixed here). A failing property is a finding.
+
+| Field | Type | Rule |
+|-------|------|------|
+| `suite` | `<topic>_prop` | Required. |
+| `property` | `prop_<name>` | Required. |
+| `reason` | string ≥ 20 chars | Required. |
+| `deferred` | string | Required: the `target` of a Deferred target entry with method `prop`. |
+| `review_by` | ISO date | Required. After it, the entry is ignored and the finding counts as new. |
+
+- Loaded through `basefile.py` from the base branch (FR-034).
+- A finding not listed → `prop` fails. A listed finding → `warn`. A listed property that passes → stale (warn).
+- Fuzz crashes of listed properties are not reported again.
+
 ## Contract baseline: `api-contract-baseline.json` (array)
 
 | Field | Type | Rule |

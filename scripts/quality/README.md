@@ -98,6 +98,25 @@ If every failed suite is on this list, `cov-py` is `warn`, not `fail`. Any other
 The gate reads the list from the base branch, so a PR cannot add to it for its own run. The existing test pipeline still runs these suites without coverage.
 `--write-baseline FILE` writes a new baseline from a green run (maintainers only, T018).
 
+### Property tests and fuzzing (User Story 3)
+
+These suites test the product; they never change it. A failing property is a **finding**, recorded in a structured report.
+
+**`tests/prop/*_prop.py`**: 7 suites (paths, network names, agent frames, MQTT, CSV hosts, command guard, OSC 133). Plain scripts on Hypothesis; `_profiles.py` is the shared harness.
+Each finding goes to `.qa/prop/<suite>.json` with the property, the exception type and the shrunk input. The console shows the input only locally (`QA_SHOW_INPUT=1`), never in CI.
+A known finding gets its own `prop_known_*` regression property with the failing input as `@example`. The generated property then skips only that input class, so it can still find other defects.
+
+**`prop.sh`**: `qa:prop`. Runs every suite with the deterministic `ci` profile (500 examples, same cases every run), a 420 s timeout and a fresh data directory each. A suite that does not run fails the check.
+
+**`propgate.py`**: compares findings with `tests/fixtures/quality/prop-findings.json` (base branch). New finding → `fail`. Known finding → `warn`. Writes result `prop` and `.qa/prop/report.json`.
+Each baseline entry names a deferred target (method `prop`) and a `review_by` date. Expired entries are ignored; entries that no longer fail are reported as stale.
+
+**`fuzz.sh [--minutes N]`**: `qa:fuzz`. Runs the same suites with the `fuzz` profile (random seed per run, recorded) until each suite's time box ends (default 30 min).
+The corpus is the Hypothesis example database in `.qa/fuzz/db`, sealed with the `qa-corpus` key between runs. New findings go to `.qa/fuzz/crashes.json`. The console never names a suite.
+
+**`advisory.py`**: reports each new fuzz crash as a private security advisory draft (`QA_ADVISORY_TOKEN`) plus a generic public issue labelled `qa:fuzz-triage`.
+`--audit-closed` reopens triage issues closed without a `Reason:` line and a `GHSA-` id. `--dry-run` and `--self-test` work offline.
+
 ### DAST (User Story 2)
 
 **`dast.sh passive|active [--target URL]`**: `qa:dast` and `qa:dast:active`. Builds the image from the checkout and boots it as `app` on a `docker network create --internal` network (no route out).
@@ -125,4 +144,4 @@ Baseline entries (`tests/fixtures/quality/api-contract-baseline.json`) each name
 
 **`gate.py`**: the release gate on `v*` tags. Fails on a failed or missing `dast` result, a failed `sql` result, or any open `qa:fuzz-triage` issue.
 
-The scripts for the later stories (`prop.sh`, `formal.sh`, `sql.sh`, `config.sh`, `fuzz.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.
+The scripts for the later stories (`formal.sh`, `sql.sh`, `config.sh`, `mut.sh` and their helpers) are added by those stories. Their tasks exist in `Taskfile.yml` already.

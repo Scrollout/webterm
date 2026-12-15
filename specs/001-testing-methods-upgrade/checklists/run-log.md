@@ -91,3 +91,27 @@ Image: `webterm-qa:local`, built from this checkout. Rootless Docker, 8 CPUs.
 - Watch the first active run on `main`: extend the baseline only for the overflow pattern, never for a new error type.
 
 **Pending:** quickstart §2 through `workflow_dispatch` with `depth=active` needs `qa.yml` on `main` (after the merge).
+
+## T049: US3 local checks (2026-12-15)
+
+Interpreter: `.venv` Python 3.12, Hypothesis 6.173.3 (the QA pin).
+
+| Check | Result |
+|---|---|
+| `prop.sh` twice on the same tree | identical: 7 targets, 40 properties, 16 074 cases, about 25 s each |
+| Planted false property (`n < 1000`) | `prop` fails with 1 new finding; shrunk input `n=1000` only in `.qa/prop/`; nothing in the CI-mode console |
+| Orphan suite (exits 3) | `prop` fails: "did not run" |
+| `fuzz.sh --minutes 1`, twice, throwaway key | 33 runs, 755 578 cases, 0 new crashes, 412 s and 410 s; corpus sealed, no plaintext left |
+| Corpus store and replay | planted failure stored (19 files); the next run replays it in 2 cases instead of 53 |
+| `advisory.py` | self-test ok; no tokens → exit 2; dry run sends the 3 advisory fields and a generic issue; live read-only audit: 0 closed issues |
+
+**Findings** (recorded in `tests/fixtures/quality/prop-findings.json`, not fixed):
+- CSV hosts: a non-ASCII digit in the port (e.g. `²`) passes `isdigit()`, then `int()` raises; the import route answers 500. 2 properties.
+- Command guard: the default rules miss 5 shell rewrites of a flagged command: a quoted word, a backslash in a word, a line continuation, `${IFS}` for spaces, long `rm` flag spellings. Whitespace variants are caught. The guard is documented as a safety net, not access control.
+
+**Fixed in the harness during the checks:**
+- A forced Hypothesis seed turned the example database off; the fuzz seed now seeds Hypothesis's own generator.
+- A suite with an open database thread did not exit; the harness now exits hard after writing its report.
+- Test bugs (not product findings): `ApiError.status_code`, and a same-type field value counted as "broken" in the MQTT property.
+
+**Pending (needs `main` and secrets):** the manual `qa-weekly` run with a planted crash, one private advisory draft and one generic issue, then their deletion.

@@ -40,5 +40,17 @@
     "target": "negative data",
     "reason": "Some routes accept input that their OpenAPI schema marks invalid: the schema is looser than the handler, or the handler checks later. Tightening the schemas changes product code.",
     "issue": null
+  },
+  {
+    "method": "prop",
+    "target": "csv port digits",
+    "reason": "str.isdigit() accepts non-ASCII digits (e.g. superscript two) that int() refuses, so the CSV port check raises ValueError and the import route answers 500. Fixing it changes product code.",
+    "issue": null
+  },
+  {
+    "method": "prop",
+    "target": "guard rewrite reach",
+    "reason": "The default guardrail rules match the literal command text. Shell rewrites of the same command (quotes, a backslash, line continuation, ${IFS}, long rm flags) are not flagged. The guard is documented as a safety net, not access control.",
+    "issue": null
   }
 ]

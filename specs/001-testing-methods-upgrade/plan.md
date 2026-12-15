@@ -289,3 +289,12 @@ Deviations from the tasks text, found while building and running US2. None break
 - **Active pass length comes from the job deadline.** The step-up window slides while in use (1 h cap), so a pass may be longer than the 5-min idle TTL.
 - **`ubuntu-latest` with `actions/setup-python` 3.12** (maintainer decision), and `cov-py` at 40 min (first CI run).
 - **Plain display names** (maintainer request): workflows "Quality checks" and "Quality checks (weekly)"; jobs "Backend test coverage" (`cov-py`), "Frontend test coverage" (`cov-web`), "Live app security scan" (`dast`), "Release gate" (`gate`), "Summary" (`sum`), "Dependency vulnerabilities" (`deps`). Report artifacts: `coverage-backend`, `coverage-frontend`, `security-scan`. Job ids, method ids and result files keep their short names.
+
+## Implementation notes (US3, 2026-12-15)
+
+- **Findings, not fixes** (maintainer direction): a failing property is recorded in `.qa/prop/<suite>.json` and gated by `prop-findings.json` (data-model). FR-018's `@example` regression case goes into a separate `prop_known_*` property, so the generated property keeps exploring.
+- **`prop` budget 10 min**, not 5: dependency install takes about 2 min; the suites take about 25 s.
+- **Fuzz runs are bounded** (`QA_FUZZ_EXAMPLES`, default 5000) and repeated until the time box ends, so every run writes its report.
+- **Fuzz reports only new crashes**: findings already in `prop-findings.json` open no advisory.
+- **First findings** (7 properties, 2 deferred targets): a non-ASCII digit in the CSV port gives a 500 on import; the default guard rules miss 5 shell rewrite classes of a flagged command.
+
