@@ -1,3 +1,13 @@
+<!--
+Sync Impact Report (2.0.0 → 3.0.0, 2026-12-15)
+- Removed from Principle I: "Security issues are reported privately per SECURITY.md, never in a
+  public issue or PR." (MAJOR: a principle rule is removed.)
+- Why: the maintainer decided that QA security findings (DAST, SCA) are published as plain run
+  artifacts and in the findings report of a public repository (specs 002 and 003).
+- Templates: none reference the removed rule. Guidance: SECURITY.md stays as the channel for
+  outside reporters; it no longer binds the project's own QA reports.
+- Follow-up: specs/003-sast-sca Clarifications record SAST line detail as local-only by choice.
+-->
 # EverShell Constitution
 
 EverShell (code name WebTerm) is a browser terminal whose sessions outlive the tab: a FastAPI
@@ -18,7 +28,6 @@ EverShell holds shells, credentials and keys for other machines; a mistake grant
   reach the gateway through `<NAME>_FILE` (Docker secrets) or an untracked `.env`.
 - A fixed vulnerability MUST land with a regression test (`tests/sec_*`, `tests/pentest_*`).
 - Changes to the trust model MUST update `docs/THREAT-MODEL.md` in the same change.
-- Security issues are reported privately per `SECURITY.md`, never in a public issue or PR.
 
 ### II. Invariants Are Written Down and Enforced
 
@@ -210,4 +219,4 @@ artifact with no home listed here MUST get one by amendment before the first suc
   outside its home is a blocking review comment.
 - The constitution is reviewed at least once per MAJOR gateway release.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 3.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-15
